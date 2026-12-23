@@ -26,9 +26,9 @@ beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-12-19 10:00:00', 'UTC'));
     $this->withoutVite();
     Http::preventStrayRequests();
-    $this->padang = Branch::factory()->create(['id' => 3, 'name' => 'Cabang Padang']);
-    $this->bukittinggi = Branch::factory()->create(['id' => 5, 'name' => 'Cabang Bukittinggi']);
-    $this->solok = Branch::factory()->create(['id' => 7, 'name' => 'Cabang Solok']);
+    $this->padang = Branch::factory()->create(['name' => 'Cabang Padang']);
+    $this->bukittinggi = Branch::factory()->create(['name' => 'Cabang Bukittinggi']);
+    $this->solok = Branch::factory()->create(['name' => 'Cabang Solok']);
     $this->superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->adminPadang = User::factory()->withCurrentConsent()->adminOf($this->padang)->create();
 });
@@ -69,29 +69,29 @@ function wntAttempt(string $sender, WhatsappDeliveryState $state, string $create
 }
 
 it('D-886, D-569: Superadmin menerima nomor utama lebih dulu, lalu semua cabang urut nama', function () {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected'), wntSession('branch:5', 'connected'), wntSession('branch:7', 'connected')]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected'), wntSession("branch:{$this->bukittinggi->id}", 'connected'), wntSession("branch:{$this->solok->id}", 'connected')]);
 
     $rows = wntRows($this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk());
 
-    expect(array_column($rows, 'session'))->toBe(['main', 'branch:5', 'branch:3', 'branch:7'])
+    expect(array_column($rows, 'session'))->toBe(['main', "branch:{$this->bukittinggi->id}", "branch:{$this->padang->id}", "branch:{$this->solok->id}"])
         ->and($rows[0]['branch'])->toBeNull()
         ->and($rows[0]['name'])->toBe('Nomor utama (OTP)')
         ->and($rows[1]['name'])->toBe('Cabang Bukittinggi')
         ->and($rows[2]['name'])->toBe('Cabang Padang')
-        ->and($rows[1]['branch'])->toBe(['id' => 5, 'name' => 'Cabang Bukittinggi'])
+        ->and($rows[1]['branch'])->toBe(['id' => $this->bukittinggi->id, 'name' => 'Cabang Bukittinggi'])
         ->and(trans('whatsapp.main_number_label'))->toBe('Nomor utama (OTP)');
 });
 
 it('D-880, D-886, D-889: Admin cabang hanya menerima baris cabang yang ia pegang, walau layanan mengirim sesi lain', function () {
-    wntFake([wntSession('main', 'connected', '6281200009999', 'Klinik Utama'), wntSession('branch:3', 'needs_pairing'), wntSession('branch:5', 'connected'), wntSession('branch:7', 'connected')]);
+    wntFake([wntSession('main', 'connected', '6281200009999', 'Klinik Utama'), wntSession("branch:{$this->padang->id}", 'needs_pairing'), wntSession("branch:{$this->bukittinggi->id}", 'connected'), wntSession("branch:{$this->solok->id}", 'connected')]);
 
     $rows = wntRows($this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk());
 
-    expect($rows)->toHaveCount(1)->and($rows[0]['session'])->toBe('branch:3')->and($rows[0]['branch'])->toBe(['id' => 3, 'name' => 'Cabang Padang']);
+    expect($rows)->toHaveCount(1)->and($rows[0]['session'])->toBe("branch:{$this->padang->id}")->and($rows[0]['branch'])->toBe(['id' => $this->padang->id, 'name' => 'Cabang Padang']);
 });
 
 it('D-880, D-889: Admin cabang tidak menerima prop nomor utama dan OTP, daftar pengiriman tidak dibaca, QR nomor utama tidak diminta', function () {
-    wntFake([wntSession('main', 'needs_pairing', '6281200009999', 'Klinik Utama'), wntSession('branch:3', 'connected')]);
+    wntFake([wntSession('main', 'needs_pairing', '6281200009999', 'Klinik Utama'), wntSession("branch:{$this->padang->id}", 'connected')]);
     wntAttempt('main', WhatsappDeliveryState::Failed, '2026-12-19 09:00:00', WhatsappMessageKind::Otp);
 
     $response = $this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk();
@@ -106,24 +106,24 @@ it('D-880, D-889: Admin cabang tidak menerima prop nomor utama dan OTP, daftar p
 
 it('D-886: Admin yang memegang dua cabang menerima dua baris urut nama', function () {
     $admin = User::factory()->withCurrentConsent()->adminOf($this->padang, $this->solok)->create();
-    wntFake([wntSession('main', 'connected'), wntSession('branch:7', 'connected'), wntSession('branch:3', 'connected')]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->solok->id}", 'connected'), wntSession("branch:{$this->padang->id}", 'connected')]);
 
-    expect(array_column(wntRows($this->actingAs($admin)->get('/admin/whatsapp')->assertOk()), 'session'))->toBe(['branch:3', 'branch:7']);
+    expect(array_column(wntRows($this->actingAs($admin)->get('/admin/whatsapp')->assertOk()), 'session'))->toBe(["branch:{$this->padang->id}", "branch:{$this->solok->id}"]);
 });
 
 it('D-886: cabang nonaktif tetap tampil', function () {
     $this->solok->update(['is_active' => false]);
     $admin = User::factory()->withCurrentConsent()->adminOf($this->solok)->create();
-    wntFake([wntSession('main', 'connected'), wntSession('branch:7', 'connected')]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->solok->id}", 'connected')]);
 
-    expect(array_column(wntRows($this->actingAs($admin)->get('/admin/whatsapp')->assertOk()), 'session'))->toBe(['branch:7'])
-        ->and(array_column(wntRows($this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()), 'session'))->toContain('branch:7');
+    expect(array_column(wntRows($this->actingAs($admin)->get('/admin/whatsapp')->assertOk()), 'session'))->toBe(["branch:{$this->solok->id}"])
+        ->and(array_column(wntRows($this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()), 'session'))->toContain("branch:{$this->solok->id}");
 });
 
 it('D-569: cabang tanpa sesi di layanan tampil Belum diatur dengan nilai kosong', function () {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected')]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected')]);
 
-    $row = collect(wntRows($this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()))->firstWhere('session', 'branch:7');
+    $row = collect(wntRows($this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()))->firstWhere('session', "branch:{$this->solok->id}");
 
     expect($row['state'])->toBe('not_configured')->and($row['state_label'])->toBe('Belum diatur')
         ->and($row['phone_masked'])->toBeNull()->and($row['account_name'])->toBeNull()
@@ -131,7 +131,7 @@ it('D-569: cabang tanpa sesi di layanan tampil Belum diatur dengan nilai kosong'
 });
 
 it('D-569: label status Tersambung, Terputus, Perlu scan QR', function (string $connection, string $label) {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', $connection, '6281300001111', 'Klinik Padang')]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", $connection, '6281300001111', 'Klinik Padang')]);
 
     $row = wntRows($this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk())[0];
 
@@ -143,7 +143,7 @@ it('D-569: label status Tersambung, Terputus, Perlu scan QR', function (string $
 ]);
 
 it('D-883: nomor tersamar 0813••••1111 dan nomor penuh tidak ada di halaman', function () {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected', '6281300001111', 'Klinik Padang')]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected', '6281300001111', 'Klinik Padang')]);
 
     $response = $this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk();
     $row = wntRows($response)[0];
@@ -155,7 +155,7 @@ it('D-883: nomor tersamar 0813••••1111 dan nomor penuh tidak ada di hala
 });
 
 it('D-882: last_connected_at dari layanan diteruskan sebagai ISO UTC; null tetap null; nilai rusak menjadi null', function (mixed $fromService, ?string $expected) {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected', null, null, $fromService)]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected', null, null, $fromService)]);
 
     expect(wntRows($this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk())[0]['last_connected_at'])->toBe($expected);
 })->with([
@@ -166,37 +166,37 @@ it('D-882: last_connected_at dari layanan diteruskan sebagai ISO UTC; null tetap
 ]);
 
 it('D-884: gagal kirim 24 jam per pengirim — failed dan connection_disconnected, semua jenis pesan, status lain dan pengirim lain tidak tercampur', function () {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected'), wntSession('branch:5', 'connected')]);
-    wntAttempt('branch:3', WhatsappDeliveryState::Failed, '2026-12-19 09:00:00');
-    wntAttempt('branch:3', WhatsappDeliveryState::Failed, '2026-12-19 06:00:00');
-    wntAttempt('branch:3', WhatsappDeliveryState::ConnectionDisconnected, '2026-12-18 12:00:00');
-    wntAttempt('branch:3', WhatsappDeliveryState::AcceptedByClient, '2026-12-19 09:30:00');
-    wntAttempt('branch:3', WhatsappDeliveryState::Queued, '2026-12-19 09:31:00');
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected'), wntSession("branch:{$this->bukittinggi->id}", 'connected')]);
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::Failed, '2026-12-19 09:00:00');
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::Failed, '2026-12-19 06:00:00');
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::ConnectionDisconnected, '2026-12-18 12:00:00');
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::AcceptedByClient, '2026-12-19 09:30:00');
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::Queued, '2026-12-19 09:31:00');
     wntAttempt('main', WhatsappDeliveryState::Failed, '2026-12-19 08:00:00', WhatsappMessageKind::Otp);
     wntAttempt('main', WhatsappDeliveryState::ConnectionDisconnected, '2026-12-19 08:10:00', WhatsappMessageKind::Notification);
 
     $rows = collect(wntRows($this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()))->keyBy('session');
 
-    expect($rows['branch:3']['failures_24h'])->toBe(3)
+    expect($rows["branch:{$this->padang->id}"]['failures_24h'])->toBe(3)
         ->and($rows['main']['failures_24h'])->toBe(2)
-        ->and($rows['branch:5']['failures_24h'])->toBe(0)
-        ->and($rows['branch:7']['failures_24h'])->toBeNull();
+        ->and($rows["branch:{$this->bukittinggi->id}"]['failures_24h'])->toBe(0)
+        ->and($rows["branch:{$this->solok->id}"]['failures_24h'])->toBeNull();
 });
 
 it('D-971: catatan yang ditutup karena jawaban tidak boleh tidak dihitung; baris tanpa error_code dan kode galat biasa tetap dihitung', function (string $closedCode) {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected')]);
-    wntAttempt('branch:3', WhatsappDeliveryState::Failed, '2026-12-19 09:00:00');
-    wntAttempt('branch:3', WhatsappDeliveryState::Failed, '2026-12-19 09:10:00');
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected')]);
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::Failed, '2026-12-19 09:00:00');
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::Failed, '2026-12-19 09:10:00');
     WhatsappDeliveryAttempt::query()->latest('id')->first()->update(['error_code' => null]);
-    wntAttempt('branch:3', WhatsappDeliveryState::Failed, '2026-12-19 09:20:00');
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::Failed, '2026-12-19 09:20:00');
     WhatsappDeliveryAttempt::query()->latest('id')->first()->update(['error_code' => $closedCode]);
 
     expect(wntRows($this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk())[0]['failures_24h'])->toBe(2);
 })->with(['superseded', 'appointment_changed', 'session_passed', 'delay_changed', 'recipient_missing', 'recipient_changed', 'message_unknown']);
 
 it('D-884: batas 24 jam — tepat 24 jam dihitung, 24 jam lebih satu detik tidak', function (string $createdAt, int $expected) {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected')]);
-    wntAttempt('branch:3', WhatsappDeliveryState::Failed, $createdAt);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected')]);
+    wntAttempt("branch:{$this->padang->id}", WhatsappDeliveryState::Failed, $createdAt);
 
     expect(wntRows($this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk())[0]['failures_24h'])->toBe($expected);
 })->with([
@@ -205,22 +205,22 @@ it('D-884: batas 24 jam — tepat 24 jam dihitung, 24 jam lebih satu detik tidak
 ]);
 
 it('D-884: tabel pengiriman kosong menghasilkan nol untuk cabang yang tersambung', function () {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected')]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected')]);
 
     expect(wntRows($this->actingAs($this->adminPadang)->get('/admin/whatsapp')->assertOk())[0]['failures_24h'])->toBe(0);
 });
 
 it('D-886: jumlah query halaman tidak tumbuh menurut jumlah cabang', function () {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected')]);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected')]);
     $this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk();
 
     DB::enableQueryLog();
     $this->get('/admin/whatsapp')->assertOk();
     $threeBranches = count(DB::getQueryLog());
 
-    foreach (range(11, 13) as $id) {
-        Branch::factory()->create(['id' => $id, 'name' => "Cabang Uji {$id}"]);
-        wntAttempt("branch:{$id}", WhatsappDeliveryState::Failed, '2026-12-19 09:00:00');
+    foreach (['Cabang Uji Satu', 'Cabang Uji Dua', 'Cabang Uji Tiga'] as $name) {
+        $extra = Branch::factory()->create(['name' => $name]);
+        wntAttempt("branch:{$extra->id}", WhatsappDeliveryState::Failed, '2026-12-19 09:00:00');
     }
     DB::flushQueryLog();
     $this->get('/admin/whatsapp')->assertOk();
@@ -239,16 +239,17 @@ it('D-887: layanan tidak terjangkau — numbers null dan serviceError terisi', f
 ]);
 
 it('D-886: kunci ganda dari layanan memakai entri pertama; kunci cabang yang tidak ada di database diabaikan', function () {
-    wntFake([wntSession('main', 'connected'), wntSession('branch:3', 'connected'), wntSession('branch:3', 'needs_pairing'), wntSession('branch:999', 'connected')]);
+    $unknownKey = 'branch:'.(Branch::query()->max('id') + 1);
+    wntFake([wntSession('main', 'connected'), wntSession("branch:{$this->padang->id}", 'connected'), wntSession("branch:{$this->padang->id}", 'needs_pairing'), wntSession($unknownKey, 'connected')]);
 
     $rows = wntRows($this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk());
 
-    expect(array_column($rows, 'session'))->not->toContain('branch:999')
-        ->and(collect($rows)->firstWhere('session', 'branch:3')['state'])->toBe('connected');
+    expect(array_column($rows, 'session'))->not->toContain($unknownKey)
+        ->and(collect($rows)->firstWhere('session', "branch:{$this->padang->id}")['state'])->toBe('connected');
 });
 
 it('D-889: baris nomor berupa whitelist persis dan halaman tidak di-cache', function () {
-    wntFake([wntSession('main', 'connected', '6281200009999', 'Klinik Utama'), wntSession('branch:3', 'connected', '6281300001111', 'Klinik Padang')]);
+    wntFake([wntSession('main', 'connected', '6281200009999', 'Klinik Utama'), wntSession("branch:{$this->padang->id}", 'connected', '6281300001111', 'Klinik Padang')]);
 
     $response = $this->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk();
 
