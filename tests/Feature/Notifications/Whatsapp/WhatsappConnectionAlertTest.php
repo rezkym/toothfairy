@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Whatsapp\CheckWhatsappConnections;
+use App\Enums\AccountStatus;
 use App\Models\Branch;
 use App\Models\User;
 use App\Notifications\WhatsappConnectionProblem;
@@ -197,7 +198,50 @@ it('D-920: pulih ke penerima awal yang masih ada', function () {
     $this->admin->adminBranches()->detach();
     User::findOrFail($this->superIds[2])->delete();
     checkAlertAt('20:00', 'connected');
-    assertAlertRecipients([$this->dual->id, $this->admin->id, $this->superIds[1]], WhatsappConnectionRestored::class);
+    assertAlertRecipients([$this->dual->id, $this->superIds[1]], WhatsappConnectionRestored::class);
+});
+
+it('D-975: akses cabang dicabut di antara dua kejadian → mantan pengelola tidak menerima lonceng pulih, penerima lain tetap', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    $this->admin->adminBranches()->detach();
+    checkAlertAt('20:00', 'connected');
+    assertAlertRecipients($this->padangIds);
+    assertAlertRecipients($this->superIds, WhatsappConnectionRestored::class);
+    expect($this->admin->notifications()->where('type', WhatsappConnectionRestored::class)->count())->toBe(0);
+    expect($this->alerts->count())->toBe(0);
+});
+
+it('D-975: akun dinonaktifkan di antara dua kejadian → tidak menerima lonceng pulih', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    $this->admin->forceFill(['account_status' => AccountStatus::Inactive])->save();
+    User::findOrFail($this->superIds[1])->forceFill(['account_status' => AccountStatus::Inactive])->save();
+    checkAlertAt('20:00', 'connected');
+    assertAlertRecipients([$this->dual->id, $this->superIds[2]], WhatsappConnectionRestored::class);
+});
+
+it('D-975: nomor utama dengan peran Superadmin dicabut di antara dua kejadian → tidak menerima lonceng pulih', function () {
+    checkAlertAt('02:00', ['main' => 'disconnected']);
+    checkAlertAt('05:01', ['main' => 'disconnected']);
+    User::findOrFail($this->superIds[1])->removeRole('superadmin');
+    checkAlertAt('20:00', ['main' => 'connected']);
+    assertAlertRecipients($this->superIds);
+    assertAlertRecipients([$this->dual->id, $this->superIds[2]], WhatsappConnectionRestored::class);
+});
+
+it('D-975: semua penerima awal gugur saat pulih → tanpa lonceng pulih, tanpa galat, baris kejadian tetap ditutup', function () {
+    checkAlertAt('02:00');
+    checkAlertAt('05:01');
+    $this->admin->adminBranches()->detach();
+    User::findOrFail($this->superIds[2])->forceFill(['account_status' => AccountStatus::Inactive])->save();
+    User::findOrFail($this->superIds[1])->delete();
+    $this->dual->removeRole('superadmin');
+    $this->dual->adminBranches()->detach();
+    checkAlertAt('20:00', 'connected');
+    expect($this->alerts->count())->toBe(0);
+    assertAlertRecipients([], WhatsappConnectionRestored::class);
+    assertAlertRecipients($this->padangIds);
 });
 
 it('D-922: teks utama', function () {

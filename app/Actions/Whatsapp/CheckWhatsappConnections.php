@@ -2,6 +2,7 @@
 
 namespace App\Actions\Whatsapp;
 
+use App\Enums\AccountStatus;
 use App\Enums\WhatsappConnectionState;
 use App\Integrations\WhatsappServiceClient;
 use App\Models\Branch;
@@ -84,11 +85,18 @@ class CheckWhatsappConnections
         Notification::send($recipients, new WhatsappConnectionProblem($branch, $alert->problem_since));
     }
 
+    /**
+     * Lonceng pulih hanya ke penerima peringatan yang saat pulih akunnya masih ada, aktif, dan masih berhak mengelola nomor itu; orang yang baru
+     * berhak sesudah peringatan tidak ikut (domains/09-notifications/spec.md §4.9 butir 3 dan 5). Tanpa penerima tersisa, tanpa lonceng dan tanpa galat.
+     */
     private function restore(WhatsappConnectionAlert $alert, ?Branch $branch): void
     {
         $alert->delete();
         if ($alert->alerted_at !== null) {
-            Notification::send(User::query()->whereKey($alert->recipient_ids)->get(), new WhatsappConnectionRestored($branch));
+            $original = User::query()->with(['roles.permissions', 'permissions', 'adminBranches'])
+                ->whereKey($alert->recipient_ids)->where('account_status', AccountStatus::Active)->get();
+
+            Notification::send($this->entitled($original, $branch), new WhatsappConnectionRestored($branch));
         }
     }
 
@@ -101,8 +109,17 @@ class CheckWhatsappConnections
                 ->whereHas('adminBranches', fn (Builder $branches) => $branches->whereKey($branch->id)));
         }
 
-        return $query->get()->filter(fn (User $user): bool => $branch === null
+        return $this->entitled($query->get(), $branch);
+    }
+
+    /**
+     * @param  Collection<int, User>  $users
+     * @return Collection<int, User>
+     */
+    private function entitled(Collection $users, ?Branch $branch): Collection
+    {
+        return $users->filter(fn (User $user): bool => $branch === null
             ? $user->can('manage-whatsapp-main')
-            : $user->can('manage-whatsapp-branch', $branch));
+            : $user->can('manage-whatsapp-branch', $branch))->values();
     }
 }
