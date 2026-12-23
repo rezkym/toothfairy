@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Notification;
  * hanya melonceng satu kali walau kedua jalur atau laporan ganda datang serentak. Lonceng ditulis di transaksi yang sama dengan tandanya
  * (domains/09-notifications/spec.md §4.2 butir 1, D-947): bila penulisan gagal, tanda ikut batal dan percobaan berikutnya mengulang.
  * Penerima (domains/09-notifications/spec.md §4.8 butir 4, D-946): petugas yang menekan "Kirim" bila saat ini masih berhak; selain itu, dan untuk
- * kiriman otomatis (atau peminta yang akunnya sudah dihapus), dokter dan asisten aktif sesi itu di cabang sesi itu.
+ * kiriman otomatis (atau peminta yang akunnya sudah dihapus), dokter dan asisten sesi itu di cabang sesi itu, hanya yang akunnya aktif.
  */
 class NotifyAppointmentWhatsappFailed
 {
@@ -73,6 +73,6 @@ class NotifyAppointmentWhatsappFailed
             ->where('status', AssignmentStatus::Active)
             ->pluck('assistant_user_id');
 
-        return User::query()->whereKey($assistantIds->push($session->doctor->user_id)->all())->get();
+        return User::query()->whereKey($assistantIds->push($session->doctor->user_id)->all())->where('account_status', AccountStatus::Active)->get();
     }
 }
