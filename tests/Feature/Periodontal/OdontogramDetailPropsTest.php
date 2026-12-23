@@ -61,7 +61,27 @@ it('D-253: detail staf mengirim hanya ukuran aktif dengan bentuk tetap dan jumla
             'bleeding' => true, 'plaque' => false, 'pus' => false, 'tartar' => false,
         ])
         ->and($after['periodontal']['limits'])->toBe(['probing_depth_max' => 12, 'probing_depth_over' => 13, 'recession_min' => -5, 'recession_max' => 12])
-        ->and($after['periodontal']['can'])->toBe(['update' => true]);
+        ->and($after['periodontal']['can'])->toBe(['update' => true])
+        ->and($after['periodontal']['versions'])->toBe([]);
+});
+
+it('PK-40: detail staf yang boleh mengubah membawa versi per gigi, termasuk gigi yang sudah dikosongkan', function () {
+    $visit = Visit::factory()->for(Appointment::factory()->for($this->session, 'session'))->create();
+    DB::table('periodontal_tooth_versions')->insert([
+        ['visit_id' => $visit->id, 'tooth_number' => 17, 'version' => 2],
+        ['visit_id' => $visit->id, 'tooth_number' => 16, 'version' => 1],
+    ]);
+
+    $this->actingAs($this->owner)->get(route('staff.visits.show', $visit))->assertInertia(fn (Assert $page) => $page
+        ->where('odontogram_detail.periodontal.versions', [['tooth_number' => 16, 'version' => 1], ['tooth_number' => 17, 'version' => 2]]));
+});
+
+it('PK-40: asisten tanpa delegasi odontogram hanya membaca, tanpa versi per gigi', function () {
+    $assistant = User::factory()->assistantOf($this->practice->doctor, $this->practice->branch)->withCurrentConsent()->create();
+    $visit = Visit::factory()->for(Appointment::factory()->for($this->session, 'session'))->create();
+
+    $this->actingAs($assistant)->get(route('staff.visits.show', $visit))->assertInertia(fn (Assert $page) => $page
+        ->where('odontogram_detail.periodontal.can.update', false)->missing('odontogram_detail.periodontal.versions')->etc());
 });
 
 it('ODONTO-07, D-253: portal pasien mewarisi visibilitas odontogram untuk data periodontal', function () {
@@ -81,5 +101,6 @@ it('ODONTO-07, D-253: portal pasien mewarisi visibilitas odontogram untuk data p
     $this->get($url)->assertInertia(fn (Assert $page) => $page
         ->where('odontogram_detail.periodontal.measurements.0.probing_depth_mm', 5)
         ->where('odontogram_detail.periodontal.can.update', false)
+        ->missing('odontogram_detail.periodontal.versions')
         ->missing('odontogram_dentition')->etc());
 });

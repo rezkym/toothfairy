@@ -127,9 +127,11 @@ Definisi tunggal singkatan, simbol, dan warna ada di §6.7 dan §6.9; [ui.md](ui
 Cetak PDF ringkasan kunjungan + odontogram dimiliki [06-clinical-records](../06-clinical-records/spec.md) §4 Aturan bisnis. Bagian odontogram PDF memuat entri aktif kunjungan itu.
 
 ### 4.11 Simpanan yang tertimpa (penguncian versi)
-- **Aturan yang disetujui:** simpanan odontogram dan periodontal memakai penguncian optimistis. Versi odontogram dipegang per kunjungan, karena sekali simpan mengganti seluruh set aktif kunjungan; versi periodontal dipegang per gigi, karena sekali simpan hanya satu gigi, sehingga dua orang yang mengisi gigi berbeda tidak saling menolak. Nama kolom atau tabel penanda versi ditetapkan saat tiket dan ikut [data.md](data.md) saat itu. Klien mengirim versi yang dibuka; server menolak simpanan bila versi itu berbeda dengan versi sekarang, dengan pesan "Catatan sudah diubah orang lain, muat ulang" (teks final mengikuti [design/05-ux-writing.md](../../design/05-ux-writing.md) saat tiket). Aturan umum untuk semua simpanan klinis dimiliki [06-clinical-records](../06-clinical-records/spec.md). Jalur permintaan perubahan asisten tetap memakai snapshot entri pengajuan (§4.3) sebagai dasar konflik; versi di atas dipakai untuk simpanan langsung.
-- **Keadaan kode sekarang:** tidak ada versi pada simpanan ini. `SaveOdontogram` mengunci baris kunjungan lalu mengganti seluruh set aktif (`app/Actions/MedicalRecords/SaveOdontogram.php:23`, `:71`), dan `SavePeriodontalTooth` mengunci baris kunjungan lalu mengganti ukuran aktif satu gigi (`app/Actions/Periodontal/SavePeriodontalTooth.php:21`); kiriman terakhir menang. Jalur persetujuan permintaan perubahan sudah mendeteksi konflik dari snapshot pengajuan (§4.3, [backend.md](backend.md) §3.5), tetapi simpan langsung dokter dan asisten berdelegasi tidak.
-- Belum diterapkan di kode; pekerjaan terpisah (dimulai dengan test yang membuktikan simpanan tertimpa), lihat [09-open-items.md](../../09-open-items.md).
+Simpanan odontogram dan periodontal memeriksa versi yang dibuka pengguna, agar simpanan dari layar lama tidak menimpa perubahan orang lain. Prinsip, urutan pemeriksaan, dan galatnya dimiliki [06-clinical-records §4.18](../06-clinical-records/spec.md#418-cek-versi-pada-simpanan-klinis).
+- Versi odontogram dipegang per kunjungan, karena sekali simpan mengganti seluruh set aktif kunjungan. Versi naik satu tiap set entri aktif berubah, termasuk lewat persetujuan permintaan perubahan.
+- Versi periodontal dipegang per gigi, karena sekali simpan hanya satu gigi, sehingga dua orang yang mengisi gigi berbeda tidak saling menolak. Versi naik satu tiap ukuran aktif gigi itu berubah, termasuk saat dikosongkan.
+- Versi 0 berarti belum ada perubahan yang tercatat penanda versi; isian yang sudah ada sebelum penanda ini juga mulai dari 0.
+- Jalur permintaan perubahan asisten tetap memakai snapshot entri pengajuan (§4.3) sebagai dasar konflik; versi di atas dipakai untuk simpanan langsung. Jenis gigi tidak memakai versi.
 
 ## 5. Status & transisi
 
@@ -289,8 +291,9 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 - D-393 (3) — Kunjungan demo selesai memuat catatan medis lengkap dan odontogram yang disimpan lewat Action biasa; alasan tidak tertulis di sumber.
 
 **Penguncian versi simpanan**
-- D-495 — Simpanan klinis, termasuk odontogram dan periodontal, memakai penguncian optimistis karena simpanan dari layar lama dapat menimpa perubahan orang lain tanpa terdeteksi; penerapannya pekerjaan kode terpisah (§4.11).
+- D-495 — Simpanan klinis, termasuk odontogram dan periodontal, memakai penguncian optimistis karena simpanan dari layar lama dapat menimpa perubahan orang lain tanpa terdeteksi (§4.11).
 - D-554 — Versi odontogram dipegang per kunjungan dan versi periodontal per gigi, melengkapi D-495 dan mempersempit dasar "tanpa versi" pada D-178 (keputusan user, 13 Des 2026); alasan: sekali simpan odontogram mengganti seluruh set aktif kunjungan, sedangkan periodontal hanya satu gigi. Aturan: [§4.11](#411-simpanan-yang-tertimpa-penguncian-versi).
+- Letak penanda versi, kunci `base_version`, flash `saved_version`, dan teks galatnya diputuskan di [06-clinical-records/spec.md §7](../06-clinical-records/spec.md#7-keputusan--alasan).
 
 **Berkas pendukung test**
 - D-470 — Berkas pendukung test yang masih dipakai (fixture, harness, data golden) dipindah ke folder fixture khusus test dan tetap di git, supaya batas berkas pendukung test jelas dan data golden yang masih dipakai tetap dipertahankan; pemindahan adalah pekerjaan kode terpisah ([tests.md](tests.md) §3.6).
@@ -319,4 +322,4 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 | Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | [OQ-121](../../09-open-items.md#oq-121) |
 | Luapan detail gigi pada 1024×768 dan tanggal legenda | Belum diputuskan; tampilan ada di [ui.md](ui.md). | [OQ-46](../../09-open-items.md#oq-46) |
 
-Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); penguncian versi pada simpan odontogram dan periodontal (§4.11); pembuatan fitur perbandingan riwayat satu gigi setelah rancangannya disetujui (§8); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
+Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); pembuatan fitur perbandingan riwayat satu gigi setelah rancangannya disetujui (§8); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).

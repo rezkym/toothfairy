@@ -118,8 +118,8 @@ Pembacaan lintas dokter:
 ### 4.3 Catatan medis
 
 - Satu kunjungan memiliki paling banyak satu catatan (`medical_records.visit_id` unik) dengan delapan field teks (§6) dan `version`.
-- Setiap field menerima teks atau `null`; tidak ada batas panjang bisnis; teks kosong atau `null` membersihkan field. Key lain dalam permintaan (identitas, versi, odontogram, kontrol) diabaikan. Cek versi pada simpanan klinis adalah aturan yang diputuskan: [§4.18](#418-cek-versi-pada-simpanan-klinis).
-- Simpan pertama membuat catatan `version = 1` walau semua field kosong, dan diaudit. Setiap perubahan nyata sesudahnya menaikkan versi satu. Nilai yang sama atau body kosong sukses tanpa menulis, tanpa naik versi, tanpa audit.
+- Setiap field menerima teks atau `null`; tidak ada batas panjang bisnis; teks kosong atau `null` membersihkan field. Key lain dalam permintaan (identitas, `version`, odontogram, kontrol) diabaikan, kecuali `base_version` yang wajib untuk cek versi ([§4.18](#418-cek-versi-pada-simpanan-klinis)).
+- Simpan pertama membuat catatan `version = 1` walau semua field kosong, dan diaudit. Setiap perubahan nyata sesudahnya menaikkan versi satu. Nilai yang sama atau kiriman tanpa field catatan sukses tanpa menulis, tanpa naik versi, tanpa audit, bila versinya cocok.
 - Simpan bersifat atomik: kunjungan dikunci lebih dulu, lalu catatan; izin diperiksa ulang setelah kunci. Urutan kunci yang sama (kunjungan, catatan, permintaan) dipakai semua aksi yang mengubah catatan.
 - Audit `medical-records` / `save_medical_record` memuat nilai lama dan baru hanya untuk field yang berubah, `version`, dan `method` (`direct`, `delegation`, atau `approval`). Jalur delegasi menambah `delegation_ids` dan `giver_user_id`; jalur persetujuan menambah `change_request_id`.
 
@@ -197,7 +197,7 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 - Satu kunjungan boleh punya banyak tindak lanjut. Isi: `due_on` (tanggal `Y-m-d`, opsional) dan `note` (teks, opsional); paling sedikit salah satu terisi (422 `due_on_or_note_required`).
 - Tanggal baru atau yang diubah tidak boleh sebelum hari ini menurut zona waktu cabang kunjungan (422 `due_on_past`); tanggal yang tidak diubah tidak diperiksa ulang.
 - Status: `scheduled` saat dibuat; dokter dapat mengubahnya ke `completed` atau `cancelled`. Status itu final (422 `final`). Batal berarti status `cancelled`; baris tidak pernah dihapus.
-- Perubahan tanpa beda nyata sukses tanpa menulis, tanpa audit, dan tanpa notifikasi.
+- Mengubah tindak lanjut (isi atau status) memeriksa versi yang dibuka ([§4.18](#418-cek-versi-pada-simpanan-klinis)); membuat yang baru tidak. Perubahan tanpa beda nyata dengan versi cocok sukses tanpa menulis, tanpa naik versi, tanpa audit, dan tanpa notifikasi.
 - Audit `medical-records` / `save_follow_up` memuat nilai lama/baru dan `method: direct`.
 - Notifikasi `FollowUpScheduled` (database, setelah commit) dikirim ke pemilik akun pasien saat tindak lanjut dibuat, diubah, atau dibatalkan; tidak dikirim saat status menjadi selesai atau bila pasien tidak punya akun. Isi dan teks milik [09](../09-notifications/spec.md); pengingat tampil di website, bukan WhatsApp, SMS, atau email.
 - Portal pasien: halaman Kontrol menampilkan tindak lanjut seluruh anggota akun, semua status; urutan `scheduled` lebih dulu (tanggal naik, tanpa tanggal terakhir, lalu `id` naik), lalu `completed` dan `cancelled` (id turun). Kartu "Kontrol berikutnya" di Beranda pasien = tindak lanjut `scheduled` bertanggal terdekat yang `due_on` tidak sebelum hari ini menurut zona cabang, lintas anggota keluarga.
@@ -288,15 +288,16 @@ Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ad
 
 ### 4.18 Cek versi pada simpanan klinis
 
-Aturan yang diputuskan: setiap simpanan klinis memeriksa bahwa catatan yang dibuka pengguna masih sama dengan yang tersimpan, agar perubahan orang lain tidak tertimpa diam-diam.
+Setiap simpanan klinis memeriksa bahwa catatan yang dibuka pengguna masih sama dengan yang tersimpan, agar perubahan orang lain tidak tertimpa diam-diam.
 
-- Berlaku untuk semua simpanan klinis: rekam medis langsung dan tindak lanjut (aturannya di domain ini), odontogram dan data periodontal ([07-odontogram](../07-odontogram/spec.md)), dan wizard pemeriksaan ([08-assistant-calendar](../08-assistant-calendar/spec.md)). Domain 07 dan 08 menautkan ke sini untuk prinsipnya dan memiliki aturan di jalur masing-masing.
-- Klien mengirim versi yang dibuka saat form dimuat. Server menolak simpanan bila versi itu berbeda dengan versi tersimpan, tanpa menulis apa pun, dengan pesan "Catatan sudah diubah orang lain, muat ulang". Teks final ikut [design/05-ux-writing](../../design/05-ux-writing.md). Kode HTTP dan kunci pesan ditetapkan saat tiket.
-- Jalur permintaan perubahan sudah memakai pembanding versi sendiri (`base_version`, hasil `conflict`; §4.5) dan tidak berubah; untuk odontogram jalur itu tetap memakai snapshot entri.
-- Bentuk penanda versi odontogram (per kunjungan) dan periodontal (per gigi) ditetapkan di [07-odontogram §4.11](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi).
-- Keadaan aplikasi, rekam medis langsung: `SaveMedicalRecord.php:29–43` mengunci kunjungan dan catatan, mengisi semua field yang dikirim, dan hanya menaikkan versi (`$record->version + 1`) tanpa membandingkannya; `SaveMedicalRecordRequest.php:20–23` tidak punya aturan `version`; `resources/js/components/visits/medical-record-form.tsx:147–151` (`<Form>` Inertia) mengirim seluruh isian form. Contoh yang terjadi: asisten berdelegasi dan dokter membuka kunjungan yang sama; dokter menyimpan diagnosis; asisten kemudian menyimpan tindakan dari form lama yang masih memuat diagnosis lama, dan nilai lama itu ikut tersimpan. Audit mencatat dua perubahan dan tidak ada yang diberi tahu.
-- Keadaan aplikasi, tindak lanjut: `SaveFollowUp.php:27–58` mengunci kunjungan dan baris tindak lanjut dan menimpa isian tanpa pembanding; tabel `follow_ups` tidak punya kolom versi ([data.md §1.7](data.md)). Bentuk penanda versi (kolom versi baru atau `updated_at`) ditetapkan saat pekerjaan kode terpisah.
-- Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Pekerjaan itu dimulai dengan test yang membuktikan lost update: simpan A (mengubah field X), lalu simpan B dengan payload penuh berisi X lama dan Y baru; harapannya B ditolak dan X tetap bernilai A. Belum ada test ([tests.md §1.3](tests.md#13-aturan-yang-belum-punya-test)).
+- Berlaku untuk rekam medis langsung dan perubahan tindak lanjut (aturannya di domain ini), odontogram dan data periodontal ([07-odontogram §4.11](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi)), dan wizard pemeriksaan yang menyimpan lewat jalur rekam medis ([08-assistant-calendar](../08-assistant-calendar/spec.md)). Domain 07 dan 08 menautkan ke sini untuk prinsipnya dan memiliki aturan di jalur masing-masing.
+- Klien mengirim versi yang dibuka sebagai `base_version` (bilangan bulat, 0 atau lebih). Kiriman tanpa `base_version`, bukan bilangan bulat, atau negatif ditolak. Versi yang berbeda dari versi tersimpan ditolak, lebih lama maupun lebih besar.
+- Penolakan tidak menulis apa pun: tanpa perubahan data, tanpa naik versi, tanpa audit, tanpa notifikasi. Galatnya galat validasi pada kunci `base_version`; teksnya di [backend.md §7.2](backend.md#72-pesan-langidmedical-recordsphp).
+- Urutan pemeriksaan: kunci kunjungan, izin, kunci baris, versi, isi, lalu tulis dan audit. Karena itu tanpa hak tetap 403 dan di luar lingkup tetap 404 walau versi tidak sesuai, asisten berdelegasi dengan layar lama mendapat galat versi (bukan galat delegasi), dan tindak lanjut yang sudah final mendapat galat versi bila layarnya lama.
+- Isi yang sama dengan versi lama tetap ditolak. Isi yang sama dengan versi cocok sukses tanpa naik versi.
+- Versi rekam medis: `medical_records.version`, 0 bila catatan belum ada. Versi tindak lanjut: `follow_ups.version`, mulai 1 dan naik satu tiap perubahan isi atau status. Versi odontogram dan periodontal milik [07](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi).
+- Sesudah simpan berhasil, server mengirim versi terbaru beserta identitas catatan yang disimpan ([backend.md §3.5](backend.md#35-cek-versi-simpanan-klinis)), agar pengguna yang sama dapat menyimpan lagi.
+- Jalur permintaan perubahan memakai pembanding versi sendiri (`base_version` pada permintaan, hasil `conflict`; §4.5); untuk odontogram jalur itu memakai snapshot entri.
 
 ## 5. Status & transisi
 
@@ -421,7 +422,11 @@ Data, audit, dan penyimpanan:
 - D-477 — Lampiran tetap di disk privat server, bukan penyimpanan awan; cadangan wajib diatur saat produksi.
 - D-473 (butir 12.22) — Hapus permanen hanya untuk data bukan medis; rekam medis tidak pernah dihapus permanen.
 - D-28 — Riwayat versi tindak lanjut memakai audit `medical-records`, dan cetak PDF kunjungan tercatat di audit.
-- D-495 — Semua simpanan klinis memeriksa versi yang dibuka pengguna dan ditolak bila berbeda, agar perubahan orang lain tidak tertimpa diam-diam (lost update); pekerjaan kode dimulai dengan test yang membuktikan lost update; aplikasi belum mengikuti.
+- D-495 — Semua simpanan klinis memeriksa versi yang dibuka pengguna dan ditolak bila berbeda, agar perubahan orang lain tidak tertimpa diam-diam (lost update).
+- D-980 — Penanda versi: rekam medis memakai `medical_records.version`, odontogram kolom `visits.odontogram_version` (per kunjungan), periodontal tabel `periodontal_tooth_versions` (per kunjungan dan gigi), tindak lanjut kolom `follow_ups.version`; alasan: tiap satuan yang disimpan sendiri punya angkanya sendiri, sehingga dua orang yang mengisi gigi berbeda tidak saling menolak, dan angka tetap naik saat isian dikosongkan.
+- D-981 — Versi dikirim sebagai `base_version`, dibandingkan setelah izin dan kunci dan sebelum pemeriksaan isi, dan isi yang sama dengan versi lama tetap ditolak; alasan: orang tanpa hak tidak memperoleh informasi dari galat versi, dan pengguna diberi tahu layarnya lama sebelum galat lain yang dihitung dari data yang tidak ia lihat.
+- D-982 — Simpan berhasil mengirim flash `saved_version` berisi jenis, identitas catatan, dan versi hasil simpan, juga pada simpan tanpa perubahan; alasan: flash dititipkan di sesi dan bisa terambil jawaban permintaan lain (mis. pindah cepat dari gigi 16 ke 17), sehingga klien harus bisa memastikan versi itu milik catatan yang mana.
+- D-983 — Teks galat versi: "Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang." dan "Versi catatan tidak ikut terkirim. Muat ulang halaman, lalu simpan lagi."; disetujui user 23 Des 2026, hanya dilihat petugas.
 - D-493 — Pencegahan pasien ganda (peringatan pasien mirip dan NIK unik) dimiliki 01-auth-account; bagian No. RM hanya menautkannya agar aturannya tidak ditulis dua kali.
 - D-56 — No. RM memakai tahun menurut zona klinik, dibuat dalam transaksi yang sama dengan pembuatan pasien, dan diuji dengan proses paralel.
 - D-146 — Factory pasien memilih nomor dari rentang 50000–99999 agar tidak bentrok dengan nomor yang dialokasikan generator; diganti D-547.
@@ -444,4 +449,3 @@ Tampilan dan keluaran:
 | Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) ([OQ-68](../../09-open-items.md#oq-68)) |
 | Katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [OQ-160](../../09-open-items.md#oq-160) |
 | Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
-| Pekerjaan kode terpisah: cek versi simpanan klinis (§4.18) | [09-open-items](../../09-open-items.md) |

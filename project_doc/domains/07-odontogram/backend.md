@@ -45,8 +45,8 @@ Route admin tidak memakai `->can()`; gerbang ada di controller dan FormRequest. 
 
 | Kelas | Aturan | Catatan |
 |---|---|---|
-| `Staff\SaveOdontogramRequest` | `entries`: `present`, `array`. Per entri: `tooth_number` wajib integer dan nomor FDI sah; `surface` boleh null, string, salah satu dari 10 nilai permukaan (lima `ToothSurface` + lima `AdditionalToothSurface`); `tooth_condition_id` wajib integer dan ada di `tooth_conditions` dengan `is_active = true`; `note` boleh null, string, maks 255. Setelah validasi: pasangan (`tooth_number`, `surface`) tidak boleh ganda; permukaan kelas 4 hanya untuk gigi depan. | Aturan dari satu tempat, `OdontogramEntries::rules/messages/addEntryErrors` (`app/Support/OdontogramEntries.php:24–74`), dipakai bersama pengajuan perubahan asisten (`proposed_values.odontogram`, opsional) dan persetujuan dokter. `authorize()` memanggil `Gate::authorize('updateOdontogram', $visit)` (`SaveOdontogramRequest.php:13–18`). |
-| `Staff\SavePeriodontalToothRequest` | `sites`: `present`, `array`, maks 6. Per situs: `site` wajib, nilai `PeriodontalSite`, `distinct:strict`; `probing_depth_mm` null atau integer 0–13; `recession_mm` null atau integer −5..12; `bleeding`, `plaque`, `pus`, `tartar` boolean bila ada. | `SavePeriodontalToothRequest.php:23–36`. `authorize()` memakai `Gate::inspect` sehingga 403/404 Policy diteruskan. Set menggantikan seluruh ukuran aktif gigi itu: situs yang tidak dikirim tidak punya baris aktif. |
+| `Staff\SaveOdontogramRequest` | `entries`: `present`, `array`. Per entri: `tooth_number` wajib integer dan nomor FDI sah; `surface` boleh null, string, salah satu dari 10 nilai permukaan (lima `ToothSurface` + lima `AdditionalToothSurface`); `tooth_condition_id` wajib integer dan ada di `tooth_conditions` dengan `is_active = true`; `note` boleh null, string, maks 255. Setelah validasi: pasangan (`tooth_number`, `surface`) tidak boleh ganda; permukaan kelas 4 hanya untuk gigi depan. `base_version`: aturan cek versi ([06 §3.5](../06-clinical-records/backend.md#35-cek-versi-simpanan-klinis)). | Aturan entri dari satu tempat, `OdontogramEntries::rules/messages/addEntryErrors` (`app/Support/OdontogramEntries.php:24–74`), dipakai bersama pengajuan perubahan asisten (`proposed_values.odontogram`, opsional) dan persetujuan dokter. `authorize()` memanggil `Gate::authorize('updateOdontogram', $visit)` (`SaveOdontogramRequest.php:14–19`). |
+| `Staff\SavePeriodontalToothRequest` | `sites`: `present`, `array`, maks 6. Per situs: `site` wajib, nilai `PeriodontalSite`, `distinct:strict`; `probing_depth_mm` null atau integer 0–13; `recession_mm` null atau integer −5..12; `bleeding`, `plaque`, `pus`, `tartar` boolean bila ada. `base_version`: aturan cek versi ([06 §3.5](../06-clinical-records/backend.md#35-cek-versi-simpanan-klinis)). | `SavePeriodontalToothRequest.php:23–38`. `authorize()` memakai `Gate::inspect` sehingga 403/404 Policy diteruskan. Set menggantikan seluruh ukuran aktif gigi itu: situs yang tidak dikirim tidak punya baris aktif. |
 | `Staff\SetPatientDentitionRequest` | `dentition`: `present`, null atau nilai `Dentition` (`permanent`, `primary`, `mixed`). | `SetPatientDentitionRequest.php:22–25`. `null` = kembali otomatis. |
 | `Admin\StoreToothConditionRequest` | `label` wajib, string, maks 100, unik di `tooth_conditions.label`; `symbol` null, string, maks **4**; `color` null, string, cocok `#RRGGBB` (`ToothCondition::COLOR_PATTERN`); `is_active` boolean bila ada (bawaan true). | `StoreToothConditionRequest.php:17–25`. `code` dan `sort_order` tidak dapat dikirim; kunci sisipan diabaikan oleh Action. |
 | `Admin\UpdateToothConditionRequest` | Sama dengan Store, semuanya `sometimes`; keunikan label mengabaikan baris yang diubah. | `UpdateToothConditionRequest.php:18–29`. Kiriman parsial mempertahankan field yang tidak dikirim; `symbol`/`color` boleh dikosongkan. |
@@ -54,13 +54,13 @@ Route admin tidak memakai `->can()`; gerbang ada di controller dan FormRequest. 
 ## 3. Action
 
 ### 3.1 `Actions\MedicalRecords\SaveOdontogram`
-Satu-satunya penulis `odontogram_entries`. Konstanta `FIELD = 'odontogram'` = nama field odontogram pada delegasi dan permintaan perubahan (`SaveOdontogram.php:17`).
-- `handle(Visit, entries, actor)`: dalam transaksi, mengunci kunjungan, mengotorisasi ulang `updateOdontogram`, menentukan metode (`delegation` beserta `delegation_ids` dan `giver_user_id` bila pelaku bertindak sebagai asisten pada kunjungan itu, `VisitPolicy::actsAsAssistant`, termasuk akun dokter sekaligus asisten di praktik penugasannya; selain itu `direct`), lalu memanggil `replace` (`SaveOdontogram.php:20–32`). Mengembalikan kunjungan dengan pasien (dipakai untuk nama di toast).
-- `replace(Visit, entries, actor, method)`: mengganti set aktif ([data.md](data.md) §2.2). Mengembalikan `false` tanpa tulis dan tanpa audit bila set kanonik sama dengan set aktif. Dipakai juga oleh persetujuan permintaan perubahan dengan metode `approval` (`SaveOdontogram.php:42–61`). Simpan odontogram tidak mengubah versi catatan medis dan tidak membuat catatan medis.
-- `delegationContext(Visit, actor)`: membaca ulang delegasi berlaku (`MedicalEditDelegation::effectiveFor`) dengan kunci, menyaring yang `allowed_fields`-nya memuat `odontogram`, dan melempar `AuthorizationException` bila kosong (`SaveOdontogram.php:68–81`).
+Satu-satunya penulis `odontogram_entries`. Konstanta `FIELD = 'odontogram'` = nama field odontogram pada delegasi dan permintaan perubahan (`SaveOdontogram.php:18`).
+- `handle(Visit, entries, actor, baseVersion)`: dalam transaksi, mengunci kunjungan, mengotorisasi ulang `updateOdontogram`, membandingkan `base_version` dengan `visits.odontogram_version` ([spec.md](spec.md) §4.11), menentukan metode (`delegation` beserta `delegation_ids` dan `giver_user_id` bila pelaku bertindak sebagai asisten pada kunjungan itu, `VisitPolicy::actsAsAssistant`, termasuk akun dokter sekaligus asisten di praktik penugasannya; selain itu `direct`), lalu memanggil `replace` (`SaveOdontogram.php:24–37`). Mengembalikan kunjungan dengan pasien (dipakai untuk nama di toast dan versi hasil simpan).
+- `replace(Visit, entries, actor, method)`: mengganti set aktif ([data.md](data.md) §2.2). Mengembalikan `false` tanpa tulis, tanpa naik versi, dan tanpa audit bila set kanonik sama dengan set aktif. Perubahan menaikkan `visits.odontogram_version` tanpa mengubah kolom lain kunjungan, termasuk `updated_at`. Tidak membandingkan versi. Dipakai juga oleh persetujuan permintaan perubahan dengan metode `approval` (`SaveOdontogram.php:48–69`). Simpan odontogram tidak mengubah versi catatan medis dan tidak membuat catatan medis.
+- `delegationContext(Visit, actor)`: membaca ulang delegasi berlaku (`MedicalEditDelegation::effectiveFor`) dengan kunci, menyaring yang `allowed_fields`-nya memuat `odontogram`, dan melempar `AuthorizationException` bila kosong (`SaveOdontogram.php:76–89`).
 
 ### 3.2 `Actions\Periodontal\SavePeriodontalTooth`
-`handle(Visit, toothNumber, sites, actor): bool`. Mengunci kunjungan, mengotorisasi ulang, membandingkan set kanonik situs gigi itu dengan set aktif; tanpa perbedaan mengembalikan `false` tanpa tulis dan tanpa audit. Bila beda: metode `direct` atau `delegation` (via `delegationContext`), tandai ukuran aktif gigi itu diganti, sisipkan baris baru, audit `save_periodontal` (`SavePeriodontalTooth.php:18–53`). Bentuk kanonik dan urutan situs: `PeriodontalMeasurements::canonical` (`app/Support/PeriodontalMeasurements.php:30–46`).
+`handle(Visit, toothNumber, data, actor): int`, `data` = hasil validasi (`base_version`, `sites`). Mengunci kunjungan, mengotorisasi ulang, membaca baris versi gigi itu tanpa kunci baris (semua penulisnya sudah memegang kunci kunjungan) dan membandingkannya dengan `base_version` (tanpa baris = 0), lalu membandingkan set kanonik situs gigi itu dengan set aktif; tanpa perbedaan mengembalikan versi sekarang tanpa tulis dan tanpa audit. Bila beda: metode `direct` atau `delegation` (via `delegationContext`), tandai ukuran aktif gigi itu diganti (bila ada), sisipkan baris baru, naikkan versi gigi, audit `save_periodontal`, kembalikan versi baru (`SavePeriodontalTooth.php:22–69`). Bentuk kanonik dan urutan situs: `PeriodontalMeasurements::canonical` (`app/Support/PeriodontalMeasurements.php:30–46`).
 
 ### 3.3 `Actions\Periodontal\SetPatientDentition`
 `handle(Visit, ?Dentition, actor)`. Mengunci kunjungan, mengotorisasi ulang, mengunci baris `patients`, memeriksa delegasi untuk non-dokter, lalu `firstOrNew` + `fill` + `save` pada preferensi dan menulis audit. **Setiap simpan menulis dan mengaudit, termasuk nilai yang sama**; `set_by_user_id` diperbarui setiap kali (`SetPatientDentition.php:17–36`). Log audit: `patients`, aksi `update_patient_dentition` (`SetPatientDentition.php:33–35`).
@@ -77,6 +77,17 @@ Aturan permintaan dan persetujuan dimiliki [06-clinical-records/backend.md](../0
 - Pengajuan: `proposed_values.odontogram` berisi daftar entri LENGKAP pengganti dengan aturan validasi yang sama dengan simpan; snapshot `before_values.odontogram` = entri aktif kunjungan dalam urutan kanonik (gigi naik, `surface` null dulu lalu urutan enum); kunci odontogram hanya ikut bila set pengganti berbeda dari set aktif (`RequestMedicalRecordChange.php:34–41`); cakupan delegasi memuat `odontogram` sebagai field yang boleh didelegasikan (`:68`).
 - Persetujuan: konflik bila entri aktif kunjungan berbeda dari snapshot pengajuan, walau versi catatan sama (`ApproveMedicalChangeRequest.php:38–41`); kondisi dicek ulang aktif saat menerapkan, bila tidak 422 pada kunci `change_request` dan permintaan tetap tertunda (`:62–64,90–96`); penerapan lewat `SaveOdontogram::replace` dengan metode `approval` (`:79–81`) sehingga audit odontogram terpisah dari audit teks catatan.
 - Data periodontal dan jenis gigi tidak punya jalur permintaan perubahan; hanya simpan langsung oleh dokter pemilik atau asisten berdelegasi (§4). Pengajuan perubahan periodontal oleh asisten adalah hal terbuka ([spec.md](spec.md) §8).
+
+### 3.6 Flash `saved_version`
+Sesudah simpan berhasil, termasuk tanpa perubahan, `OdontogramController` dan `PeriodontalController` mengirim flash `saved_version` lewat `ClinicalVersion::flashSaved` ([06 §3.5](../06-clinical-records/backend.md#35-cek-versi-simpanan-klinis)). Bentuknya selalu lima kunci:
+
+| Kunci | Odontogram | Periodontal |
+|---|---|---|
+| `kind` | `odontogram` | `periodontal` |
+| `visit_id` | id kunjungan | id kunjungan |
+| `tooth_number` | `null` | nomor gigi yang disimpan |
+| `follow_up_id` | `null` | `null` |
+| `version` | `visits.odontogram_version` sesudah simpan | versi gigi sesudah simpan |
 
 ## 4. Policy & otorisasi
 
@@ -117,7 +128,7 @@ Tanpa izin atau peran = 403; di luar lingkup (data yang pengguna tidak berhak ta
 
 Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Staff/VisitController.php:29–48`). Hak `can.update` dihitung sekali dari Policy `updateOdontogram` dan dipakai ketiganya.
 
-**`odontogram`** — `StaffOdontogramResource` (`app/Http/Resources/StaffOdontogramResource.php:30–50`):
+**`odontogram`** — `StaffOdontogramResource` (`app/Http/Resources/StaffOdontogramResource.php:30–51`):
 
 | Kunci | Isi |
 |---|---|
@@ -125,9 +136,10 @@ Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Sta
 | `latest` | Kondisi terakhir (titik awal), format baris sama + `recorded_on` (ISO UTC tanggal kunjungan sumber). Aturan di §5.4. |
 | `conditions` | Kondisi **aktif** saja, urut `sort_order` lalu `id`: `id`, `code`, `label`, `symbol`, `color`. |
 | `surfaces` | Lima `ToothSurface`: `value`, `label`. |
+| `version` | `visits.odontogram_version`; dikirim balik sebagai `base_version`. |
 | `can` | `{update: bool}`. |
 
-**`odontogram_detail`** — `OdontogramDetailResource` (`OdontogramDetailResource.php:22–49`):
+**`odontogram_detail`** — `OdontogramDetailResource` (`OdontogramDetailResource.php:23–61`):
 
 | Kunci | Isi |
 |---|---|
@@ -136,12 +148,13 @@ Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Sta
 | `periodontal.measurements` | Ukuran aktif semua gigi kunjungan: `tooth_number` + `site`, `probing_depth_mm`, `recession_mm`, `bleeding`, `plaque`, `pus`, `tartar`. |
 | `periodontal.limits` | `probing_depth_max` 12, `probing_depth_over` 13, `recession_min` −5, `recession_max` 12. |
 | `periodontal.can` | `{update: bool}`. |
+| `periodontal.versions` | Daftar `{tooth_number, version}` gigi yang sudah punya penanda, urut `tooth_number`; gigi yang tidak ada di daftar berversi 0. Kunci ini hanya ada bila `periodontal.can.update`. |
 
 **`odontogram_dentition`** — `OdontogramDentitionResource` (`OdontogramDentitionResource.php:19–26`): `preference` (`permanent`/`primary`/`mixed`/null), `suggested` (dari umur) dan `age_years` (keduanya null bila tanggal lahir kosong), `can.update`. Halaman dimuat dengan relasi `patient.dentitionPreference` dan `periodontalMeasurements` (`VisitController.php:31`). Penyimpanan jenis gigi dan periodontal memuat ulang hanya prop `odontogram_dentition` dan `odontogram_detail` (parsial).
 
 ### 5.2 Portal pasien (`patient/visits/show`)
 - `visit.odontogram` = `null` bila catatan medis kunjungan belum ada atau odontogram tidak ditandai terlihat; selain itu `{entries: [...]}` berisi hanya entri aktif, urut kanonik, dengan `tooth_number`, `surface`, `surface_label`, `condition_label`, `condition_code`, `symbol`, `color`, `note` (`app/Http/Resources/PatientVisitResource.php:40–59`). Tanpa ID internal kondisi, tanpa `latest`, tanpa daftar kondisi.
-- `odontogram_detail` hanya dikirim bila `visit.odontogram` bukan null, dengan `can.update = false` (`Patient/VisitHistoryController.php:53–56`).
+- `odontogram_detail` hanya dikirim bila `visit.odontogram` bukan null, dengan `can.update = false` (`Patient/VisitHistoryController.php:53–56`), sehingga `periodontal.versions` tidak ada.
 - Data periodontal dan jenis gigi mewarisi visibilitas odontogram. Aturan visibilitas dan field tersembunyi: [06-clinical-records/spec.md](../06-clinical-records/spec.md) §4 Aturan bisnis dan [04-security-privacy.md](../../04-security-privacy.md) §Privasi.
 
 ### 5.3 Halaman admin kondisi gigi
@@ -172,17 +185,18 @@ Tidak ada. Domain ini tidak punya Job, Command, Notification, atau jadwal. Pembe
 | 403 | Tanpa izin atau peran (§4). |
 | 404 | Dokter bukan pemilik; kunjungan tidak ada; nomor gigi di luar FDI pada route periodontal. |
 | 405 | `DELETE` pada `admin/tooth-conditions`. |
-| 422 | Validasi gagal; kunci galat `entries.N.field`, `proposed_values.odontogram.N.field`, atau `sites.N.field`. |
+| 422 | Validasi gagal; kunci galat `entries.N.field`, `proposed_values.odontogram.N.field`, `sites.N.field`, atau `base_version`. |
 
 ### 7.2 Pesan (Bahasa Indonesia, `lang/id/`)
 | Kunci | Teks | Dipakai untuk |
 |---|---|---|
-| `medical-records.odontogram_saved` | "Odontogram :name berhasil disimpan." (`:name` = nama pasien) | Toast sukses simpan odontogram (`OdontogramController.php:17`). |
+| `medical-records.odontogram_saved` | "Odontogram :name berhasil disimpan." (`:name` = nama pasien) | Toast sukses simpan odontogram (`OdontogramController.php:19`). |
 | `medical-records.odontogram_tooth_invalid` | "Nomor gigi tidak valid." | `tooth_number` bukan FDI sah. |
 | `medical-records.odontogram_duplicate_entry` | "Gigi dan permukaan ini sudah dipilih lebih dari sekali." | Pasangan ganda, pada kunci `…tooth_number`. |
 | `medical-records.odontogram_surface_not_applicable` | "Permukaan :surface tidak berlaku untuk gigi :tooth. Pilih permukaan lain." | Kelas 4 pada gigi belakang, pada kunci `…surface`. |
 | `medical-records.odontogram_condition_unavailable` | "Kondisi gigi yang dipilih tidak tersedia." | Kondisi tidak ada atau nonaktif, pada kunci `…tooth_condition_id`. |
 | `medical-records.periodontal_duplicate_site` | "Situs ini sudah diisi lebih dari sekali." | Situs ganda. |
+| `medical-records.version_conflict`, `version_missing` | Teksnya di [06 §7.2](../06-clinical-records/backend.md#72-pesan-langidmedical-recordsphp). | Versi berbeda atau tidak terkirim, pada kunci `base_version`. |
 | `tooth-conditions.created` | "Kondisi :name berhasil ditambahkan." | Toast tambah. |
 | `tooth-conditions.updated` | "Kondisi :name berhasil diperbarui." | Toast ubah. |
 | `tooth-conditions.label.required` / `.unique` | "Label wajib diisi." / "Label sudah dipakai kondisi lain." | Validasi label. |
@@ -200,8 +214,8 @@ Pesan persetujuan permintaan perubahan yang menyangkut kondisi tidak tersedia (`
 | FormRequest | `app/Http/Requests/Staff/{SaveOdontogramRequest,SavePeriodontalToothRequest,SetPatientDentitionRequest}.php`; `app/Http/Requests/Admin/{StoreToothConditionRequest,UpdateToothConditionRequest}.php` |
 | Action | `app/Actions/MedicalRecords/SaveOdontogram.php`; `app/Actions/Periodontal/{SavePeriodontalTooth,SetPatientDentition}.php`; `app/Actions/Admin/{CreateToothCondition,UpdateToothCondition}.php` |
 | Policy | `app/Policies/VisitPolicy.php` (`updateOdontogram`); `app/Policies/ToothConditionPolicy.php` |
-| Support | `app/Support/{FdiTooth,OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion}.php` |
-| Model | `app/Models/{ToothCondition,OdontogramEntry,PeriodontalMeasurement,PatientDentitionPreference}.php`; relasi pada `Visit` dan `Patient::dentitionPreference` (`Patient.php:99–102`) |
+| Support | `app/Support/{FdiTooth,OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion,ClinicalVersion}.php` |
+| Model | `app/Models/{ToothCondition,OdontogramEntry,PeriodontalMeasurement,PeriodontalToothVersion,PatientDentitionPreference}.php`; relasi pada `Visit` dan `Patient::dentitionPreference` (`Patient.php:99–102`) |
 | Enum dan cast | `app/Enums/{ToothSurface,AdditionalToothSurface,PeriodontalSite,Dentition}.php`; `app/Casts/ToothSurfaceCast.php` |
 | Resource | `app/Http/Resources/{StaffOdontogramResource,OdontogramDetailResource,OdontogramDentitionResource,ToothConditionResource}.php`; sebagian `PatientVisitResource.php`, `StaffMedicalChangeRequestResource.php` (diff odontogram, milik 06) |
 | Pesan | `lang/id/tooth-conditions.php`; `lang/id/medical-records.php` (kunci `odontogram_*`, `periodontal_*`) |

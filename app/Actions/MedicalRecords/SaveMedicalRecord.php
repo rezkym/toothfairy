@@ -7,6 +7,7 @@ use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\ClinicalVersion;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -21,15 +22,19 @@ class SaveMedicalRecord
     /** Catatan internal tidak pernah bisa didelegasikan [D-36]. */
     public const DELEGABLE_FIELDS = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation'];
 
-    /** @param array<string, mixed> $attributes */
-    public function handle(Visit $visit, array $attributes, User $actor): MedicalRecord
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @param  int  $baseVersion  versi catatan yang dibaca layar pengirim; 0 = catatan belum ada
+     */
+    public function handle(Visit $visit, array $attributes, User $actor, int $baseVersion): MedicalRecord
     {
-        return DB::transaction(function () use ($visit, $attributes, $actor): MedicalRecord {
+        return DB::transaction(function () use ($visit, $attributes, $actor, $baseVersion): MedicalRecord {
             // D-165: kunci induk juga melindungi simpan pertama ketika record belum ada.
             $currentVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
             Gate::forUser($actor)->authorize('updateMedicalRecord', $currentVisit);
             $record = MedicalRecord::query()->where('visit_id', $currentVisit->id)->lockForUpdate()->firstOrNew();
             $isNew = ! $record->exists;
+            ClinicalVersion::ensureCurrent($isNew ? 0 : $record->version, $baseVersion);
             $before = $isNew ? null : $record->only(self::FIELDS);
             $record->fill(Arr::only($attributes, self::FIELDS));
             $changes = Arr::only($record->getDirty(), self::FIELDS);

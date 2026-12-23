@@ -35,7 +35,7 @@ it('D-599, D-178, ODONTO-06: akun ganda menyimpan odontogram kunjungan dokter pe
 
     $this->actingAs($this->dual)->put($this->url.'/odontogram', ['entries' => [
         ['tooth_number' => 16, 'surface' => null, 'tooth_condition_id' => $this->condition->id, 'note' => null],
-    ]])->assertRedirect()->assertSessionHasNoErrors();
+    ], 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
 
     expect(OdontogramEntry::query()->active()->where('visit_id', $this->visit->id)->pluck('tooth_number')->all())->toBe([16]);
     $properties = Activity::query()->where('description', 'save_odontogram')->sole()->properties;
@@ -46,7 +46,7 @@ it('D-599, D-178, ODONTO-06: akun ganda menyimpan odontogram kunjungan dokter pe
 it('D-599, ODONTO-10, D-253: akun ganda menyimpan data periodontal lewat delegasi odontogram dengan audit jalur asisten', function () {
     $delegation = ($this->delegate)(['odontogram']);
 
-    $this->actingAs($this->dual)->put($this->url.'/periodontal/16', ['sites' => [['site' => 'mid_buccal', 'probing_depth_mm' => 4]]])
+    $this->actingAs($this->dual)->put($this->url.'/periodontal/16', ['sites' => [['site' => 'mid_buccal', 'probing_depth_mm' => 4]], 'base_version' => 0])
         ->assertRedirect()->assertSessionHasNoErrors();
 
     $properties = Activity::query()->where('description', 'save_periodontal')->sole()->properties;
@@ -79,7 +79,7 @@ it('D-599 butir 1: odontogram kunjungan milik akun ganda sendiri tetap disimpan 
 
     $this->actingAs($this->dual)->put('/staff/visits/'.$own->id.'/odontogram', ['entries' => [
         ['tooth_number' => 11, 'surface' => null, 'tooth_condition_id' => $this->condition->id, 'note' => null],
-    ]])->assertRedirect()->assertSessionHasNoErrors();
+    ], 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
 
     expect(Activity::query()->where('description', 'save_odontogram')->sole()->properties->get('method'))->toBe('direct');
 });

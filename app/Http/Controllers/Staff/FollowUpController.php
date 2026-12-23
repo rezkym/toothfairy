@@ -8,6 +8,7 @@ use App\Http\Requests\Staff\StoreFollowUpRequest;
 use App\Http\Requests\Staff\UpdateFollowUpRequest;
 use App\Models\FollowUp;
 use App\Models\Visit;
+use App\Support\ClinicalVersion;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
@@ -24,6 +25,7 @@ class FollowUpController extends Controller
     public function update(UpdateFollowUpRequest $request, FollowUp $followUp, SaveFollowUp $saveFollowUp): RedirectResponse
     {
         $saved = $saveFollowUp->handle($followUp->loadMissing('visit')->visit, $followUp, $request->validated(), $request->user());
+        ClinicalVersion::flashSaved('follow_up', $saved->visit_id, $saved->version, followUpId: $saved->id);
         Inertia::flash('toast', ['type' => 'success', 'message' => trans('follow-ups.saved', ['name' => $saved->patient->name])]);
 
         return back();

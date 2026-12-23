@@ -26,8 +26,8 @@ it('D-253: Action mempertahankan riwayat dan mengganti situs aktif hanya untuk g
     $anotherVisit = PeriodontalMeasurement::factory()->create(['tooth_number' => 23]);
     $replacement = [['site' => 'mid_buccal', 'probing_depth_mm' => 5, 'plaque' => true]];
 
-    expect($action->handle($this->visit, 23, $replacement, $this->owner))->toBeTrue()
-        ->and($action->handle($this->visit, 23, $replacement, $this->owner))->toBeFalse()
+    expect($action->handle($this->visit, 23, ['base_version' => 0, 'sites' => $replacement], $this->owner))->toBe(1)
+        ->and($action->handle($this->visit, 23, ['base_version' => 1, 'sites' => $replacement], $this->owner))->toBe(1)
         ->and($original->refresh()->superseded_at)->not->toBeNull()
         ->and($otherTooth->refresh()->superseded_at)->toBeNull()
         ->and($anotherVisit->refresh()->superseded_at)->toBeNull();
@@ -53,7 +53,7 @@ it('D-253: dokter menyimpan enam situs FDI dengan batas poket dan resesi serta p
     ];
 
     $this->actingAs($this->owner)->from('/staff/visits/'.$this->visit->id)->putJson(($this->url)($tooth), [
-        'sites' => $sites, 'recorded_by_user_id' => $this->visit->patient_id,
+        'sites' => $sites, 'base_version' => 0, 'recorded_by_user_id' => $this->visit->patient_id,
     ])->assertRedirect('/staff/visits/'.$this->visit->id)->assertSessionHasNoErrors();
 
     $this->assertDatabaseCount('periodontal_measurements', count($sites));
@@ -68,7 +68,7 @@ it('D-253: dokter menyimpan enam situs FDI dengan batas poket dan resesi serta p
 it('D-253: kiriman situs kosong mengakhiri ukuran aktif dan menyimpan baris riwayat', function () {
     $previous = PeriodontalMeasurement::factory()->create(['visit_id' => $this->visit->id, 'tooth_number' => 23]);
 
-    $this->actingAs($this->owner)->putJson(($this->url)(23), ['sites' => []])->assertRedirect();
+    $this->actingAs($this->owner)->putJson(($this->url)(23), ['sites' => [], 'base_version' => 0])->assertRedirect();
 
     expect($previous->refresh()->superseded_at)->not->toBeNull();
     $this->assertDatabaseCount('periodontal_measurements', 1);
@@ -106,7 +106,7 @@ it('D-253: simpan periodontal hanya mengizinkan asisten dengan delegasi odontogr
         'allowed_fields' => ['odontogram'],
         'valid_until' => now()->addDay(),
     ]);
-    $this->putJson(($this->url)(23), $payload)->assertRedirect();
+    $this->putJson(($this->url)(23), [...$payload, 'base_version' => 0])->assertRedirect();
 
     $this->assertDatabaseHas('periodontal_measurements', ['visit_id' => $this->visit->id, 'recorded_by_user_id' => $assistant->id]);
     expect(Activity::query()->where('description', 'save_periodontal')->sole()->properties->get('delegation_ids'))->toBe([$delegation->id]);

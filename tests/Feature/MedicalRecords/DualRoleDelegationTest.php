@@ -84,7 +84,7 @@ it('D-599, 07 §5.4: kondisi terakhir odontogram bagi akun ganda di kunjungan do
 it('D-485, D-599, 06 §4.4, MED-06: akun ganda menyimpan field yang didelegasikan dengan audit jalur asisten', function () {
     $delegation = ($this->delegate)(['diagnosis']);
 
-    $this->actingAs($this->dual)->patch($this->url.'/medical-record', ['diagnosis' => 'Diagnosis ganda', 'summary' => 'Ringkasan awal'])
+    $this->actingAs($this->dual)->patch($this->url.'/medical-record', ['diagnosis' => 'Diagnosis ganda', 'summary' => 'Ringkasan awal', 'base_version' => 1])
         ->assertRedirect()->assertSessionHasNoErrors();
 
     expect($this->record->refresh()->diagnosis)->toBe('Diagnosis ganda')->and($this->record->version)->toBe(2);
@@ -97,7 +97,7 @@ it('D-485, D-599, 06 §4.4, MED-06: akun ganda menyimpan field yang didelegasika
 it('D-599, 06 §4.4, D-36: akun ganda tidak dapat menyimpan field di luar delegasi maupun catatan internal (422 field_not_delegated)', function (array $payload, string $field, string $label) {
     ($this->delegate)(['diagnosis']);
 
-    $this->actingAs($this->dual)->patch($this->url.'/medical-record', $payload)
+    $this->actingAs($this->dual)->patch($this->url.'/medical-record', [...$payload, 'base_version' => 1])
         ->assertSessionHasErrors([$field => 'Anda tidak memiliki izin delegasi untuk mengubah '.$label.'.']);
 
     expect($this->record->refresh()->only(['diagnosis', 'summary', 'internal_note', 'version']))->toBe([
@@ -208,7 +208,7 @@ it('D-599, D-511, D-582: praktik dokter pemberi tidak sah (dokter, cabang, atau 
 it('D-599 butir 1, D-165: kunjungan milik akun ganda sendiri tetap aturan dokter pemilik (simpan langsung termasuk catatan internal, tindak lanjut boleh)', function () {
     $own = Visit::factory()->create(['patient_id' => $this->patient->id, 'doctor_id' => $this->dualDoctor->id, 'branch_id' => $this->branch->id]);
 
-    $this->actingAs($this->dual)->patch('/staff/visits/'.$own->id.'/medical-record', ['internal_note' => 'Catatan sendiri'])
+    $this->actingAs($this->dual)->patch('/staff/visits/'.$own->id.'/medical-record', ['internal_note' => 'Catatan sendiri', 'base_version' => 0])
         ->assertRedirect()->assertSessionHasNoErrors();
     $this->post('/staff/visits/'.$own->id.'/follow-ups', ['due_on' => '2036-11-20', 'note' => 'Kontrol'])->assertRedirect()->assertSessionHasNoErrors();
 

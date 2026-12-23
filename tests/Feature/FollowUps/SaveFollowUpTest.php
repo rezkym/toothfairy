@@ -89,7 +89,7 @@ it('MED-07, D-188: format tanggal, tipe catatan, dan status tidak valid ditolak 
     }
     $this->postJson($this->storeUrl, ['due_on' => '2026-11-20', 'note' => ['bukan teks']])->assertUnprocessable()->assertJsonValidationErrors('note');
     $followUp = ($this->existing)();
-    $response = $this->patchJson(($this->updateUrl)($followUp), ['status' => 'tidak-ada'])->assertUnprocessable()->assertJsonValidationErrors('status');
+    $response = $this->patchJson(($this->updateUrl)($followUp), ['status' => 'tidak-ada', 'base_version' => 1])->assertUnprocessable()->assertJsonValidationErrors('status');
     expect($response->json('errors.status.0'))->toBe('Status tindak lanjut yang dipilih tidak valid.');
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseCount('notifications', 0);
@@ -107,7 +107,7 @@ it('MED-10, DL-24, D-28: pembuatan dan perubahan tercatat di activitylog medical
         ]);
 
     $this->travelTo(now()->addHour());
-    $this->patchJson(($this->updateUrl)($followUp), ['due_on' => '2026-12-03', 'note' => 'Kontrol tambalan', 'status' => 'scheduled'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->patchJson(($this->updateUrl)($followUp), ['due_on' => '2026-12-03', 'note' => 'Kontrol tambalan', 'status' => 'scheduled', 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     $followUp->refresh();
     expect($followUp->due_on->toDateString())->toBe('2026-12-03')->and($followUp->created_by_user_id)->toBe($this->owner->id);
     $updated = Activity::query()->latest('id')->first();
@@ -118,7 +118,7 @@ it('MED-10, DL-24, D-28: pembuatan dan perubahan tercatat di activitylog medical
 
 it('MED-10: perubahan catatan dan status dicatat sebagai nilai lama/baru, tanpa menghapus baris', function () {
     $followUp = ($this->existing)();
-    $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), ['note' => 'Kontrol dipercepat', 'status' => 'cancelled'])->assertRedirect();
+    $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), ['note' => 'Kontrol dipercepat', 'status' => 'cancelled', 'base_version' => 1])->assertRedirect();
     expect($followUp->refresh()->status)->toBe(FollowUpStatus::Cancelled)->and($followUp->note)->toBe('Kontrol dipercepat');
     $audit = Activity::query()->sole();
     expect($audit->properties->toArray())->toEqual([
@@ -132,7 +132,7 @@ it('MED-07, MED-10: tanpa perubahan nyata (nilai sama, body kosong) sukses tanpa
     $before = $followUp->refresh()->getRawOriginal();
     $this->travelTo(now()->addHour());
     foreach ([[], ['due_on' => '2026-11-20', 'note' => 'Kontrol awal', 'status' => 'scheduled']] as $body) {
-        $this->actingAs($this->owner)->from('/staff/dashboard')->patch(($this->updateUrl)($followUp), $body)->assertRedirect('/staff/dashboard')->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->from('/staff/dashboard')->patch(($this->updateUrl)($followUp), [...$body, 'base_version' => 1])->assertRedirect('/staff/dashboard')->assertSessionHasNoErrors();
     }
     expect($followUp->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
@@ -144,16 +144,16 @@ it('MED-07, MED-10: tanpa perubahan nyata (nilai sama, body kosong) sukses tanpa
 
 it('MED-07, D-188: tanggal hanya dicek saat nilainya berubah; catatan tindak lanjut lama yang sudah lewat tetap bisa disunting', function () {
     $followUp = ($this->existing)(['due_on' => '2026-11-01']);
-    $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), ['due_on' => '2026-11-01', 'note' => 'Catatan baru'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), ['due_on' => '2026-11-01', 'note' => 'Catatan baru', 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     expect($followUp->refresh()->note)->toBe('Catatan baru');
-    $response = $this->patchJson(($this->updateUrl)($followUp), ['due_on' => '2026-11-05'])->assertUnprocessable()->assertJsonValidationErrors('due_on');
+    $response = $this->patchJson(($this->updateUrl)($followUp), ['due_on' => '2026-11-05', 'base_version' => 2])->assertUnprocessable()->assertJsonValidationErrors('due_on');
     expect($response->json('errors.due_on.0'))->toBe('Tanggal kontrol tidak boleh sebelum hari ini.')
         ->and($followUp->refresh()->due_on->toDateString())->toBe('2026-11-01');
 });
 
 it('MED-07, D-188: ubah yang menghasilkan tanggal dan catatan sama-sama kosong ditolak', function () {
     $followUp = ($this->existing)(['due_on' => '2026-11-20', 'note' => null]);
-    $response = $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), ['due_on' => null])->assertUnprocessable()->assertJsonValidationErrors('due_on');
+    $response = $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), ['due_on' => null, 'base_version' => 1])->assertUnprocessable()->assertJsonValidationErrors('due_on');
     expect($response->json('errors.due_on.0'))->toBe('Isi tanggal kontrol atau saran kontrol.')
         ->and($followUp->refresh()->due_on->toDateString())->toBe('2026-11-20');
     $this->assertDatabaseCount('activity_log', 0);
@@ -163,10 +163,10 @@ it('D-188: selesai dan dibatalkan bersifat final; perubahan apa pun ditolak 422,
     $followUp = ($this->existing)(['status' => $final]);
     $before = $followUp->refresh()->getRawOriginal();
     foreach ([['note' => 'Diubah'], ['status' => 'scheduled'], ['due_on' => '2026-12-01'], ['status' => $final === FollowUpStatus::Completed ? 'cancelled' : 'completed']] as $body) {
-        $response = $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), $body)->assertUnprocessable()->assertJsonValidationErrors('status');
+        $response = $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), [...$body, 'base_version' => 1])->assertUnprocessable()->assertJsonValidationErrors('status');
         expect($response->json('errors.status.0'))->toBe('Tindak lanjut yang sudah selesai atau dibatalkan tidak dapat diubah.');
     }
-    $this->patchJson(($this->updateUrl)($followUp), ['status' => $final->value, 'note' => 'Kontrol awal'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->patchJson(($this->updateUrl)($followUp), ['status' => $final->value, 'note' => 'Kontrol awal', 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     expect($followUp->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseCount('notifications', 0);
@@ -192,17 +192,17 @@ it('MED-07, D-188: notifikasi FollowUpScheduled ke pemilik akun saat dibuat; pay
 
 it('MED-07, D-188: perubahan nyata dan pembatalan memberi notifikasi; selesai dan no-op tidak', function () {
     $followUp = ($this->existing)();
-    $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), ['note' => 'Kontrol dipercepat'])->assertRedirect();
+    $this->actingAs($this->owner)->patchJson(($this->updateUrl)($followUp), ['note' => 'Kontrol dipercepat', 'base_version' => 1])->assertRedirect();
     $this->travelTo(now()->addMinute());
-    $this->patchJson(($this->updateUrl)($followUp), ['note' => 'Kontrol dipercepat'])->assertRedirect();
-    $this->patchJson(($this->updateUrl)($followUp), ['status' => 'cancelled'])->assertRedirect();
+    $this->patchJson(($this->updateUrl)($followUp), ['note' => 'Kontrol dipercepat', 'base_version' => 2])->assertRedirect();
+    $this->patchJson(($this->updateUrl)($followUp), ['status' => 'cancelled', 'base_version' => 2])->assertRedirect();
     expect($this->account->notifications()->reorder('created_at')->get()->map(fn ($n) => [$n->data['status'], $n->data['message']])->all())->toBe([
         ['scheduled', 'Jadwal kontrol untuk '.$this->name.' telah diubah.'],
         ['cancelled', 'Jadwal kontrol untuk '.$this->name.' dibatalkan.'],
     ]);
 
     $done = ($this->existing)();
-    $this->patchJson(($this->updateUrl)($done), ['status' => 'completed'])->assertRedirect();
+    $this->patchJson(($this->updateUrl)($done), ['status' => 'completed', 'base_version' => 1])->assertRedirect();
     expect($done->refresh()->status)->toBe(FollowUpStatus::Completed)->and($this->account->notifications()->count())->toBe(2);
     expect(Activity::query()->where('subject_id', $done->id)->count())->toBe(1);
 });
@@ -245,7 +245,7 @@ it('MED-10: audit gagal membatalkan simpan tindak lanjut dan tidak mengirim noti
 it('MED-07, D-165, D-188: Action mengunci kunjungan lebih dulu lalu tindak lanjut (for update)', function () {
     $followUp = ($this->existing)();
     DB::enableQueryLog();
-    app(SaveFollowUp::class)->handle($this->visit, $followUp, ['note' => 'Baru'], $this->owner);
+    app(SaveFollowUp::class)->handle($this->visit, $followUp, ['note' => 'Baru', 'base_version' => 1], $this->owner);
     $queries = collect(DB::getQueryLog())->pluck('query')->map(strtolower(...));
     DB::disableQueryLog();
     expect($queries->first(fn (string $q): bool => str_contains($q, 'for update')))->toContain('from `visits`')
