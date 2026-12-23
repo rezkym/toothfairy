@@ -84,13 +84,13 @@ it('D-916: berbunyi setelah tiga menit satu detik', function () {
     expect($this->alerts->value('alerted_at'))->toBe('2026-12-21 03:05:01');
 });
 
-it('D-916, D-920: lonceng menunggu commit transaksi terluar', function () {
+it('D-916, D-947: lonceng ditulis di transaksi yang sama dengan tanda peringatan, jadi sudah ada sebelum commit transaksi terluar dan tetap ada sesudahnya', function () {
     checkAlertAt('02:00');
     $this->travelTo(Carbon::parse('2026-12-21 03:05:01', 'UTC'));
     $this->reading = ['branch:'.$this->padang->id => 'disconnected'];
     DB::beginTransaction();
     app(CheckWhatsappConnections::class)->handle();
-    $this->assertDatabaseCount('notifications', 0);
+    assertAlertRecipients($this->padangIds);
     DB::commit();
     assertAlertRecipients($this->padangIds);
 });

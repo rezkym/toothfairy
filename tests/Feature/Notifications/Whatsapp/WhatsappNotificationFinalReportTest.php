@@ -4,8 +4,10 @@ use App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed;
 use App\Actions\Whatsapp\RecordWhatsappFinalResult;
 use App\Models\WhatsappDeliveryAttempt;
 use App\Notifications\AppointmentWhatsappFailed;
+use Illuminate\Notifications\DatabaseNotification;
 use App\Support\WhatsappSignature;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 
@@ -114,4 +116,29 @@ it('D-843, 12/backend.md §1: laporan bertanda tangan ke POST /internal/whatsapp
 
     Notification::assertSentTo($scenario->assistant, AppointmentWhatsappFailed::class);
     Notification::assertSentTimes(AppointmentWhatsappFailed::class, 1);
+});
+
+it('D-947, 12/backend §1: lonceng gagal ditulis saat laporan akhir diproses → galat (penerima menjawab 500) dan tanda kosong; laporan yang sama diulang layanan → satu catatan dan satu lonceng', function () {
+    $scenario = WhatsappScenario::make();
+    $link = $scenario->link();
+    $action = app(RecordWhatsappFinalResult::class);
+    $event = 'eloquent.creating: '.DatabaseNotification::class;
+    Event::listen($event, function (): void {
+        throw new RuntimeException('penulisan lonceng gagal');
+    });
+
+    try {
+        expect(fn () => $action->handle(finalReport($link->request_id)))->toThrow(RuntimeException::class, 'penulisan lonceng gagal');
+    } finally {
+        Event::forget($event);
+    }
+
+    expect($link->fresh()->failure_notified_at)->toBeNull();
+    expect(DatabaseNotification::query()->where('type', AppointmentWhatsappFailed::class)->count())->toBe(0);
+
+    $action->handle(finalReport($link->request_id));
+    $action->handle(finalReport($link->request_id));
+
+    expect(WhatsappDeliveryAttempt::query()->where('request_id', $link->request_id)->count())->toBe(1);
+    expect(DatabaseNotification::query()->where('type', AppointmentWhatsappFailed::class)->pluck('notifiable_id')->all())->toBe([$scenario->assistant->id]);
 });
