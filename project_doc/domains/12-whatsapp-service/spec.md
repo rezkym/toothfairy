@@ -238,7 +238,7 @@ Laravel membaca `GET /internal/sessions` tiap menit tanpa laporan `session.state
 
 - `disconnected` dan `needs_pairing` memulai satu kejadian sejak pemeriksaan pertama yang melihat gangguan. Perpindahan di antara keduanya tidak mengulang waktu mulai. Setelah **lebih dari 3 menit** (tepat 3 menit belum), kirim satu lonceng per nomor. Saat `connected`, tutup kejadian dan kirim satu lonceng pulih hanya jika peringatan sudah dibuat. Penerima mengikuti [09-notifications](../09-notifications/spec.md) §4.9.
 - Bila layanan tidak terjangkau atau jawabannya tidak sah, pertahankan seluruh kejadian tanpa lonceng. Pada jawaban sah, sesi yang hilang atau cabang yang sudah tidak ada ditutup tanpa lonceng pulih.
-- Gagal final pemberitahuan: lonceng ke petugas yang menekan "Kirim"; kiriman otomatis sistem ke dokter dan asisten praktik itu di cabang itu ([09-notifications](../09-notifications/spec.md)).
+- Gagal final pemberitahuan: lonceng ke petugas yang menekan "Kirim" bila ia masih berhak saat lonceng dibuat; selain itu, dan untuk kiriman otomatis sistem, ke dokter dan asisten praktik itu di cabang itu ([09-notifications](../09-notifications/spec.md) §4.8 butir 4).
 - Masa simpan catatan "Pengiriman WhatsApp": satu tahun bawaan, pilihan sama dengan masa simpan audit, bukan kelompok terkunci. Keadaan kode: diatur Superadmin sebagai baris ke-16 di seksi masa simpan Pengaturan sistem dan dibersihkan perintah `app:clean-whatsapp-delivery-attempts` harian 03:00 zona klinik ([backend.md](backend.md) §6.A); catatan lebih tua dari masa simpannya dihapus, jenis OTP maupun pemberitahuan. Aturan pengaturannya dimiliki [11-admin-settings](../11-admin-settings/spec.md).
 
 **4.16 Keamanan dan privasi**

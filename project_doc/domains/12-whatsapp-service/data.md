@@ -126,7 +126,7 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 ## 3. Transaksi & locking
 
 **A. Keadaan sekarang**
-- Setelah pembacaan berhasil, `CheckWhatsappConnections` mengunci baris gangguan dengan `lockForUpdate` dalam satu transaksi. Lonceng dikirim melalui `DB::afterCommit` setelah pencatatan peringatan atau penghapusan kejadian yang pulih.
+- Setelah pembacaan berhasil, `CheckWhatsappConnections` memproses tiap sesi dalam satu transaksi sendiri dan mengunci baris gangguan sesi itu dengan `lockForUpdate`. Lonceng ditulis langsung di dalam transaksi yang sama dengan pencatatan peringatan atau penghapusan kejadian yang pulih (D-947, pengecualian atas [09-notifications/data.md](../09-notifications/data.md) §3): bila penulisan lonceng gagal, transaksi sesi itu batal dan tanda ikut batal, sehingga peringatan dicoba lagi pada pemeriksaan berikutnya.
 - Penerima laporan menulis satu baris dengan satu upsert (`INSERT … ON DUPLICATE KEY UPDATE` yang tidak mengubah apa pun) pada indeks unik (`request_id`, nomor percobaan), tanpa transaksi khusus; pola yang sama dengan [03-data-model.md](../../03-data-model.md) §5. Sisipan biasa yang ditangkap galat duplikatnya tidak dipakai: dua laporan serentak yang tertahan di kunci yang sama dapat saling mengunci (deadlock). Tes balapan: `tests/Concurrency/ParallelWhatsappEventTest.php`.
 - `lockForUpdate` pada tantangan OTP (permintaan dan verifikasi) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §3. Tes balapan verifikasi OTP ada di `tests/Concurrency/ParallelOtpVerificationTest.php` (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
 

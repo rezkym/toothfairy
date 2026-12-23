@@ -203,7 +203,7 @@ Pengujian sisi server Antrean pesan ada di §3 A "Antrean pesan, sisi server".
 
 **Peringatan sambungan (butir 12)**
 
-Di `tests/Feature/Notifications/Whatsapp/`, `WhatsappConnectionAlertTest.php`, `WhatsappConnectionAlertLinkTest.php`, `WhatsappConnectionAlertSchemaTest.php` menguji batas tiga menit, satu lonceng per kejadian dan saat pulih, lonceng masalah setelah commit transaksi terluar, penerima, privasi, zona waktu, gangguan layanan, sesi hilang, jadwal, audit, tautan dan skema.
+Di `tests/Feature/Notifications/Whatsapp/`, `WhatsappConnectionAlertTest.php`, `WhatsappConnectionAlertLinkTest.php`, `WhatsappConnectionAlertSchemaTest.php` menguji batas tiga menit, satu lonceng per kejadian dan saat pulih, lonceng masalah dan pulih ditulis di transaksi yang sama dengan tandanya (D-947; transaksi yang batal membatalkan tanda dan lonceng bersama), penerima, privasi, zona waktu, gangguan layanan, sesi hilang, jadwal, audit, tautan dan skema.
 
 ### B. Rancangan disetujui: test yang diharapkan tiket (belum ada)
 
