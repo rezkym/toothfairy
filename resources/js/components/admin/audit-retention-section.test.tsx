@@ -23,8 +23,8 @@ const patch = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { patch } }));
 
-// Harapan dari domains/11-admin-settings/ui.md §2.A, §4.A (seksi "Masa simpan catatan aktivitas": 15 baris menurut urutan prop, empat
-// kelompok terkunci = "Selamanya" + badge "Terkunci" tanpa Select, sebelas lainnya Select dengan enam pilihan; memperpanjang
+// Harapan dari domains/11-admin-settings/ui.md §2.A, §4.A (seksi "Masa simpan catatan aktivitas": 16 baris menurut urutan prop, empat
+// kelompok terkunci = "Selamanya" + badge "Terkunci" tanpa Select, dua belas lainnya Select dengan enam pilihan; memperpanjang
 // langsung terkirim, memperpendek (termasuk dari Selamanya) membuka dialog dan baru terkirim dengan `confirm_shorten`),
 // kontrak PK-16a (PATCH admin/settings/audit-retention; `estimates` objek per tahun) dan D-605 (teks akhir).
 const LABELS: Record<string, string> = {
@@ -40,6 +40,7 @@ const LABELS: Record<string, string> = {
     patients: 'Pasien',
     branches: 'Cabang',
     'tooth-conditions': 'Jenis kondisi gigi',
+    treatments: 'Bank tindakan',
     consents: 'Persetujuan data',
     whatsapp: 'WhatsApp',
     reports: 'Laporan',
@@ -180,10 +181,10 @@ describe('AuditRetentionSection: tampilan (D-605, ui.md §2.A, §4.A)', () => {
         },
     );
 
-    it('D-605: sebelas kelompok lain memakai Select berlabel "Masa simpan {kelompok}", empat terkunci tanpa Select', () => {
+    it('D-605: dua belas kelompok lain memakai Select berlabel "Masa simpan {kelompok}", empat terkunci tanpa Select', () => {
         render(<AuditRetentionSection rows={buildRows()} />);
 
-        expect(screen.getAllByRole('combobox')).toHaveLength(11);
+        expect(screen.getAllByRole('combobox')).toHaveLength(12);
         expect(screen.getAllByText('Terkunci')).toHaveLength(4);
         expect(trigger('whatsapp')).not.toBeNull();
     });

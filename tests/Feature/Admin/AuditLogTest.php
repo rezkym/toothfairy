@@ -103,7 +103,7 @@ it('OPS-05, D-218, D-286: kontrak props — urut terbaru (created_at lalu id), b
         ->where('filters', ['log_name' => null, 'causer' => null, 'date_from' => null, 'date_to' => null])
         ->where('logs.meta.current_page', 1)->where('logs.meta.last_page', 1)->where('logs.meta.per_page', 10)->where('logs.meta.total', 3)->where('logs.meta.from', 1)->where('logs.meta.to', 3)
         ->where('options.log_names', collect([
-            'auth' => 'Akun & login', 'medical-files' => 'Berkas medis', 'branches' => 'Cabang', 'patients' => 'Data pasien', 'access' => 'Hak akses',
+            'auth' => 'Akun & login', 'treatments' => 'Bank tindakan', 'medical-files' => 'Berkas medis', 'branches' => 'Cabang', 'patients' => 'Data pasien', 'access' => 'Hak akses',
             'medical-edit-rights' => 'Hak ubah rekam medis', 'schedules' => 'Jadwal & sesi', 'tooth-conditions' => 'Kondisi gigi', 'reports' => 'Laporan', 'appointments' => 'Pendaftaran',
             'doctor-settings' => 'Pengaturan dokter', 'system-settings' => 'Pengaturan sistem', 'medical-records' => 'Rekam medis',
             'consents' => 'Teks persetujuan', 'whatsapp' => 'WhatsApp',
@@ -525,8 +525,8 @@ it('OPS-05, D-218: setiap log_name yang ditulis aplikasi punya label jenis log',
     $names = array_values(array_unique($names));
     sort($names);
 
-    // D-241 (OQ-31), D-600: 15 jenis log (14 lama + Hak ubah rekam medis)
-    expect($names)->toHaveCount(15)->and(array_values(array_diff($names, array_keys(trans('audit-log.logs')))))->toBe([]);
+    // D-241 (OQ-31), D-600, D-1001: 16 jenis log (termasuk Hak ubah rekam medis dan Bank tindakan)
+    expect($names)->toHaveCount(16)->and(array_values(array_diff($names, array_keys(trans('audit-log.logs')))))->toBe([]);
 });
 
 it('OPS-05, D-218: jumlah query tetap saat log bertambah (tanpa N+1; subjek tidak dimuat)', function () {
@@ -555,9 +555,9 @@ it('OPS-05, D-218: jumlah query tetap saat log bertambah (tanpa N+1; subjek tida
     expect($many)->toBe($few)->and($many[1])->toBeLessThanOrEqual(2)->and($many[2])->toBeLessThanOrEqual(1)->and($many[3])->toBe(0);
 });
 
-it('D-825, PK-44.13 (penjaga, hijau sejak awal): "Pengiriman WhatsApp" bukan kelompok catatan aktivitas, jadi filter Jenis log tetap 15 kelompok dan ?log_name=whatsapp-deliveries ditolak 422 (domains/10-reports-audit/spec.md §4.4, §6.1)', function () {
+it('D-825, PK-44.13 (penjaga, hijau sejak awal): "Pengiriman WhatsApp" bukan kelompok catatan aktivitas, jadi filter Jenis log tetap 16 kelompok dan ?log_name=whatsapp-deliveries ditolak 422 (domains/10-reports-audit/spec.md §4.4, §6.1)', function () {
     $this->actingAs($this->admin)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('options.log_names', 15)
+        ->has('options.log_names', 16)
         ->where('options.log_names', fn ($options) => ! collect($options)->pluck('value')->contains('whatsapp-deliveries')
             && ! collect($options)->pluck('label')->contains('Pengiriman WhatsApp')));
 

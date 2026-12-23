@@ -44,7 +44,7 @@ function retentionBox(string $selector, string $property): string
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
 }
 
-it('D-605, D-826, domains/11-admin-settings/ui.md §2.A, §4.A, design/02-design-tokens-ukuran.md §7.2: tanpa scroll horizontal, satu h1, 16 baris (12 Select + 4 terkunci, baris terakhir Pengiriman WhatsApp), Select setinggi 44/40, label di kiri atau di atas kontrol (390/768/1440)', function () {
+it('D-605, D-826, domains/11-admin-settings/ui.md §2.A, §4.A, design/02-design-tokens-ukuran.md §7.2: tanpa scroll horizontal, satu h1, 17 baris (13 Select + 4 terkunci, baris terakhir Pengiriman WhatsApp), Select setinggi 44/40, label di kiri atau di atas kontrol (390/768/1440)', function () {
     retentionAdmin();
 
     $page = visit('/admin/settings');
@@ -58,8 +58,8 @@ it('D-605, D-826, domains/11-admin-settings/ui.md §2.A, §4.A, design/02-design
 
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
-            ->and($page->script('() => document.querySelectorAll(\'[data-test^="audit-retention-row-"]\').length'))->toBe(16, "lebar {$width}")
-            ->and($page->script('() => document.querySelectorAll(\'[data-test^="audit-retention-select-"]\').length'))->toBe(12, "lebar {$width}")
+            ->and($page->script('() => document.querySelectorAll(\'[data-test^="audit-retention-row-"]\').length'))->toBe(17, "lebar {$width}")
+            ->and($page->script('() => document.querySelectorAll(\'[data-test^="audit-retention-select-"]\').length'))->toBe(13, "lebar {$width}")
             ->and($page->script('() => [...document.querySelectorAll(\'[data-test^="audit-retention-row-"]\')].at(-1).dataset.test'))->toBe('audit-retention-row-whatsapp-deliveries', "lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="audit-retention-label-whatsapp-deliveries"]\').textContent.trim()'))->toBe('Pengiriman WhatsApp', "lebar {$width}")
             ->and($page->script('() => [...document.querySelectorAll(\'[data-test^="audit-retention-row-"]\')].filter((row) => row.textContent.includes("Terkunci")).length'))->toBe(4, "lebar {$width}")
