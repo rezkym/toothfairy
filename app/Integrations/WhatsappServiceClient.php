@@ -156,6 +156,8 @@ final class WhatsappServiceClient
 
     /**
      * Masukkan satu pesan ke antrean layanan (D-801). Jawaban 202 dengan `request_id` yang sama berarti pesan diterima antrean.
+     * Klien tidak mengulang: permintaan OTP memakai metode ini juga. `WhatsappServiceUnavailable::isOutcomeUnknown()` memberi tahu pemanggil
+     * apakah pesan mungkin sudah tersimpan (waktu habis, jawaban tak dikenal) atau pasti ditolak (4xx), D-948.
      *
      * @throws WhatsappServiceUnavailable
      */
@@ -171,6 +173,10 @@ final class WhatsappServiceClient
 
         $response = $this->signedSend('POST', '/internal/messages', $body, 'status_timeout');
         $this->rejectQueueFailure($response);
+        if ($response->clientError()) {
+            throw WhatsappServiceUnavailable::rejectedByService();
+        }
+
         $data = $response->json();
 
         if ($response->status() !== 202 || ! is_array($data) || ! $this->sameRequestId($data['request_id'] ?? null, $requestId)) {
