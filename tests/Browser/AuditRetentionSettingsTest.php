@@ -4,7 +4,7 @@ use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
- * Seksi "Masa simpan catatan aktivitas" di `admin/settings` (domains/11-admin-settings/ui.md §2.A, §4.A, D-605, D-826 baris ke-16 "Pengiriman WhatsApp"): tata letak tiga lebar,
+ * Seksi "Masa simpan catatan aktivitas" di `admin/settings` (domains/11-admin-settings/ui.md §2.A, §4.A, D-605, D-826 baris ke-17 "Pengiriman WhatsApp"): tata letak tiga lebar,
  * target sentuh (design/02-design-tokens-ukuran.md §7.2) dan alur keyboard saja (design/06-accessibility.md §Fokus keyboard,
  * 06-testing-pola-browser.md §Keyboard saja). Teks seksi dan dialog dibuktikan Vitest (`audit-retention-section.test.tsx`,
  * `audit-retention-shorten-dialog.test.tsx`); di sini hanya pengukuran, fokus, dan hasil di server.
