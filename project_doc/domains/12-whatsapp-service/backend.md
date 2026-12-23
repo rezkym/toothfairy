@@ -498,7 +498,7 @@ Kode kolom `error_code` terbaca lewat `GET /internal/messages/{request_id}`; kod
 
 | Jawaban service | Hasil klien |
 |---|---|
-| gagal koneksi atau timeout jaringan | `WhatsappServiceUnavailable` `connection_failed` (untuk `enqueueMessage()`: hasilnya tidak diketahui, pesan mungkin sudah tersimpan; klien tidak mengulang, `SendAppointmentWhatsapp` mengulang sekali dengan `request_id` yang sama) |
+| gagal koneksi atau timeout jaringan | `WhatsappServiceUnavailable` `connection_failed` (untuk `enqueueMessage()`: hasilnya tidak diketahui, pesan mungkin sudah tersimpan; klien tidak mengulang; `SendAppointmentWhatsapp` mengulang sekali dengan `request_id` yang sama, lalu `ConfirmAppointmentWhatsappQueued` menanyakan lagi sesudah 1 dan 5 menit sebelum pesan dicatat gagal) |
 | 401 | `WhatsappServiceUnavailable` `invalid_signature` |
 | 404 selain `message_not_found` pada `messageStatus()`, 405, bukan JSON objek, 200 dengan state lain, status/state/`error_code` tak dikenal | `WhatsappServiceUnavailable` `unexpected_response` |
 | secret atau URL kosong | `WhatsappServiceUnavailable` `not_configured` (tanpa mengirim request) |
@@ -507,8 +507,8 @@ Kode kolom `error_code` terbaca lewat `GET /internal/messages/{request_id}`; kod
 | `status()` / `health()` tanpa sesi `main` | `unexpected_response` |
 | `enqueueMessage()` 202 dengan `request_id` sama | selesai |
 | `enqueueMessage()` / `messageStatus()` 503 `queue_unavailable` | `WhatsappServiceUnavailable` `queue_unavailable` |
-| `enqueueMessage()` 400, 404, 405, 422 (termasuk `session_not_found`), atau 4xx lain selain 401: layanan menjawab dan menolak, pesan tidak tersimpan (penolakan pasti) | `unexpected_response`, `isOutcomeUnknown()` salah: job tidak mengulang. Kolom `error_code` memakai kode yang sama dengan jawaban tidak diketahui sehingga laporan akhir boleh menimpa catatannya; aman karena pesan yang ditolak pasti tidak tersimpan di layanan dan tidak pernah dilaporkan akhir |
-| `enqueueMessage()` 202 dengan `request_id` lain, 200 atau 2xx lain selain 202, 5xx selain 503 `queue_unavailable`, atau badan bukan JSON (hasilnya tidak diketahui) | `unexpected_response`, `isOutcomeUnknown()` benar: job mengulang sekali dengan `request_id`, pengirim, nomor, dan teks yang sama; klien tidak mengulang |
+| `enqueueMessage()` 400, 404, 405, 422 (termasuk `session_not_found`), atau 4xx lain selain 401: layanan menjawab dan menolak, pesan tidak tersimpan (penolakan pasti) | `unexpected_response`, `isOutcomeUnknown()` salah dan `isDefiniteRejection()` benar: job tidak mengulang pada percobaan pertama; pada pengecekan lanjutan penolakan ini langsung menjadi gagal. Kolom `error_code` memakai kode yang sama dengan jawaban tidak diketahui sehingga laporan akhir boleh menimpa catatannya; aman karena pesan yang ditolak pasti tidak tersimpan di layanan dan tidak pernah dilaporkan akhir |
+| `enqueueMessage()` 202 dengan `request_id` lain, 200 atau 2xx lain selain 202, 5xx selain 503 `queue_unavailable`, atau badan bukan JSON (hasilnya tidak diketahui) | `unexpected_response`, `isOutcomeUnknown()` benar: job mengulang sekali dengan `request_id`, pengirim, nomor, dan teks yang sama, lalu mengecek lagi sesudah 1 dan 5 menit bila masih tidak berhasil; klien tidak mengulang |
 | `messageStatus()` 200 dengan `state` `WhatsappDeliveryState`, `attempt` bilangan bulat ≥ 0, `error_code` `null` atau `^[a-z_]{1,50}$`, `request_id` sama | `WhatsappMessageStatus` |
 | `messageStatus()` 404 `message_not_found` | `null` |
 | `messageStatus()` bentuk atau status lain | `unexpected_response` |

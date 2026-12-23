@@ -106,6 +106,12 @@ final class WhatsappServiceUnavailable extends RuntimeException
         return new self(self::UNEXPECTED_RESPONSE, 'Layanan WhatsApp memberi jawaban yang tidak dikenal.', rejectedByService: true);
     }
 
+    /** Benar bila layanan menjawab dan menolak permintaan antrean dengan 4xx selain 401: pesan pasti tidak tersimpan (D-976). */
+    public function isDefiniteRejection(): bool
+    {
+        return $this->rejectedByService;
+    }
+
     /** Benar bila pesan mungkin sudah tersimpan di layanan: waktu habis, atau jawaban yang tidak dikenal dan bukan penolakan pasti (D-948). */
     public function isOutcomeUnknown(): bool
     {
