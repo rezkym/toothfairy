@@ -25,12 +25,16 @@ class Visit extends Model implements HasMedia
     /** Lampiran medis kunjungan; disk `medical` [DL-18, domains/06-clinical-records/data.md §1.8]. */
     public const MEDICAL_FILES_COLLECTION = 'medical_files';
 
-    /** @return array{started_at: 'datetime', finished_at: 'datetime'} */
+    /** @var array<string, int> */
+    protected $attributes = ['odontogram_version' => 0];
+
+    /** @return array{started_at: 'datetime', finished_at: 'datetime', odontogram_version: 'integer'} */
     protected function casts(): array
     {
         return [
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
+            'odontogram_version' => 'integer',
         ];
     }
 
@@ -127,6 +131,12 @@ class Visit extends Model implements HasMedia
     public function periodontalMeasurements(): HasMany
     {
         return $this->hasMany(PeriodontalMeasurement::class)->active()->orderBy('tooth_number')->orderBy('id');
+    }
+
+    /** @return HasMany<PeriodontalToothVersion, $this> */
+    public function periodontalToothVersions(): HasMany
+    {
+        return $this->hasMany(PeriodontalToothVersion::class);
     }
 
     public function registerMediaCollections(): void

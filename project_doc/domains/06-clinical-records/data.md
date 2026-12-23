@@ -26,6 +26,7 @@ Satu kunjungan lahir dari satu pendaftaran (pembuatannya milik [05-queue](../05-
 | `branch_id` | bigint unsigned | tidak | | |
 | `started_at` | datetime | tidak | | UTC; diisi saat pasien dipanggil |
 | `finished_at` | datetime | ya | `null` | UTC; kosong berarti sedang berlangsung |
+| `odontogram_version` | int unsigned | tidak | 0 | versi odontogram kunjungan untuk cek versi ([07](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi)) |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
 Indeks: unik `appointment_id`; `(patient_id, started_at)`; `(doctor_id, started_at)`.
@@ -37,7 +38,7 @@ Indeks: unik `appointment_id`; `(patient_id, started_at)`; `(doctor_id, started_
 | `doctor_id` | `doctors.id` | `restrictOnDelete` |
 | `branch_id` | `branches.id` | `restrictOnDelete` |
 
-Model `Visit` mengimplementasikan `HasMedia` (koleksi `medical_files`, disk `medical`; lihat §1.8) dan punya relasi `appointment`, `patient`, `doctor`, `branch`, `odontogramEntries()` (hanya entri aktif) dan `periodontalMeasurements()` (hanya yang aktif); dua relasi terakhir milik [07](../07-odontogram/data.md).
+Model `Visit` mengimplementasikan `HasMedia` (koleksi `medical_files`, disk `medical`; lihat §1.8) dan punya relasi `appointment`, `patient`, `doctor`, `branch`, `odontogramEntries()` (hanya entri aktif) dan `periodontalMeasurements()` (hanya yang aktif); dua relasi terakhir dan `periodontalToothVersions()` milik [07](../07-odontogram/data.md).
 
 ### 1.2 `medical_records`
 
@@ -180,9 +181,10 @@ Kontrol/tindak lanjut.
 | `note` | text | ya | `null` | saran kontrol |
 | `status` | varchar(20) | tidak | `scheduled` | nilai `FollowUpStatus` |
 | `created_by_user_id` | bigint unsigned | tidak | | pembuat (dokter pemilik) |
+| `version` | int unsigned | tidak | 1 | naik satu tiap perubahan isi atau status ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
-Indeks: `(patient_id, status, due_on)`. Tabel belum punya kolom versi; cek versi simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) belum punya penanda untuk tindak lanjut; bentuknya (kolom versi baru atau `updated_at`) ditetapkan saat pekerjaan kode terpisah.
+Indeks: `(patient_id, status, due_on)`.
 
 | FK | Ke | Aksi hapus |
 |---|---|---|
@@ -214,7 +216,8 @@ Lampiran tidak punya tabel sendiri; memakai tabel `media` bawaan paket (`2026_11
 
 - Satu pendaftaran paling banyak satu kunjungan (`visits.appointment_id` unik). Satu kunjungan paling banyak satu catatan medis (`medical_records.visit_id` unik).
 - `visits.patient_id`, `doctor_id`, `branch_id` disalin dari pendaftaran dan sesinya saat kunjungan dibuat dan tidak berubah. `follow_ups.patient_id` dan `doctor_id` disalin dari kunjungan.
-- `medical_records.version` mulai 1 dan hanya naik satu per perubahan nyata; tidak pernah turun. Riwayat versi (nilai lama dan baru) ada di audit `medical-records`, bukan di tabel. Simpanan yang membawa versi berbeda ditolak (aturan yang diputuskan, [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis); aplikasi belum mengikuti).
+- `medical_records.version` mulai 1 dan hanya naik satu per perubahan nyata; tidak pernah turun. Riwayat versi (nilai lama dan baru) ada di audit `medical-records`, bukan di tabel. Simpanan yang membawa versi berbeda ditolak ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)).
+- `follow_ups.version` dan `visits.odontogram_version` juga hanya naik, tidak pernah turun.
 - `medical_record_visibilities` unik per `(medical_record_id, field_key)`; baris hanya di-upsert, tidak pernah dihapus. `field_key = internal_note` tidak pernah disimpan. Bila tidak ada baris, berlaku bawaan enum: hanya `summary` dan `recommendation` terlihat pasien.
 - `allowed_fields` dan `requested_fields` tidak memuat `internal_note`, tidak punya nilai ganda, dan boleh kosong hanya bila `can_manage_visibility` benar. `valid_until` dan `requested_valid_until` wajib (bukan null), harus di masa depan saat delegasi dibuat atau permintaan disetujui, dan paling lama 30 hari dari saat dibuat (dijaga FormRequest, bukan kendala basis data).
 - Kedaluwarsa delegasi dihitung dari `valid_until`, tidak disimpan sebagai status. Tepat pada `valid_until` delegasi masih berlaku.
@@ -238,11 +241,11 @@ Urutan kunci untuk aksi yang mengubah catatan medis (disamakan agar tidak deadlo
 
 | Aksi | Kunci | Catatan |
 |---|---|---|
-| Simpan catatan (`SaveMedicalRecord`) | kunjungan → catatan → delegasi (bila asisten) | izin diperiksa ulang setelah kunci kunjungan |
+| Simpan catatan (`SaveMedicalRecord`) | kunjungan → catatan → delegasi (bila asisten) | izin diperiksa ulang setelah kunci kunjungan; versi dibandingkan setelah kunci catatan, sebelum delegasi |
 | Atur visibilitas catatan (`UpdateMedicalRecordVisibility`) | kunjungan → catatan → baris visibilitas → delegasi ber-izin tampilan (bila asisten) | |
 | Ajukan perubahan (`RequestMedicalRecordChange`) | kunjungan → catatan → delegasi (membaca cakupan) | |
 | Setujui atau tolak perubahan | kunjungan → catatan → permintaan | induk ditentukan sebelum transaksi, relasi diperiksa ulang setelah semua kunci |
-| Simpan tindak lanjut (`SaveFollowUp`) | kunjungan → baris tindak lanjut (bila mengubah) | |
+| Simpan tindak lanjut (`SaveFollowUp`) | kunjungan → baris tindak lanjut (bila mengubah) | versi dibandingkan setelah kedua kunci (bila mengubah) |
 | Unggah lampiran (`UploadMedicalFile`) | kunjungan | seluruh file dan audit satu transaksi; file fisik yang sempat ditulis dibersihkan bila transaksi gagal |
 | Atur visibilitas lampiran | kunjungan → baris `media` | |
 | Beri delegasi (`GrantMedicalEditDelegation`) | baris penugasan asisten aktif (dikunci) | agar pencabutan penugasan serentak menunggu |

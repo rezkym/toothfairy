@@ -24,6 +24,7 @@ it('MED-01: kolom visits persis domains/06-clinical-records/data.md §1.1', func
         'branch_id' => ['bigint unsigned', false, null, false],
         'started_at' => ['datetime', false, null, false],
         'finished_at' => ['datetime', true, null, false],
+        'odontogram_version' => ['int unsigned', false, '0', false],
         'created_at' => ['timestamp', true, null, false],
         'updated_at' => ['timestamp', true, null, false],
     ]);
