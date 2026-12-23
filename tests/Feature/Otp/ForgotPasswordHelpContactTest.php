@@ -74,7 +74,8 @@ it('D-657, H3: hanya dua kunci kontak bantuan yang dikirim, tanpa pengaturan lai
             $props = $page->toArray()['props'];
 
             expect(array_keys($props['helpContact']))->toBe(['help_contact_phone', 'help_contact_hours'])
-                ->and(json_encode($props))->not->toContain('audit_retention', 'auditRetention');
+                ->and(json_encode($props))->not->toContain('audit_retention')
+                ->not->toContain('auditRetention');
         });
 });
 

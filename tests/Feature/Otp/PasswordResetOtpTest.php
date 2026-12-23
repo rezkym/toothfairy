@@ -230,7 +230,8 @@ it('04-security-privacy.md §Privasi (OTP): kode OTP asli tidak ada di database,
     ];
 
     foreach ($stored as $where => $content) {
-        expect($content)->not->toContain($otp, "OTP asli ditemukan di {$where}.");
+        // OTP asli tidak boleh muncul di tempat ($where) ini.
+        expect($content)->not->toContain($otp);
     }
 });
 
@@ -254,7 +255,10 @@ it('04-security-privacy.md §Audit: audit auth hanya untuk nomor terdaftar dan a
             'result' => 'requested',
             'method' => 'whatsapp_otp',
         ])
-        ->and($activity->toJson())->not->toContain(OTP_TEST_PHONE, $otp, $requestId, '10.0.0.1');
+        ->and($activity->toJson())->not->toContain(OTP_TEST_PHONE)
+        ->not->toContain($otp)
+        ->not->toContain($requestId)
+        ->not->toContain('10.0.0.1');
 });
 
 it('AUTH-11, TC-33: kirim ulang sebelum 30 detik ditolak dengan sisa detik, tanpa challenge atau job baru', function () {
@@ -521,7 +525,11 @@ it('AUTH-10, D-199, D-655: halaman verify-otp hanya berisi maskedPhone dan resen
             expect(array_intersect_key($props, array_flip(['maskedPhone', 'resendAfterSeconds'])))->toBe([
                 'maskedPhone' => OTP_TEST_MASKED_PHONE,
                 'resendAfterSeconds' => 13,
-            ])->and(array_keys($props))->not->toContain('challenge', 'status', 'attemptsLeft', 'otp', 'phone');
+            ])->and(array_keys($props))->not->toContain('challenge')
+                ->not->toContain('status')
+                ->not->toContain('attemptsLeft')
+                ->not->toContain('otp')
+                ->not->toContain('phone');
         });
 
     $this->travel(13)->seconds();
@@ -706,9 +714,10 @@ it('04-security-privacy.md §Privasi (OTP): OTP dan token reset tidak ada di act
     ];
 
     foreach ($stored as $where => $content) {
-        expect($content)->not->toContain($token, "Token reset ditemukan di {$where}.")
-            ->and($content)->not->toContain($otp, "OTP asli ditemukan di {$where}.")
-            ->and($content)->not->toContain(OTP_TEST_NEW_PASSWORD, "Password baru ditemukan di {$where}.");
+        // Token reset, OTP asli, dan password baru tidak boleh muncul di tempat ($where) ini.
+        expect($content)->not->toContain($token)
+            ->and($content)->not->toContain($otp)
+            ->and($content)->not->toContain(OTP_TEST_NEW_PASSWORD);
     }
     expect($hash)->toBe(hash('sha256', $token));
     foreach (['debug', 'info', 'notice', 'warning', 'error', 'critical'] as $level) {
@@ -731,7 +740,8 @@ it('AUTH-11: kode salah menaikkan attempt_count, error netral di field code, cha
 
     $activity = Activity::query()->where('description', 'verify_password_reset_otp')->sole();
     expect($activity->properties->toArray())->toEqual(['user_id' => $user->id, 'result' => 'failed', 'method' => 'whatsapp_otp'])
-        ->and($activity->toJson())->not->toContain($otp, OTP_TEST_PHONE);
+        ->and($activity->toJson())->not->toContain($otp)
+        ->not->toContain(OTP_TEST_PHONE);
 });
 
 it('AUTH-11, TC-33: kesalahan ke-5 mengunci challenge (satu audit locked); percobaan ke-6 dengan kode benar ditolak', function () {
@@ -889,7 +899,12 @@ it('D-200: props verify-otp memuat remainingAttempts dan codeExpired tanpa key t
 
         expect($props['remainingAttempts'])->toBe(4)
             ->and($props['codeExpired'])->toBeFalse()
-            ->and(array_keys($props))->not->toContain('challenge', 'status', 'attemptsLeft', 'otp', 'phone', 'token');
+            ->and(array_keys($props))->not->toContain('challenge')
+            ->not->toContain('status')
+            ->not->toContain('attemptsLeft')
+            ->not->toContain('otp')
+            ->not->toContain('phone')
+            ->not->toContain('token');
     });
 });
 
@@ -920,10 +935,14 @@ it('AUTH-10, D-200: GET /reset-password dengan token di session menampilkan auth
             $props = $page->component('auth/reset-password', false)->toArray()['props'];
 
             expect($props['passwordRules'])->toBe(Password::defaults()->toPasswordRulesString())
-                ->and(array_keys($props))->not->toContain('token', 'phone', 'maskedPhone', 'otp');
+                ->and(array_keys($props))->not->toContain('token')
+                ->not->toContain('phone')
+                ->not->toContain('maskedPhone')
+                ->not->toContain('otp');
         });
 
-    expect($response->getContent())->not->toContain($token, OTP_TEST_PHONE);
+    expect($response->getContent())->not->toContain($token)
+        ->not->toContain(OTP_TEST_PHONE);
 });
 
 it('AUTH-10, AUTH-14, 04-security-privacy.md §Auth: reset sukses — hash password baru, must_change_password false, status used, sesi dirotasi, sesi lain dan remember_token dibersihkan, login otomatis, audit', function () {
@@ -961,7 +980,10 @@ it('AUTH-10, AUTH-14, 04-security-privacy.md §Auth: reset sukses — hash passw
         ->and($activity->causer_id)->toBe($user->id)
         ->and($activity->subject_id)->toBe($user->id)
         ->and($activity->properties->toArray())->toEqual(['user_id' => $user->id, 'result' => 'success', 'method' => 'whatsapp_otp'])
-        ->and($activity->toJson())->not->toContain($token, OTP_TEST_NEW_PASSWORD, OTP_TEST_PHONE, $challenge->reset_token_hash);
+        ->and($activity->toJson())->not->toContain($token)
+        ->not->toContain(OTP_TEST_NEW_PASSWORD)
+        ->not->toContain(OTP_TEST_PHONE)
+        ->not->toContain($challenge->reset_token_hash);
 });
 
 it('AUTH-10, TC-33: alur lengkap — minta OTP, verifikasi, reset, lalu login dengan password baru; token tidak bisa dipakai lagi', function () {

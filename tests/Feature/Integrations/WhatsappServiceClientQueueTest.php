@@ -69,7 +69,8 @@ it('D-904: petakan galat tanpa membocorkan data atau mencoba lagi', function (st
     }
     Http::fake(['*' => $status === 0 ? Http::failedConnection() : Http::response(['error_code' => $code, 'request_id' => WQC_OTHER, 'state' => 'queued', 'phone' => '6281234567890'], max(200, $status))]);
     expect(fn () => app(WhatsappServiceClient::class)->$method($method === 'queue' ? 'main' : WQC_ID))->toThrow(function (WhatsappServiceUnavailable $e) use ($expected, $message) {
-        expect($e->errorCode)->toBe($expected)->and($e->getMessage())->not->toContain(WQC_ID, '6281234567890');
+        expect($e->errorCode)->toBe($expected)->and($e->getMessage())->not->toContain(WQC_ID)
+            ->not->toContain('6281234567890');
         if ($message !== null) {
             expect($e->getMessage())->toBe($message);
         }
