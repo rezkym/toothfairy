@@ -138,7 +138,7 @@ Satu baris per tabel (50 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `job_batches` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `failed_jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 
-Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Skemanya dibuat service sendiri, bukan migrasi Laravel. Antreannya menerima OTP lupa sandi dari aplikasi; pemberitahuan belum (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
+Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Skemanya dibuat service sendiri, bukan migrasi Laravel. Antreannya menerima OTP lupa sandi dan pemberitahuan pendaftaran dari aplikasi.
 
 ## 3. ERD ringkas lintas domain
 
@@ -296,4 +296,4 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 
 - [OQ-10](09-open-items.md#oq-10) — Kebijakan retensi data nyata (lama simpan data pasien dan rekam medis): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi `database` pada permintaan paralel (dua permintaan bersamaan dari satu sesi dapat saling menimpa data sesi karena tidak ada kunci pada baca-ubah-tulis sesi; ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): database dan antrean service WhatsApp, seeder patuh aturan data baru.
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan data baru (PK-57).
