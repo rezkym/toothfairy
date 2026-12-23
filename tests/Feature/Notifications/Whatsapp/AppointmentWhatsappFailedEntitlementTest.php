@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Admin\ListFailedWhatsappMessages;
 use App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed;
 use App\Enums\AccountStatus;
 use App\Enums\AssignmentStatus;
@@ -8,6 +9,7 @@ use App\Models\Branch;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\User;
+use App\Models\WhatsappDeliveryAttempt;
 use App\Notifications\AppointmentWhatsappFailed;
 use Illuminate\Support\Facades\Notification;
 use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
@@ -212,4 +214,59 @@ it('D-946: kiriman otomatis (peminta kosong) tetap ke dokter dan asisten aktif p
     Notification::assertSentTo($scenario->doctor->user, AppointmentWhatsappFailed::class);
     Notification::assertSentTo($scenario->assistant, AppointmentWhatsappFailed::class);
     Notification::assertSentTimes(AppointmentWhatsappFailed::class, 2);
+});
+
+function entitlementDeactivate(User $user): void
+{
+    $user->forceFill(['account_status' => AccountStatus::Inactive])->save();
+}
+
+it('D-946, backend.md §6.4: asisten bernonaktif yang penugasannya masih aktif tidak menerima lonceng pengalihan; dokter dan asisten aktif lain menerima', function () {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $dewi = entitlementSecondAssistant($scenario);
+    $link = entitlementLink($scenario, 'pop-up', $scenario->assistant);
+    entitlementDeactivate($scenario->assistant);
+
+    entitlementNotify($link);
+
+    Notification::assertNotSentTo($scenario->assistant, AppointmentWhatsappFailed::class);
+    Notification::assertSentTo($scenario->doctor->user, AppointmentWhatsappFailed::class);
+    Notification::assertSentTo($dewi, AppointmentWhatsappFailed::class);
+    Notification::assertSentTimes(AppointmentWhatsappFailed::class, 2);
+});
+
+it('D-946, backend.md §6.4: dokter sesi yang akunnya nonaktif tidak menerima lonceng pengalihan; asisten aktif menerima', function () {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = entitlementLink($scenario, 'pop-up', $scenario->assistant);
+    entitlementRevokeAssistant($scenario->assistant);
+    $dewi = entitlementSecondAssistant($scenario);
+    entitlementDeactivate($scenario->doctor->user);
+
+    entitlementNotify($link);
+
+    Notification::assertNotSentTo($scenario->doctor->user, AppointmentWhatsappFailed::class);
+    Notification::assertSentTo($dewi, AppointmentWhatsappFailed::class);
+    Notification::assertSentTimes(AppointmentWhatsappFailed::class, 1);
+});
+
+it('D-946, spec.md §4.8 butir 4: peminta tidak berhak dan semua penerima pengalihan nonaktif → tanpa lonceng dan tanpa galat, failure_notified_at terisi, pesan tetap di daftar Gagal terkirim', function () {
+    Notification::fake();
+    $scenario = WhatsappScenario::make();
+    $link = entitlementLink($scenario, 'pop-up', $scenario->assistant);
+    WhatsappDeliveryAttempt::factory()->create([
+        'otp_challenge_id' => null, 'kind' => 'notification', 'sender' => 'main', 'destination_masked' => '0812••••7890',
+        'request_id' => $link->request_id, 'attempt_number' => 1, 'delivery_state' => 'failed', 'error_code' => 'send_failed',
+    ]);
+    entitlementDeactivate($scenario->assistant);
+    entitlementDeactivate($scenario->doctor->user);
+
+    entitlementNotify($link);
+
+    Notification::assertNothingSent();
+    expect($link->refresh()->failure_notified_at)->not->toBeNull();
+    $superadmin = entitlementRequester('Superadmin', $scenario);
+    $listed = app(ListFailedWhatsappMessages::class)->handle($superadmin, true);
+    expect(collect($listed->items())->pluck('request_id')->all())->toBe([$link->request_id]);
 });
