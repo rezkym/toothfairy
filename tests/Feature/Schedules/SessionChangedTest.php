@@ -11,6 +11,7 @@ use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentCancelledWithSession;
 use App\Notifications\SessionChanged;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -41,7 +42,7 @@ it('SCHED-12, D-103: perubahan waktu mengirim SessionChanged database sesudah co
 
     $connection = DB::connection();
     $connection->beginTransaction();
-    app(UpdateSession::class)->handle($this->session, ['start_time' => '08:05', 'end_time' => '08:35'], $this->owner);
+    app(UpdateSession::class)->handle($this->session, ['start_time' => '08:05', 'end_time' => '08:35'], $this->owner, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
     Notification::assertNothingSent();
     $connection->commit();
 
@@ -86,7 +87,7 @@ it('SCHED-12, D-103: rollback tidak mengirim SessionChanged atau menyimpan dafta
     Appointment::factory()->create(['patient_id' => $patient->id, 'appointment_session_id' => $this->session->id]);
     Event::listen('eloquent.creating: '.Activity::class, fn () => throw new RuntimeException('Audit gagal'));
 
-    expect(fn () => app(UpdateSession::class)->handle($this->session, ['state' => 'cancelled'], $this->owner))
+    expect(fn () => app(UpdateSession::class)->handle($this->session, ['state' => 'cancelled'], $this->owner, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null)))
         ->toThrow(RuntimeException::class, 'Audit gagal');
 
     Notification::assertNothingSent();
@@ -112,7 +113,7 @@ it('SCHED-12, D-103, D-639: setiap status pemakai kuota menentukan daftar dan pe
     $account = $appointment->patient->accountUser;
     $before = $appointment->refresh()->getRawOriginal();
 
-    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['end_time' => '08:45'])
+    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['end_time' => '08:45', 'whatsapp_send' => false])
         ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
 
     if ($isAffected) {
@@ -153,7 +154,7 @@ it('SCHED-12, PK-28a, D-453: pembatalan sesi dari Dibuka atau Ditutup mengirim s
     $this->session->update(['state' => $from]);
     $account = Appointment::factory()->create(['appointment_session_id' => $this->session->id])->patient->accountUser;
 
-    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled'])->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled', 'whatsapp_send' => false])->assertSessionHasNoErrors();
 
     Notification::assertSentToTimes($account, AppointmentCancelledWithSession::class, 1);
     Notification::assertNotSentTo($account, SessionChanged::class);
@@ -254,7 +255,7 @@ it('SCHED-12, D-103: no-op tidak mencatat dampak atau mengirim ulang notifikasi'
     Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
     $before = $this->session->refresh()->getRawOriginal();
 
-    app(UpdateSession::class)->handle($this->session, ['start_time' => '08:00', 'end_time' => '08:30', 'state' => 'open', 'capacity' => 5], $this->owner);
+    app(UpdateSession::class)->handle($this->session, ['start_time' => '08:00', 'end_time' => '08:30', 'state' => 'open', 'capacity' => 5], $this->owner, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
 
     Notification::assertNothingSent();
     expect($this->session->refresh()->getRawOriginal())->toBe($before);
@@ -317,7 +318,7 @@ it('SCHED-12, D-103: daftar dan notifikasi mengikuti tanggal baru serta zona cab
     $appointment = Appointment::factory()->create(['appointment_session_id' => $this->session->id]);
     $account = $appointment->patient->accountUser;
 
-    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['date' => '2036-11-11'])->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->patch(route('staff.sessions.update', $this->session), ['date' => '2036-11-11', 'whatsapp_send' => false])->assertSessionHasNoErrors();
 
     $payload = $account->notifications()->sole()->data;
     expect($payload['branch_timezone'])->toBe('Asia/Jayapura')
@@ -364,7 +365,7 @@ it('SCHED-12, D-103: bentrok waktu membatalkan perubahan tanpa audit dampak atau
     ]);
     $before = $this->session->refresh()->getRawOriginal();
 
-    $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $this->session), ['end_time' => '08:45'])
+    $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $this->session), ['end_time' => '08:45', 'whatsapp_send' => false])
         ->assertUnprocessable()->assertJsonValidationErrors('start_time');
 
     Notification::assertNothingSent();

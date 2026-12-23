@@ -20,6 +20,10 @@ import {
 import { approvalFixture } from '@/components/appointments/approval-fixture';
 import type { Approval } from '@/components/appointments/approval-options';
 import { singlePage } from '@/components/paginated';
+import {
+    resetRecipientsHook,
+    ResizeObserverStub,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
 import Approvals from '@/pages/staff/approvals/index';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -42,6 +46,13 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
+
 // Sumber harapan: D-271 butir 1-3 (bilah "Setujui yang dipilih", konfirmasi, ringkasan hasil lewat toast server) dan
 // jawaban orchestrator jalur H (satu bilah di atas daftar menghitung pilihan gabungan kedua tabel; setelah sukses pilihan
 // di-reset dan fokus ke total di atas daftar, `approval-count`). D-288: teks total dihapus, fokus kini ke wadah daftar
@@ -60,11 +71,17 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+    // Kotak centang Radix di daftar penerima dialog aksi massal (D-847) memakai ResizeObserver.
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
     get.mockReset();
     post.mockReset();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    resetRecipientsHook();
+    vi.unstubAllGlobals();
+});
 
 function row(id: number, name: string, isPriority: boolean): Approval {
     return approvalFixture({
@@ -186,7 +203,13 @@ describe('staff/approvals aksi massal (D-271)', () => {
         expect(post.mock.calls[0][0]).toBe(
             '/staff/appointments/approve-selected',
         );
-        expect(post.mock.calls[0][1]).toEqual({ ids: [12, 21] });
+        // D-856: pilihan Kirim ikut terkirim; id 12 = anggota ber-HP dengan bawaan penerima (D-847, D-848).
+        expect(post.mock.calls[0][1]).toEqual({
+            ids: [12, 21],
+            whatsapp_send: true,
+            whatsapp_excluded_ids: [],
+            whatsapp_recipients: { 12: 'member_and_account' },
+        });
     });
 
     it('D-288: sukses: pilihan di-reset di kedua tabel, bilah hilang, fokus ke wadah daftar (approval-list)', async () => {
@@ -224,8 +247,66 @@ describe('staff/approvals aksi massal (D-271)', () => {
                 name: 'Setujui pendaftaran Dewi Lestari',
             }),
         );
+        // D-847: Setujui satu pendaftaran lewat dialog Kirim WhatsApp lebih dulu.
+        expect(post).not.toHaveBeenCalled();
+        expect(
+            screen.getByRole('heading', {
+                name: 'Setujui pendaftaran Dewi Lestari?',
+            }),
+        ).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
 
         expect(post.mock.calls[0][0]).toBe('/staff/appointments/21/approve');
+        expect(post.mock.calls[0][1]).toEqual({ whatsapp_send: true });
+    });
+
+    it('P3: galat 422 selain `whatsapp_*` menutup dialog setujui dan tetap tampil di sheet (perilaku lama)', () => {
+        renderPage();
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Setujui pendaftaran Dewi Lestari',
+            }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+        act(() => {
+            post.mock.calls[0][2].onError({
+                status: 'Pendaftaran ini sudah diputuskan.',
+            });
+            post.mock.calls[0][2].onFinish();
+        });
+
+        expect(
+            screen.queryByRole('heading', {
+                name: 'Setujui pendaftaran Dewi Lestari?',
+            }),
+        ).toBeNull();
+        expect(
+            document.querySelector('[data-test="approval-error"]')?.textContent,
+        ).toContain('Pendaftaran ini sudah diputuskan.');
+    });
+
+    it('P3: galat 422 `whatsapp_recipient` tampil di dalam dialog setujui yang tetap terbuka', () => {
+        renderPage();
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Setujui pendaftaran Dewi Lestari',
+            }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+        act(() => {
+            post.mock.calls[0][2].onError({
+                whatsapp_recipient:
+                    'Pilih penerima pesan WhatsApp untuk Dewi Lestari.',
+            });
+            post.mock.calls[0][2].onFinish();
+        });
+
+        expect(
+            document.querySelector('[data-test="whatsapp-send-error"]')
+                ?.textContent,
+        ).toBe('Pilih penerima pesan WhatsApp untuk Dewi Lestari.');
     });
 });
 

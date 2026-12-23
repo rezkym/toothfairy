@@ -124,7 +124,8 @@ it('D-627, D-628 butir audit: pembuatan oleh Admin mencatat cabang pembuat tanpa
             'scope' => ['assignment_ids' => [], 'branch_id' => $this->a->id],
             'before' => ['roles' => []], 'after' => ['roles' => ['assistant']],
         ])
-        ->and(Activity::query()->get()->toJson())->not->toContain(TemporaryPassword::VALUE, $user->phone)
+        ->and(Activity::query()->get()->toJson())->not->toContain(TemporaryPassword::VALUE)
+        ->not->toContain($user->phone)
         ->and(DB::table('activity_log_branches')->whereIn('activity_log_id', [$auth->id, $access->id])->pluck('branch_id')->unique()->values()->all())->toBe([$this->a->id]);
 });
 
@@ -262,7 +263,9 @@ it('D-627: Admin cabang tetap tidak melihat, mereset, atau menonaktifkan Admin l
         $this->actingAs($this->adminA)->postJson(route('admin.users.password-reset.store', $target), $this->body)->assertNotFound();
         $this->patchJson(route('admin.users.status.update', $target), ['account_status' => 'inactive'])->assertNotFound();
     }
-    expect(($this->listed)($this->adminA))->not->toContain($this->adminB->id, $this->adminAB->id, $this->superadmin->id);
+    expect(($this->listed)($this->adminA))->not->toContain($this->adminB->id)
+        ->not->toContain($this->adminAB->id)
+        ->not->toContain($this->superadmin->id);
 });
 
 // ---------------------------------------------------------------- props

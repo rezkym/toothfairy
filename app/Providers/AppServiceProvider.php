@@ -47,16 +47,23 @@ class AppServiceProvider extends ServiceProvider
                 ->by($userId === null ? 'ip:'.$request->ip() : 'user:'.$userId);
         });
 
+        RateLimiter::for('whatsapp-recipient-preview', function (Request $request): Limit {
+            return Limit::perMinute(config('clinic.whatsapp_recipient_previews_per_minute'))->by('user:'.$request->user()?->getAuthIdentifier());
+        });
+
         $this->configureMedicalFiles();
 
         // Halaman WhatsApp tidak punya model, jadi gerbangnya ability bernama [D-583].
-        Gate::define('manage-whatsapp', [WhatsappConnectionPolicy::class, 'manage']);
+        // Hak per nomor WhatsApp: lihat halaman, nomor utama, dan nomor satu cabang [D-880].
+        Gate::define('view-whatsapp', [WhatsappConnectionPolicy::class, 'view']);
+        Gate::define('manage-whatsapp-main', [WhatsappConnectionPolicy::class, 'manageMain']);
+        Gate::define('manage-whatsapp-branch', [WhatsappConnectionPolicy::class, 'manageBranch']);
         // Halaman audit log juga tanpa model: ability bernama [D-584].
         Gate::define('view-audit-log', [AuditLogPolicy::class, 'view']);
 
         DevCommands::artisan('schedule:work', 'scheduler');
-        // Antrean `otp` dibaca lebih dulu (02-architecture.md §Queue, DL-56); nama `queue` menimpa proses bawaan framework.
-        DevCommands::artisan('queue:listen --queue=otp,default --tries=1 --timeout=0', 'queue');
+        // Hanya antrean `default` (02-architecture.md §Queue, D-570). Nama `queue` menimpa proses bawaan framework.
+        DevCommands::artisan('queue:listen --queue=default --tries=1 --timeout=0', 'queue');
     }
 
     /**

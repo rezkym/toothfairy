@@ -10,12 +10,15 @@ use App\Notifications\AppointmentCancelledBySystem;
 use App\Notifications\AppointmentCancelledWithSession;
 use App\Notifications\AppointmentRejected;
 use App\Notifications\AppointmentRescheduled;
+use App\Notifications\AppointmentWhatsappFailed;
 use App\Notifications\DelegationRequestReviewed;
 use App\Notifications\DelegationRequestSubmitted;
 use App\Notifications\FollowUpScheduled;
 use App\Notifications\MedicalChangeRequestReviewed;
 use App\Notifications\MedicalChangeRequestSubmitted;
 use App\Notifications\SessionChanged;
+use App\Notifications\WhatsappConnectionProblem;
+use App\Notifications\WhatsappConnectionRestored;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\DatabaseNotification;
@@ -38,6 +41,10 @@ class NotificationResource extends JsonResource
 
     private function destinationUrl(Request $request): ?string
     {
+        if (in_array($this->type, [WhatsappConnectionProblem::class, WhatsappConnectionRestored::class], true)) {
+            return $request->user()?->can('view-whatsapp') ? route('admin.whatsapp.show', absolute: false) : null;
+        }
+
         if (in_array($this->type, [DelegationRequestSubmitted::class, DelegationRequestReviewed::class], true)) {
             return $this->delegationDestinationUrl($request);
         }
@@ -57,7 +64,7 @@ class NotificationResource extends JsonResource
         $appointmentId = $this->data['appointment_id'] ?? null;
         if (! in_array($this->type, [AppointmentApproved::class, AppointmentRejected::class,
             AppointmentCancelledBySystem::class, AppointmentCancelledByStaff::class,
-            AppointmentCancelledWithSession::class, AppointmentRescheduled::class, SessionChanged::class], true)
+            AppointmentCancelledWithSession::class, AppointmentRescheduled::class, SessionChanged::class, AppointmentWhatsappFailed::class], true)
             || ! is_int($appointmentId) || $appointmentId <= 0) {
             return null;
         }

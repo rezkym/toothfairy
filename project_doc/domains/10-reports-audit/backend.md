@@ -15,15 +15,15 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 | Nama | Metode | URL | Middleware | Controller |
 |---|---|---|---|---|
-| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:38`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:89`) |
-| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:90`) |
+| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:41`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:95`) |
+| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:96`) |
 | `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:20`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:62`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
 - Ekspor memakai GET: respons berupa berkas (`attachment`), tautan unduh biasa, bukan kunjungan Inertia. Tidak ada tabel `export_jobs` dan tidak ada antrean ekspor.
 - Halaman audit log baca-saja: satu route GET; metode lain (ubah, hapus) tidak terdaftar sehingga 405; tidak ada route detail berparameter (detail diambil dari baris daftar).
 - Route pengaturan masa simpan audit (`PATCH admin/settings/audit-retention`) milik [11-admin-settings/backend.md](../11-admin-settings/backend.md) §2.B; halaman audit log tetap baca-saja.
-- Daftar WhatsApp untuk audit aksi baru (Disetujui, belum di kode): route aksi scan QR, sambung ulang, hapus sesi cabang, dan "Kirim sekarang"/"Kirim ulang" milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md); domain ini hanya mencatat auditnya (spec.md §4.6).
+- Daftar WhatsApp untuk audit aksi: route sambung ulang, hubungkan, dan hapus sesi sudah di kode, begitu juga "Kirim sekarang" dan "Kirim ulang" (`admin.whatsapp.queue.send-now`, `admin.whatsapp.queue.resend`); semuanya milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md); domain ini hanya mencatat auditnya (spec.md §4.6).
 
 ## 2. FormRequest
 
@@ -112,7 +112,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 - **Keadaan kode sekarang:** `execute($maxAgeInDays, $logName)` menghapus per kelompok. `RETAINED_LOG_NAMES` (= `AuditRetention::LOCKED`: `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`) tidak pernah dihapus. Tiap kelompok yang dapat diatur (`AuditRetention::CONFIGURABLE`, sebelas) dihapus bila `created_at` lebih tua dari N × 365 hari menurut masa simpannya di baris `system_settings` `audit_retention` (kelompok atau baris tak ada = 1 tahun; `null` = Selamanya, tidak dihapus). `$maxAgeInDays` (`--days` atau `clean_after_days = 365` di `config/activitylog.php`) hanya berlaku untuk `log_name` kosong atau tak dikenal (`NULL` ikut). Argumen `log` membatasi ke satu kelompok dengan aturan yang sama. Keluaran perintah bawaan menyebut jumlah total yang dihapus.
 - Bentuk simpan, daftar kelompok, dan simpan masa simpan: [spec.md](spec.md) §4.4 "Keadaan kode sekarang"; pembaca peta ada di `app/Support/Audit/AuditRetention.php`, penyimpan di `app/Actions/Admin/UpdateAuditRetention.php` ([11-admin-settings/backend.md](../11-admin-settings/backend.md) §2.B).
-- **Disetujui, belum di kode:** baris masa simpan "Pengiriman WhatsApp" membersihkan catatan pengiriman, bukan `activity_log` (pekerjaan terpisah; [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md)).
+- **Baris "Pengiriman WhatsApp":** membersihkan catatan pengiriman (`whatsapp_delivery_attempts`), bukan `activity_log`, lewat perintah terpisah `app:clean-whatsapp-delivery-attempts`; `CleanAuditLogs` dan `activitylog:clean` tidak membacanya dan tidak berubah ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A).
 
 ## 4. Policy & otorisasi
 
@@ -120,7 +120,7 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 
 | Lapisan | Aturan | Sumber |
 |---|---|---|
-| Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:82–87`; `User::isAdminWithoutBranch()` (`app/Models/User.php:100`) |
+| Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:89–94`; `User::isAdminWithoutBranch()` (`app/Models/User.php:100`) |
 | Izin halaman | `reports.view`, `reports.export`, `audit-log.view`; keempat peran petugas memilikinya (asisten, dokter, admin, superadmin), pasien tidak | `database/seeders/RoleAndPermissionSeeder.php:32,33,38` |
 | FormRequest | `Gate::authorize(...)` → 403 bila tanpa izin | §2 |
 | Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:39` dan `ExportOperationalReport:37` | §3 |
@@ -200,7 +200,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | `scope` | `all`, `branches`, `practice`, `branches_practice` |
 | `practice_roles` | subset `['doctor', 'assistant']` |
 | `can_view_medical_logs` | `true` untuk lingkup `all` atau dokter berprofil |
-| `property_labels` | kamus label properti dari `lang/id/audit-log.php:139–223` |
+| `property_labels` | kamus label properti dari `lang/id/audit-log.php:142–226` |
 
 **`AuditLogResource`** (`app/Http/Resources/AuditLogResource.php`), satu baris:
 
@@ -228,11 +228,12 @@ Tidak ada Job, Notification, atau queue di domain ini; ekspor dan laporan berjal
 | Jadwal | Perintah | Waktu | Sumber |
 |---|---|---|---|
 | Pembersihan audit | `activitylog:clean --force` | Harian 03:00 zona klinik (`config('clinic.timezone')`, nilai di `config/clinic.php:12`) | `routes/console.php:18` |
+| Pembersihan catatan pengiriman WhatsApp (bukan catatan aktivitas; milik 12) | `app:clean-whatsapp-delivery-attempts` | Harian 03:00 zona klinik, jadwal terpisah | `routes/console.php:19–20` |
 
 - `--force` agar tidak menunggu konfirmasi di production. Perintah memakai `CleanAuditLogs` lewat `config/activitylog.php:18`, sehingga jadwal maupun perintah manual sama-sama tidak menghapus `medical-records` dan `medical-files` (keadaan kode sekarang; aturan per kelompok: §3.4).
 - Tanpa mutex tambahan. Perintah manual dapat membersihkan satu kelompok lewat argumen `log` (perintah bawaan paket).
 - Perintah generator sesi, pembatalan otomatis, dan penanda terlambat di `routes/console.php:14–16` bukan milik domain ini; lihat [02-architecture.md](../../02-architecture.md) §Scheduler.
-- Pembersihan catatan pengiriman WhatsApp per baris masa simpan "Pengiriman WhatsApp" (Disetujui, belum di kode): milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) dan [11-admin-settings/backend.md](../11-admin-settings/backend.md).
+- Pembersihan catatan pengiriman WhatsApp per baris masa simpan "Pengiriman WhatsApp": milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A dan [11-admin-settings/backend.md](../11-admin-settings/backend.md) §6.A.
 - Penghapusan sesi login bukan job terjadwal dan bukan milik domain ini: [01-auth-account/backend.md](../01-auth-account/backend.md). Hubungannya dengan aturan hapus permanen data bukan medis: [spec.md](spec.md) §4.5.
 
 ## 7. Kode galat & pesan
@@ -242,7 +243,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 | Kode | Kapan | Sumber |
 |---|---|---|
 | 302 ke `login` | Tamu membuka salah satu route | middleware `auth` |
-| 403 | Pasien atau akun tanpa `reports.view` / `reports.export` / `audit-log.view`; izin Superadmin dicabut (tanpa bypass role); Admin tanpa cabang | FormRequest, `AppServiceProvider.php:82–87` |
+| 403 | Pasien atau akun tanpa `reports.view` / `reports.export` / `audit-log.view`; izin Superadmin dicabut (tanpa bypass role); Admin tanpa cabang | FormRequest, `AppServiceProvider.php:89–94` |
 | 405 | Metode selain GET ke `/admin/audit-log` | tidak ada route lain |
 | 422 | Kunci query tidak sah: `period`, tanggal tidak berpasangan atau tidak berformat, `date_to` sebelum `date_from`, rentang > 366 hari (laporan), enum `status`/`source`, `format` kosong atau asing (ekspor), `log_name` di luar lingkup pemirsa, `sort`/`direction` di luar whitelist, `per_page` bukan bilangan bulat | FormRequest |
 | 404 | `doctor_id` atau `branch_id` di luar lingkup, tidak ada, atau silang (dokter bukan praktik di cabang itu); Superadmin hanya 404 untuk ID yang tidak ada | `ReportIndexRequest::ensureWithinScope` (`:119–135`) |
@@ -256,7 +257,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:89–90`, `routes/admin.php:62`, `routes/console.php:18` |
+| Route | `routes/staff.php:95–96`, `routes/admin.php:62`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |
@@ -269,4 +270,4 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 | Bahasa | `lang/id/reports.php` (teks berkas ekspor), `lang/id/audit-log.php` (label kelompok, aksi, objek, properti) |
 | Migrasi | `database/migrations/2026_11_07_112110_create_activity_log_table.php` dan empat migrasi audit lain ([data.md](data.md) §1) |
 | Seeder | `database/seeders/RoleAndPermissionSeeder.php` |
-| Gerbang | `app/Providers/AppServiceProvider.php:82–87` |
+| Gerbang | `app/Providers/AppServiceProvider.php:89–94` |

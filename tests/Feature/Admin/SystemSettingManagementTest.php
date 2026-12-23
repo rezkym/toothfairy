@@ -84,7 +84,7 @@ it('D-624, D-625: Superadmin menerima semua cabang urut nama dengan kuota baris 
         ])
         ->where('quotaDefaults', ['initial_capacity' => 5, 'max_capacity' => 10])
         ->where('canApplyToAll', true)
-        ->has('auditRetention', 15)
+        ->has('auditRetention', 16)
         ->where('helpContact', ['help_contact_phone' => null, 'help_contact_hours' => null])
         ->missing('systemSettings'));
 });

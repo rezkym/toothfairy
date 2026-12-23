@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { errorClass } from './http-routes.ts';
 import { MAIN_SESSION, parseSessionKey } from './session-key.ts';
 import type { SessionKey } from './session-key.ts';
-import { errorClass, prepareAuthDirectory } from './whatsapp-connection.ts';
+import { prepareAuthDirectory } from './whatsapp-connection.ts';
 import type { Log } from './whatsapp-connection.ts';
 
 // Folder sesi per kunci: storage/auth/<kunci>/ (domains/12-whatsapp-service/spec.md §4.10).

@@ -22,6 +22,7 @@ use App\Support\AssistantClashWarning;
 use App\Support\BranchSessionQuotas;
 use App\Support\ClinicClock;
 use App\Support\ListSearch;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -69,7 +70,8 @@ class SessionController extends Controller
 
     public function update(UpdateSessionRequest $request, AppointmentSession $session, UpdateSession $updateSession, AssistantClashWarning $assistantClashWarning): RedirectResponse
     {
-        $updated = $updateSession->handle($session, $request->validated(), $request->user());
+        $updated = $updateSession->handle($session, $request->validated(), $request->user(), $request->has('whatsapp_send')
+            ? fn (int $appointmentId): WhatsappSendChoice => WhatsappSendChoice::forSession($request, $appointmentId) : null);
 
         return $this->saved('updated', $assistantClashWarning->forSession($updated, $request->user()));
     }

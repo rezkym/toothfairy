@@ -7,6 +7,7 @@ import {
     STATUS_ACTION_ACCESS_LOST,
 } from '@/components/assistant-calendar/panels/panel-visit';
 import type { ConfirmKind } from '@/components/assistant-calendar/panels/status-confirm-dialog';
+import type { WhatsappFields } from '@/components/whatsapp/whatsapp-send-choice';
 import {
     call,
     cancel,
@@ -53,10 +54,7 @@ export function useStatusActions({
     // D-640: pesan server "sesi sudah penuh"; tetap ada selama konfirmasi `restore_full` diproses.
     const [fullSessionMessage, setFullSessionMessage] = useState('');
 
-    function run(
-        kind: ActionKind,
-        body: Record<string, string | boolean> = {},
-    ): void {
+    function run(kind: ActionKind, body: WhatsappFields = {}): void {
         router.post(ROUTE_BY_ACTION[kind].url(appointmentId), body, {
             ...panelVisitOptions(onAccessLost, STATUS_ACTION_ACCESS_LOST),
             onStart: () => {
@@ -97,7 +95,7 @@ export function useStatusActions({
 
             run(kind);
         },
-        confirm: (body: Record<string, string | boolean>) => {
+        confirm: (body: WhatsappFields) => {
             if (confirmKind === 'restore_full') {
                 run('restore', { [FULL_SESSION_FIELD]: true });
             } else if (confirmKind !== null) {

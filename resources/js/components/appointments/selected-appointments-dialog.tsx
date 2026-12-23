@@ -13,6 +13,10 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    useAppointmentWhatsappSend,
+    WhatsappSendChoice,
+} from '@/components/whatsapp/whatsapp-send-choice';
 
 type DialogState = { ids: number[]; open: boolean };
 
@@ -62,13 +66,19 @@ function SelectedAppointmentsBody({
 }) {
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+    // Pop-up Kirim WhatsApp mode banyak (domains/09-notifications/ui.md §3.3, D-847).
+    const whatsapp = useAppointmentWhatsappSend(
+        ids,
+        action.whatsappAction,
+        'many',
+    );
 
     function submit(event: FormEvent) {
         event.preventDefault();
         // Toast ringkasan (disetujui/dilewati beserta alasan) datang dari flash server (D-271 butir 2).
         router.post(
             action.url,
-            { ids },
+            { ids, ...whatsapp.fields() },
             {
                 preserveScroll: true,
                 onStart: () => {
@@ -89,17 +99,28 @@ function SelectedAppointmentsBody({
     const error = Object.values(errors)[0];
 
     return (
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4">
             <DialogHeader>
                 <DialogTitle>{action.title(ids.length)}</DialogTitle>
                 <DialogDescription>{action.description}</DialogDescription>
             </DialogHeader>
 
-            {error !== undefined && (
-                <Alert variant="danger" data-test="selected-appointments-error">
-                    <AlertDescription>{error}</AlertDescription>
-                </Alert>
-            )}
+            <div
+                data-test="selected-appointments-body"
+                // Daftar penerima bisa panjang (sampai satu halaman tabel): hanya isi yang bergulir, judul dan kaki tetap
+                // (pola dialog Pindahkan); `-m-1 p-1` agar cincin fokus tidak terpotong.
+                className="-m-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1"
+            >
+                {error !== undefined && (
+                    <Alert
+                        variant="danger"
+                        data-test="selected-appointments-error"
+                    >
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
+                <WhatsappSendChoice choice={whatsapp} />
+            </div>
 
             <DialogFooter>
                 <Button
@@ -118,7 +139,7 @@ function SelectedAppointmentsBody({
                             ? 'destructive'
                             : 'default'
                     }
-                    disabled={processing}
+                    disabled={processing || whatsapp.blocksSubmit}
                     data-test="selected-appointments-confirm"
                 >
                     {processing && <Spinner />}
@@ -155,6 +176,7 @@ export function SelectedAppointmentsDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 data-test="selected-appointments-dialog"
+                className="flex max-h-11/12 flex-col overflow-hidden"
                 onOpenAutoFocus={(event) => {
                     // Aksi untuk banyak baris sekaligus: fokus awal di "Kembali" (design/04-components/05-overlays-feedback.md §1).
                     event.preventDefault();

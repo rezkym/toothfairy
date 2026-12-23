@@ -161,7 +161,11 @@ it('D-589: TRUSTED_PROXIES dipisah koma (boleh dengan spasi) menjadi array alama
 it('D-472, D-553, D-589: pembatas otp-request per IP tidak dapat dilewati dengan mengganti X-Forwarded-For dari sumber tak tepercaya', function () {
     config(['trustedproxy.proxies' => ['198.51.100.20'], 'services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => 'rahasia-uji']);
     Http::preventStrayRequests();
-    Http::fake(['http://whatsapp.test:3001/internal/health' => Http::response(['connection' => 'connected'])]);
+    Http::fake([
+        'http://whatsapp.test:3001/internal/sessions' => whatsappMainSessionResponse(['connection' => 'connected']),
+        // Nomor tak terdaftar memeriksa kesiapan antrean layanan (D-810); 404 = antrean siap.
+        'http://whatsapp.test:3001/internal/messages/*' => whatsappMessageNotFound(),
+    ]);
     Queue::fake();
 
     foreach (range(1, config('clinic.otp_requests_per_hour')) as $attempt) {
@@ -176,7 +180,11 @@ it('D-472, D-553, D-589: pembatas otp-request per IP tidak dapat dilewati dengan
 it('D-553, D-589: perantara terdaftar memberi tiap klien jatah pembatas sendiri (bukti daftar benar-benar dipakai)', function () {
     config(['trustedproxy.proxies' => ['198.51.100.20'], 'services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => 'rahasia-uji']);
     Http::preventStrayRequests();
-    Http::fake(['http://whatsapp.test:3001/internal/health' => Http::response(['connection' => 'connected'])]);
+    Http::fake([
+        'http://whatsapp.test:3001/internal/sessions' => whatsappMainSessionResponse(['connection' => 'connected']),
+        // Nomor tak terdaftar memeriksa kesiapan antrean layanan (D-810); 404 = antrean siap.
+        'http://whatsapp.test:3001/internal/messages/*' => whatsappMessageNotFound(),
+    ]);
     Queue::fake();
 
     foreach (range(1, config('clinic.otp_requests_per_hour') + 1) as $attempt) {

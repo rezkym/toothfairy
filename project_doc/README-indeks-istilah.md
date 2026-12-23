@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 309.
+Jumlah baris: 319.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
@@ -32,6 +32,8 @@ Jumlah baris: 309.
 | `appointments.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | `AppointmentSource` | enum | [04-booking/spec `AppointmentSource`](domains/04-booking/spec.md#appointmentsource-appointmentssource) |
 | `AppointmentStatus` | enum | [04-booking/spec `AppointmentStatus`](domains/04-booking/spec.md#appointmentstatus-appointmentsstatus) |
+| `AppointmentWhatsappFailed` | kelas notifikasi | [09-notifications/backend §6.4](domains/09-notifications/backend.md) |
+| `appointment_whatsapp_messages` (kaitan pesan WhatsApp) | tabel | [09-notifications/data §1.2](domains/09-notifications/data.md) |
 | Asisten (asisten dokter) | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | `AssignmentStatus` | enum | [02-access-organization/spec 6.4 Enum](domains/02-access-organization/spec.md#64-enum) |
 | `assistant` | role | [02-access-organization/spec 6.2 Role](domains/02-access-organization/spec.md#62-role-spatie-guard-web) |
@@ -88,6 +90,7 @@ Jumlah baris: 309.
 | Entri | istilah | [07-odontogram/spec 6.1 Istilah umum](domains/07-odontogram/spec.md#61-istilah-umum) |
 | `error_code` | istilah | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | `extracted` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
+| `failure_notified_at` | kolom | [09-notifications/data §1.2](domains/09-notifications/data.md) |
 | `FamilyRelationship` | enum | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | `filling` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
 | Filter pilihan | istilah komponen | [design/04/04-data-table Filter pilihan](design/04-components/04-data-table.md#filter-pilihan) |
@@ -201,6 +204,7 @@ Jumlah baris: 309.
 | Onboarding | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | `online` | nilai `AppointmentSource` | [04-booking/spec `AppointmentSource`](domains/04-booking/spec.md#appointmentsource-appointmentssource) |
 | `open` | nilai `SessionState` | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
+| `OtpDeliveryState` | enum | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | `OtpStatus` | enum | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | Paginasi (baris bawah) | istilah komponen | [design/04/04-data-table Paginasi](design/04-components/04-data-table.md#paginasi) |
 | Panel bertumpuk | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
@@ -218,6 +222,7 @@ Jumlah baris: 309.
 | `patients.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | `patients.move-account` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | Pemberitahuan WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
+| Pemeriksaan sebelum kirim | istilah | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | Pemicu Select membungkus | istilah komponen | [design/04/01-buttons-forms 4. Select](design/04-components/01-buttons-forms.md#4-select) |
 | Pemilih tanggal | istilah komponen | [design/04/04-data-table Pemilih tanggal](design/04-components/04-data-table.md#pemilih-tanggal) |
 | Pemilik akun atau akun induk | istilah | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
@@ -233,7 +238,9 @@ Jumlah baris: 309.
 | Pengganti menunggu persetujuan | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
 | Pengingat | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
 | Penugasan (assignment) | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
+| Penyusun pesan WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
 | Perdarahan, Plak, Pus, Karang gigi | istilah | [07-odontogram/spec 6.8 Istilah periodontal](domains/07-odontogram/spec.md#68-istilah-periodontal) |
+| Peringatan sambungan WhatsApp | istilah | [12-whatsapp-service/spec 4.15 Pemantauan dan peringatan](domains/12-whatsapp-service/spec.md#415-pemantauan-dan-peringatan) |
 | Periode (`period`) | istilah | [10-reports-audit/spec 6.2 Istilah](domains/10-reports-audit/spec.md#62-istilah) |
 | `PeriodontalSite` | enum | [07-odontogram/spec 6.5 Situs periodontal](domains/07-odontogram/spec.md#65-situs-periodontal--periodontalsite-appenumsperiodontalsitephp) |
 | `permanent` | nilai `Dentition` | [07-odontogram/spec 6.6 Jenis gigi](domains/07-odontogram/spec.md#66-jenis-gigi--dentition-appenumsdentitionphp) |
@@ -250,6 +257,7 @@ Jumlah baris: 309.
 | Pita sesi | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Pola nama kelas, berkas, route, dan test | penamaan | [05-code-style 2.3 Nama kelas, berkas, route, dan test per jenis](05-code-style.md#23-nama-kelas-berkas-route-dan-test-per-jenis) |
 | Pop-up petugas | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
+| Pratinjau penerima WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
 | Praktik | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |
 | `primary` | nilai `Dentition` | [07-odontogram/spec 6.6 Jenis gigi](domains/07-odontogram/spec.md#66-jenis-gigi--dentition-appenumsdentitionphp) |
 | `queue.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
@@ -303,6 +311,7 @@ Jumlah baris: 309.
 | Tanpa akun | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
 | Teks persetujuan | istilah | [11-admin-settings/spec 6. Istilah & enum](domains/11-admin-settings/spec.md#6-istilah--enum) |
 | `temporary_filling` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
+| Tidak dikirim | istilah | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | Tidak tersedia / Cuti | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Toleransi pasien terlambat (pengaturan dokter) | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Tombol pembuka submenu | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
@@ -323,4 +332,5 @@ Jumlah baris: 309.
 | `whatsapp.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | `WhatsappConnectionState` | enum | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | `WhatsappDeliveryState` | enum | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
+| `WhatsappNotSentReason` | enum | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | Wizard pemeriksaan | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |

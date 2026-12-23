@@ -48,6 +48,7 @@ Berkas ini tidak memuat kolom tabel, kecuali satu pengecualian: `number_sequence
 - Data medis tidak pernah dihapus permanen. Perubahan dilakukan dengan menambah versi, riwayat, atau status, bukan menghapus baris.
 - Hapus permanen hanya berlaku untuk data bukan medis:
   - catatan aktivitas yang melewati masa simpan per kelompok (perintah `activitylog:clean`; empat kelompok terkunci `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings` dikecualikan dari pembersihan oleh `CleanAuditLogs::RETAINED_LOG_NAMES`);
+  - catatan pengiriman WhatsApp (`whatsapp_delivery_attempts`, OTP dan pemberitahuan) yang melewati masa simpan baris "Pengiriman WhatsApp" (perintah `app:clean-whatsapp-delivery-attempts`, harian 03.00 zona klinik; aturan di [12-whatsapp-service/data §1.A, bagian "Masa simpan catatan pengiriman"](domains/12-whatsapp-service/data.md));
   - baris `sessions` yang kedaluwarsa dan sesi lain milik pengguna yang mengganti sandi (`InvalidateOtherSessions`).
   - baris pengecualian jam buka cabang yang dihapus Admin atau Superadmin, dan baris jam buka mingguan untuk hari yang ditandai tutup saat jam buka disimpan; aturannya di [jam buka cabang](domains/02-access-organization/spec-aturan-operasional.md#414-jam-buka-cabang).
 - Keadaan sekarang untuk masa simpan catatan aktivitas: kode memakai masa simpan per kelompok (bawaan 365 hari, diatur lewat kunci `audit_retention` di `system_settings`). Aturan dan keadaan aplikasi ada di [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan).
@@ -127,7 +128,9 @@ Satu baris per tabel (50 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `branch_opening_hours` | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang) | Sudah ada di aplikasi. Jam buka mingguan per cabang; merujuk `branches`. Kolom hanya di data 02. Hari tanpa baris berarti tutup dan cabang tanpa baris berstatus "belum diatur" (aturan di data 02 §1.10). Mengubahnya membatalkan sesi kosong mendatang di luar jam buka baru dan menandai yang berpasien ([03-schedule-sessions/spec](domains/03-schedule-sessions/spec.md#jam-buka-cabang-dan-horizon-sesi)). |
 | `branch_opening_exceptions` | 02 Akses dan organisasi | [02-access-organization/data §1.10](domains/02-access-organization/data.md#110-jam-buka-cabang) | Sudah ada di aplikasi. Pengecualian jam buka per tanggal per cabang; merujuk `branches` dan `users`. Aturan "semua sesi di dalam jam buka" dimiliki [03-schedule-sessions](domains/03-schedule-sessions/spec.md#jam-buka-cabang-dan-horizon-sesi) dan sudah diterapkan aplikasi. Pengecualian boleh diubah atau dihapus selama tanggal belum lewat (aturan di data 02 §1.10). |
 | `session_delay_histories` | 03 Jadwal dan sesi | [03-schedule-sessions/data](domains/03-schedule-sessions/data.md#1-tabel-milik-domain) | Riwayat pasang, ubah, dan hapus jadwal mundur per sesi (tanpa hard delete); kolom hanya di data 03. Data domain sesi, bukan catatan aktivitas: tidak ikut pembersihan otomatis dan tidak dihapus permanen (aturan di data 03). |
-| `whatsapp_delivery_attempts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu baris per hasil pesan WhatsApp: percobaan kirim OTP dari job (merujuk `otp_challenges`) dan hasil akhir tiap pesan dari laporan service (OTP maupun pemberitahuan, tanpa `otp_challenge_id`, nomor tujuan tersamar). |
+| `whatsapp_connection_alerts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu kejadian gangguan terbuka per kunci sesi, tanpa foreign key. |
+| `whatsapp_delivery_attempts` | 12 Service WhatsApp | [12-whatsapp-service/data](domains/12-whatsapp-service/data.md) | Satu baris per laporan hasil akhir pesan dari service (OTP maupun pemberitahuan, tanpa `otp_challenge_id`, nomor tujuan tersamar). |
+| `appointment_whatsapp_messages` | 09 Notifikasi | [09-notifications/data §1.2](domains/09-notifications/data.md) | Kaitan satu pesan WhatsApp pemberitahuan: `request_id` → pendaftaran, jenis perubahan, peran penerima, nomor tersamar, peminta, potret status dan jadwal (D-841), serta menit jadwal mundur dan riwayat pemicunya untuk jenis jadwal mundur. Tanpa isi pesan dan nomor lengkap; disimpan selamanya dan tidak ikut pembersihan masa simpan (D-851). |
 | `number_sequences` | Lintas domain | [Bagian 5 berkas ini](#5-transaksi--locking) | Satu-satunya tabel yang didefinisikan di berkas ini (pengecualian kepemilikan: [bagian 1](#pengecualian-kepemilikan-tabel-penomoran)). Dipakai nomor rekam medis pasien (`patients.medical_record_number`, tabel milik 01; format dan aturan di 06) dan nomor referensi pendaftaran (04). |
 | `cache` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `cache_locks` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
@@ -135,7 +138,7 @@ Satu baris per tabel (50 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `job_batches` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 | `failed_jobs` | Bawaan framework | Bagian 1 berkas ini | Tidak dimiliki domain. |
 
-Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Skemanya dibuat service sendiri, bukan migrasi Laravel. Kode antreannya ada, tetapi belum menerima pesan dari aplikasi (pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
+Service WhatsApp memiliki database sendiri (terpisah dari database aplikasi) dengan skema yang dimiliki [12-whatsapp-service/data](domains/12-whatsapp-service/data.md); tabelnya tidak termasuk dalam indeks ini. Skemanya dibuat service sendiri, bukan migrasi Laravel. Antreannya menerima OTP lupa sandi dan pemberitahuan pendaftaran dari aplikasi.
 
 ## 3. ERD ringkas lintas domain
 
@@ -232,6 +235,7 @@ Satu-satunya FK sirkular adalah `appointment_sessions.current_appointment_id` ya
 - Setiap perubahan yang memengaruhi kuota atau antrean menaikkan `appointment_sessions.queue_version` dalam transaksi yang sama. Perubahan yang menyentuh dua sesi (mis. pindah jadwal) mengunci kedua baris sesi dalam satu SELECT berurutan id menaik. Rincian: [04-booking/data](domains/04-booking/data.md#3-transaksi--locking).
 - Pelanggaran kuota di dalam kunci dilempar sebagai `AppointmentCapacityExceeded` atau `ValidationException`; lihat [04-booking/backend](domains/04-booking/backend.md).
 - Pembersihan dan penandaan massal oleh scheduler memakai pola yang sama per baris sesi atau pendaftaran, sehingga aman bila dua proses berjalan bersamaan.
+- Kirim ulang WhatsApp mengunci sesi lalu pendaftaran sesuai [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6.
 - Aturan kunci dan isolasi per domain (urutan kunci, pasangan Action yang saling mengecualikan) ada di bagian "Transaksi & locking" `data.md` domain: [01](domains/01-auth-account/data.md), [03](domains/03-schedule-sessions/data.md), [05](domains/05-queue/data.md).
 
 ### Tabel `number_sequences`
@@ -292,4 +296,4 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 
 - [OQ-10](09-open-items.md#oq-10) — Kebijakan retensi data nyata (lama simpan data pasien dan rekam medis): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi `database` pada permintaan paralel (dua permintaan bersamaan dari satu sesi dapat saling menimpa data sesi karena tidak ada kunci pada baca-ubah-tulis sesi; ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): database dan antrean service WhatsApp, seeder patuh aturan data baru.
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan data baru (PK-57).

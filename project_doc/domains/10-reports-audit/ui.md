@@ -18,7 +18,7 @@ Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diuba
 
 Item menu:
 - **Laporan** (`reportsNavItem`, `components/nav-items.ts:150–155`, `data-test` `nav-practice-reports`): grup Praktik, tampil bila akun punya `reports.view` tanpa syarat role tambahan (`components/nav-groups.ts:163`).
-- **Audit log** (`auditLogNavItem`, `nav-items.ts:229–235`, `data-test` `nav-admin-audit-log`): grup Administrasi, izin `audit-log.view` (`nav-groups.ts:215`). Dokter dan asisten melihat hanya item ini di grup Administrasi; Admin cabang melihat Pengguna, Cabang, Dokter, Pengaturan sistem (hanya seksi kuota cabangnya, [11-admin-settings/ui.md](../11-admin-settings/ui.md)), dan Audit log. Aturan menu per peran: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar.
+- **Audit log** (`auditLogNavItem`, `nav-items.ts:230–236`, `data-test` `nav-admin-audit-log`): grup Administrasi, izin `audit-log.view` (`nav-groups.ts:218`). Dokter dan asisten melihat hanya item ini di grup Administrasi; Admin cabang melihat Pengguna, Cabang, Dokter, Pengaturan sistem (hanya seksi kuota cabangnya, [11-admin-settings/ui.md](../11-admin-settings/ui.md)), WhatsApp, dan Audit log. Aturan menu per peran: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar.
 
 Tidak ada halaman detail, halaman tambah, atau halaman ubah. Layar masa simpan audit milik [11-admin-settings/ui.md](../11-admin-settings/ui.md); halaman Antrean pesan WhatsApp dan tabel WhatsApp milik [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md).
 
@@ -86,7 +86,7 @@ Perilaku:
 
 Keadaan kode sekarang: kelompok "Hak ubah rekam medis" tampil sebagai pilihan di filter "Jenis log" bagi pemirsa yang dulu melihat aksi delegasi di "Hak akses"; opsi filter datang dari server (`options.log_names`) sehingga tidak ada komponen baru. Label kelompok, aksi `update_audit_retention` ("Ubah masa simpan catatan aktivitas"), dan nama properti `log_name` ("Kelompok catatan") dan `retention` ("Masa simpan") sudah ada di `lang/id/audit-log.php`.
 
-Disetujui, belum di kode: aksi WhatsApp baru tampil sebagai baris di kelompok "WhatsApp" dengan komponen yang sama; labelnya ditambahkan di `lang/id/audit-log.php` saat implementasi ([backend.md](backend.md) §8).
+Aksi Antrean pesan WhatsApp tampil sebagai baris di kelompok "WhatsApp" dengan komponen yang sama, berlabel "Kirim sekarang pesan WhatsApp" (`send_whatsapp_message_now`) dan "Kirim ulang pesan WhatsApp" (`resend_whatsapp_message`) di `lang/id/audit-log.php` ([backend.md](backend.md) §8).
 
 ## 4. Teks UI khusus domain
 

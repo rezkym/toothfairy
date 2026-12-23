@@ -305,12 +305,12 @@ Daftar lengkap ada di [README-indeks-istilah.md](README-indeks-istilah.md) (berk
 
 Cara memakai: cari istilah di indeks, buka tautannya, baca definisinya di sana. Istilah yang tidak ada di indeks tidak punya definisi tertulis: jangan menebak artinya; tanyakan ke user dan ikuti aturan "Istilah didefinisikan sekali" di [Aturan dokumen](#aturan-dokumen).
 
-Isi indeks (309 baris):
+Isi indeks (319 baris):
 
 | Jenis | Jumlah |
 |---|---|
-| istilah | 149 |
-| enum | 29 |
+| istilah | 154 |
+| enum | 31 |
 | istilah komponen | 25 |
 | izin | 19 |
 | nilai kondisi gigi bawaan | 15 |
@@ -327,6 +327,9 @@ Isi indeks (309 baris):
 | nilai `SessionState` | 3 |
 | nilai `AppointmentEventType` | 2 |
 | nilai `AppointmentSource` | 2 |
+| kelas notifikasi | 1 |
+| tabel | 1 |
+| kolom | 1 |
 
 ## Riwayat
 

@@ -15,6 +15,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -76,8 +77,8 @@ beforeEach(function () {
             'daring' => app(CreateOnlineAppointment::class)->handle($owner, $patient, $target),
             'walk-in' => app(CreateStaffAppointment::class)->handle($registrar, $patient, $target),
             'pindah mandiri' => app(RescheduleAppointment::class)->handle($origin(), $owner, $target, byStaff: false),
-            'pindah petugas' => app(RescheduleAppointment::class)->handle($origin(), $registrar, $target, byStaff: true),
-            'setujui' => app(ApproveAppointment::class)->handle(($this->book)($patient, $target, AppointmentStatus::PendingApproval), $registrar),
+            'pindah petugas' => app(RescheduleAppointment::class)->handle($origin(), $registrar, $target, byStaff: true, whatsapp: new WhatsappSendChoice(false, null)),
+            'setujui' => app(ApproveAppointment::class)->handle(($this->book)($patient, $target, AppointmentStatus::PendingApproval), $registrar, new WhatsappSendChoice(false, null)),
             'pulihkan' => (function () use ($patient, $target, $registrar) {
                 $noShow = ($this->book)($patient, $target, AppointmentStatus::NoShow, ['queue_number' => 1, 'sort_order' => 1]);
                 $this->travelTo($target->starts_at); // D-635: Pulihkan hanya pada hari sesi; harapan tidak berubah.
@@ -195,7 +196,7 @@ it('§4.3.6, D-500: pindah jadwal ke sesi yang beririsan dengan pendaftaran asal
     $origin = ($this->book)($this->patient, $originSession);
     $target = ($this->target)('2036-11-21 03:00:00', '2036-11-21 05:00:00');
 
-    $replacement = app(RescheduleAppointment::class)->handle($origin, $byStaff ? $this->registrar : $this->owner, $target, $byStaff);
+    $replacement = app(RescheduleAppointment::class)->handle($origin, $byStaff ? $this->registrar : $this->owner, $target, $byStaff, whatsapp: $byStaff ? new WhatsappSendChoice(false, null) : null);
 
     expect($replacement->appointment_session_id)->toBe($target->id)->and($replacement->rescheduled_from_appointment_id)->toBe($origin->id);
 })->with(['mandiri' => false, 'petugas' => true]);
@@ -206,7 +207,7 @@ it('§4.3.6, D-500: pindah jadwal tetap ditolak oleh pendaftaran aktif LAIN pasi
     $origin = ($this->book)($this->patient, $originSession);
     $target = ($this->target)('2036-11-20 03:00:00', '2036-11-20 05:00:00');
 
-    $errors = ($this->errorsOf)(fn () => app(RescheduleAppointment::class)->handle($origin, $byStaff ? $this->registrar : $this->owner, $target, $byStaff));
+    $errors = ($this->errorsOf)(fn () => app(RescheduleAppointment::class)->handle($origin, $byStaff ? $this->registrar : $this->owner, $target, $byStaff, whatsapp: $byStaff ? new WhatsappSendChoice(false, null) : null));
 
     expect($errors)->toBe(['patient_id' => [$byStaff ? ($this->staffText)($clash) : ($this->patientText)()]])
         ->and($origin->refresh()->status)->toBe(AppointmentStatus::Registered)
@@ -221,7 +222,7 @@ it('§4.4.5, D-500: menyetujui pengganti yang hanya beririsan dengan pendaftaran
     $target = ($this->target)('2036-11-21 03:00:00', '2036-11-21 05:00:00');
     $replacement = app(RescheduleAppointment::class)->handle($origin, $this->owner, $target, byStaff: false);
 
-    $approved = app(ApproveAppointment::class)->handle($replacement, $this->registrar);
+    $approved = app(ApproveAppointment::class)->handle($replacement, $this->registrar, new WhatsappSendChoice(false, null));
 
     expect($approved->status)->toBe(AppointmentStatus::Registered)->and($origin->refresh()->status)->toBe(AppointmentStatus::Cancelled);
 });
@@ -233,7 +234,7 @@ it('§4.4.5: menyetujui pengganti ditolak bila pendaftaran aktif lain pasien (bu
     $replacement = ($this->book)($this->patient, $target, AppointmentStatus::PendingApproval, ['rescheduled_from_appointment_id' => $origin->id]);
     $clash = ($this->clash)();
 
-    $errors = ($this->errorsOf)(fn () => app(ApproveAppointment::class)->handle($replacement, $this->registrar));
+    $errors = ($this->errorsOf)(fn () => app(ApproveAppointment::class)->handle($replacement, $this->registrar, new WhatsappSendChoice(false, null)));
 
     expect($errors)->toBe(['patient_id' => [($this->staffText)($clash)]])
         ->and($replacement->refresh()->status)->toBe(AppointmentStatus::PendingApproval)->and($origin->refresh()->status)->toBe(AppointmentStatus::Registered);
@@ -245,7 +246,7 @@ it('§4.4.6: persetujuan massal melewati baris yang bentrok dengan alasan sebesa
     $blocked = ($this->book)($this->patient, $target, AppointmentStatus::PendingApproval, ['created_at' => '2036-11-09 00:00:00']);
     $fine = ($this->book)($this->familyMember, $target, AppointmentStatus::PendingApproval, ['created_at' => '2036-11-09 00:00:01']);
 
-    $result = app(ApplyToSelectedAppointments::class)->handle([$blocked->id, $fine->id], $this->registrar, 'appointments.manage', app(ApproveAppointment::class)->handle(...));
+    $result = app(ApplyToSelectedAppointments::class)->handle([$blocked->id, $fine->id], $this->registrar, 'appointments.manage', fn (Appointment $row, User $actor): Appointment => app(ApproveAppointment::class)->handle($row, $actor, new WhatsappSendChoice(false, null)));
 
     $outcomes = collect($result->rows)->keyBy('id');
     expect($outcomes[$blocked->id]['outcome'])->toBe(SelectedAppointmentOutcome::Skipped)
@@ -280,12 +281,12 @@ it('domains/04-booking/data.md §3, D-631, D-691: kunci sesi lebih dulu (pindah 
         'pindah petugas' => (function () use ($target) {
             $origin = ($this->book)($this->patient, ($this->target)('2036-11-25 02:00:00', '2036-11-25 03:00:00'));
 
-            return fn () => app(RescheduleAppointment::class)->handle($origin, $this->registrar, $target, byStaff: true);
+            return fn () => app(RescheduleAppointment::class)->handle($origin, $this->registrar, $target, byStaff: true, whatsapp: new WhatsappSendChoice(false, null));
         })(),
         'setujui' => (function () use ($target) {
             $pending = ($this->book)($this->patient, $target, AppointmentStatus::PendingApproval);
 
-            return fn () => app(ApproveAppointment::class)->handle($pending, $this->registrar);
+            return fn () => app(ApproveAppointment::class)->handle($pending, $this->registrar, new WhatsappSendChoice(false, null));
         })(),
         'pulihkan' => (function () use ($target) {
             $noShow = ($this->book)($this->patient, $target, AppointmentStatus::NoShow, ['queue_number' => 1, 'sort_order' => 1]);
@@ -373,7 +374,7 @@ it('HTTP staff.appointments.reschedule (drag kalender, JSON): 422 dengan kunci p
     $origin = ($this->book)($this->patient, ($this->target)('2036-11-25 02:00:00', '2036-11-25 03:00:00'));
     $target = ($this->target)('2036-11-20 03:00:00', '2036-11-20 05:00:00');
 
-    $response = $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $origin), [
+    $response = $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $origin), ['whatsapp_send' => false,
         'appointment_session_id' => $target->id, 'reason' => 'Pasien meminta pindah.',
     ]);
 
@@ -385,7 +386,7 @@ it('HTTP staff.appointments.approve: 422 dengan kunci patient_id dan teks petuga
     $target = ($this->target)('2036-11-20 03:00:00', '2036-11-20 05:00:00');
     $pending = ($this->book)($this->patient, $target, AppointmentStatus::PendingApproval);
 
-    $response = $this->actingAs($this->registrar)->postJson(route('staff.appointments.approve', $pending));
+    $response = $this->actingAs($this->registrar)->postJson(route('staff.appointments.approve', $pending), ['whatsapp_send' => false]);
 
     expect(overlapHttpErrors($response))->toBe(['patient_id' => [($this->staffText)($clash)]]);
 });
@@ -395,7 +396,7 @@ it('HTTP staff.appointments.approve-selected: baris bentrok dilewati dengan alas
     $target = ($this->target)('2036-11-20 03:00:00', '2036-11-20 05:00:00');
     $blocked = ($this->book)($this->patient, $target, AppointmentStatus::PendingApproval);
 
-    $this->actingAs($this->registrar)->from(route('staff.approvals.index'))->post(route('staff.appointments.approve-selected'), ['ids' => [$blocked->id]])->assertRedirect();
+    $this->actingAs($this->registrar)->from(route('staff.approvals.index'))->post(route('staff.appointments.approve-selected'), ['whatsapp_send' => false, 'ids' => [$blocked->id]])->assertRedirect();
 
     $toast = null;
     $this->get(route('staff.approvals.index'))->assertInertia(function (Assert $page) use (&$toast): void {

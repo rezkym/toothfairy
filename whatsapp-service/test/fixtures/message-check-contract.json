@@ -1,0 +1,24 @@
+{
+    "request": {
+        "event": "message.check",
+        "request_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "phone": "6280000000101"
+    },
+    "send": { "send": true },
+    "reject": [
+        { "send": false, "reason": "superseded" },
+        { "send": false, "reason": "appointment_changed" },
+        { "send": false, "reason": "session_passed" },
+        { "send": false, "reason": "delay_changed" },
+        { "send": false, "reason": "recipient_missing" },
+        { "send": false, "reason": "recipient_changed" },
+        { "send": false, "reason": "message_unknown" }
+    ],
+    "unanswered": [
+        {},
+        [],
+        { "send": "true" },
+        { "send": false },
+        { "send": false, "reason": "lainnya" }
+    ]
+}

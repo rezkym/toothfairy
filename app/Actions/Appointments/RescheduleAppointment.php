@@ -4,16 +4,21 @@ namespace App\Actions\Appointments;
 
 use App\Actions\Queue\EndServedSessionDelay;
 use App\Actions\Queue\EnsureSessionAllowsQueueAction;
+use App\Actions\Whatsapp\QueueAppointmentWhatsapp;
 use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentWhatsappType;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentRescheduled;
+use App\Support\AppointmentWhatsappMessage;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class RescheduleAppointment
 {
@@ -30,18 +35,26 @@ class RescheduleAppointment
         private readonly LockSessionPractices $lockSessionPractices,
         private readonly EnsureSessionAllowsQueueAction $sessionGuard,
         private readonly EndServedSessionDelay $endServedSessionDelay,
+        private readonly QueueAppointmentWhatsapp $queueWhatsapp,
+        private readonly AppointmentWhatsappMessage $whatsappMessage,
     ) {}
 
     /**
      * Mengembalikan booking pengganti; booking lama hanya dibatalkan langsung pada jalur petugas [D-131]. `$reason` hanya dipakai
-     * jalur petugas (D-316 (a)): disimpan di audit dan digabung ke event pembatalan booking lama.
+     * jalur petugas (D-316 (a)): disimpan di audit dan digabung ke event pembatalan booking lama. `$whatsapp` wajib di jalur petugas (pesan
+     * DIPINDAHKAN untuk pendaftaran pengganti, D-846, D-854) dan tidak boleh ada di jalur pasien.
+     *
+     * @throws LogicException bila pilihan tidak sesuai dengan jalurnya (kesalahan program)
      */
-    public function handle(Appointment $appointment, User $actor, AppointmentSession $target, bool $byStaff, ?string $reason = null): Appointment
+    public function handle(Appointment $appointment, User $actor, AppointmentSession $target, bool $byStaff, ?string $reason = null, ?WhatsappSendChoice $whatsapp = null): Appointment
     {
+        if ($byStaff !== ($whatsapp !== null)) {
+            throw new LogicException('Pilihan WhatsApp wajib pada pindah jadwal oleh petugas dan tidak dipakai pada pindah jadwal oleh pasien.');
+        }
         // D-691: dokter dan cabang kedua sesi (bisa dua dokter) dikunci bersama, satu query urut id, sebelum sesi karena audit meminta kunci itu.
         $practices = $this->lockSessionPractices->read([$appointment->appointment_session_id, $target->id]);
 
-        return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason, $practices): Appointment {
+        return DB::transaction(function () use ($appointment, $actor, $target, $byStaff, $reason, $whatsapp, $practices): Appointment {
             $this->lockSessionPractices->lock($practices);
             // domains/04-booking/data.md §3: kedua sesi dikunci dalam satu SELECT urut id agar tidak deadlock.
             $sessions = AppointmentSession::query()
@@ -67,6 +80,8 @@ class RescheduleAppointment
 
             if ($byStaff) {
                 $this->replaceOriginal($original, $replacement, $actor, $originalSession, 'staff_override', $reason);
+                $replacement->setRelation('session', $targetSession);
+                $whatsapp?->queueFor($this->queueWhatsapp, $this->whatsappMessage, $replacement, AppointmentWhatsappType::Rescheduled, $actor, $reason);
             } else {
                 $this->recordAudit($original, $original->status, $replacement, $actor, 'self_request');
             }

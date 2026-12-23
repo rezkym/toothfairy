@@ -65,16 +65,26 @@ Berkas ini adalah isi bagian **Konvensi** dari [06-testing.md](06-testing.md); d
 
 ### Test kebocoran: satu nilai per asersi
 
-Aturan: test kebocoran (sandi, kode OTP, token, nomor HP, dan data sensitif lain) memeriksa **satu nilai per asersi**: satu `not->toContain($nilai)` untuk tiap nilai. Alasan: semantik `not->toContain` dengan banyak nilai belum terbukti. Dugaan yang tercatat: negasi itu hanya membuktikan "tidak semua nilai ada", sehingga satu nilai yang bocor dapat lolos. Arah semantik sebenarnya di Pest `^5.3` [VERIFIKASI] belum diperiksa.
+Aturan: test kebocoran (sandi, kode OTP, token, nomor HP, dan data sensitif lain) memeriksa **satu nilai per asersi**: satu `not->toContain($nilai)` untuk tiap nilai, atau satu `foreach` atas daftar nilai dengan satu asersi per nilai. `not->toContain($a, $b)` dengan banyak nilai tidak dipakai.
 
-**Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** test lama masih memakai banyak nilai dalam satu pemanggilan, contoh `tests/Feature/Auth/LoginTest.php:159,177`, `tests/Feature/Auth/TemporaryPasswordGateTest.php:235,255`, `tests/Feature/Auth/ManualPasswordResetTest.php:219,338,514`, `tests/Feature/Otp/PasswordResetOtpTest.php:220,663–665,688,880`. Di `PasswordResetOtpTest.php` empat pemanggilan juga menaruh kalimat pesan gagal sebagai nilai kedua. Pekerjaan terpisah: buktikan semantiknya dengan percobaan kecil; bila lemah, pecah test lama menjadi satu nilai per asersi.
+Alasan (terbukti, Pest `^5.3`, `vendor/pestphp/pest/src/Expectations/OppositeExpectation.php` dan `vendor/pestphp/pest/src/Mixins/Expectation.php`): `toContain(...$needles)` memeriksa semua nilai dan gagal bila **satu** nilai tidak ada. Negasinya (`OppositeExpectation::__call`) lulus bila pemanggilan aslinya gagal, jadi `not->toContain($rahasia, $lain)` lulus selama **salah satu** nilai tidak ada, walau `$rahasia` bocor. Bentuk dua asersi gagal pada teks yang sama. Matcher lain yang menerima banyak nilai dan bernasib sama lewat `__call`: `toContainEqual(...$needles)` dan `toHaveProperties($names)`. `not->toHaveKeys([...])` punya implementasi negasi sendiri yang gagal bila **ada** satu kunci, jadi aman. Argumen kedua `toBe($nilai, $pesan)` adalah pesan, bukan nilai.
+
+Aturan turunan:
+
+- Kalimat penjelas bukan nilai kedua `toContain` (itu menjadi nilai yang diperiksa dan membuat asersi selalu lulus); tulis sebagai komentar satu baris di atas asersi.
+- Nilai disebut sebagai daftar (`...$larik`) tidak dipakai pada `not->toContain`; pakai `foreach` dengan satu asersi per nilai.
+- Memeriksa isi baris audit dilakukan pada baris mentah dari database (`json_encode(DB::table(...)->where('id', ...)->first(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)`), bukan `$activity->toJson()` bila test sudah memuat relasi `causer` atau `subject`: relasi itu membawa kolom model User (termasuk nomor HP) ke dalam JSON, sedangkan yang diperiksa adalah isi baris. Pakai flag JSON yang sama dengan nilai yang diperiksa agar nilai berisi garis miring atau huruf non-ASCII tidak lulus palsu.
+
+Keputusan: [06-testing.md](06-testing.md) §Keputusan & alasan.
+
+**Keadaan sekarang:** semua test kebocoran di `tests/` memakai satu nilai per asersi; tidak ada `not->toContain` dengan lebih dari satu nilai atau dengan spread. Tidak ada penjaga pemindai untuk pola ini (lihat butir "Tidak ada penjaga pemindai" di §Pola test khusus lain); pencegahannya adalah review.
 
 ### Asersi halaman Inertia
 
 - `Feature` dengan `assertInertia` memeriksa nama komponen dan props. Pemeriksaan keberadaan berkas halaman sudah dijaga `config/inertia.php` (`testing.ensure_pages_exist` bernilai `true`).
 - `withoutVite()` hanya dipakai test yang menguji props tanpa memerlukan aset build (manifest Vite). Test yang merender halaman penuh membutuhkan hasil `npm run build` (lihat [06-testing.md](06-testing.md) §Cara menjalankan).
 - `component('nama', false)` tidak dipakai untuk halaman yang sudah ada: argumen `false` melemahkan asersi tanpa manfaat.
-- **Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** `component('…', false)` masih ada di test halaman yang sudah ada, contoh `tests/Feature/Calendar/AssistantCalendarPageTest.php:47,52,64,72`, `tests/Feature/Admin/WhatsappConnectionTest.php:56,66`, `tests/Feature/FollowUps/StaffFollowUpsPropsTest.php:58`, `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php:67`. Pelepasan `false` dikerjakan terpisah.
+- **Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** `component('…', false)` masih ada di test halaman yang sudah ada, contoh `tests/Feature/Calendar/AssistantCalendarPageTest.php:47,52,64,72`, `tests/Feature/Admin/WhatsappConnectionTest.php:52,83`, `tests/Feature/FollowUps/StaffFollowUpsPropsTest.php:58`, `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php:67`. Pelepasan `false` dikerjakan terpisah.
 
 ### Status HTTP penolakan: 403 dan 404
 
@@ -102,7 +112,7 @@ Test menu dan izin pasien-akun: izin yang dikirim ke menu untuk asisten dan dokt
 
 ### Bukti tanpa N+1
 
-- `Model::preventLazyLoading` aktif di luar produksi (`app/Providers/AppServiceProvider.php:96`), jadi aktif di test.
+- `Model::preventLazyLoading` aktif di luar produksi (`app/Providers/AppServiceProvider.php:103`), jadi aktif di test.
 - Test daftar berpaginasi atau cari **memanaskan** satu permintaan (cache izin Spatie dimuat sekali; permintaan pertama dalam proses memuat lebih banyak query, itu bukan N+1), lalu membandingkan `DB::getQueryLog()` halaman kecil (mis. 2–3 baris atau halaman 2 berisi 1 baris) dengan halaman penuh (bawaan 10 baris, atau `per_page` pilihan test). Jumlah query harus **sama**.
 - Test yang lulus sejak awal pada kode yang memang tidak N+1 adalah bukti, bukan test merah.
 - Laravel hanya menandai lazy loading terlarang bila satu query memuat lebih dari satu model. Test policy asisten pada relasi yang di-eager-load wajib memakai minimal dua baris; satu baris lulus walau relasi lupa dimuat.
@@ -110,12 +120,13 @@ Test menu dan izin pasien-akun: izin yang dikirim ke menu untuk asisten dan dokt
 
 ### Batas aksi massal
 
-Validasi `ids` aksi massal (mis. "Setujui yang dipilih", "Tandai tidak hadir") menerima satu sampai `ListPagination::MAX_PER_PAGE` id, saat ini 50 (pilihan halaman terbesar, `app/Support/ListPagination.php:23`); aturan di `app/Http/Requests/Staff/SelectedAppointmentsRequest.php:15`, test `tests/Feature/Appointments/SelectedAppointmentsAccessTest.php`. Test baru memakai konstanta itu, bukan angka tetap: kasus batas = 1, `MAX_PER_PAGE`, dan `MAX_PER_PAGE + 1`. Pilihan jumlah baris per halaman: 10, 20, 25, 30, 40, 50 (`ListPagination::PER_PAGE_OPTIONS`), bawaan 10; nilai di luar pilihan jatuh ke 10 dan bukan bilangan bulat ditolak; rincian perilaku: [design/04-components/README.md](design/04-components/README.md), logika: [02-architecture.md](02-architecture.md) §Lapisan. Pemilik test aksi massal: [04-booking/tests.md](domains/04-booking/tests.md) dan [05-queue/tests.md](domains/05-queue/tests.md).
+Validasi `ids` aksi massal (mis. "Setujui yang dipilih", "Tandai tidak hadir") menerima satu sampai `ListPagination::MAX_PER_PAGE` id, saat ini 50 (pilihan halaman terbesar, `app/Support/ListPagination.php:23`); aturan di `app/Http/Requests/Staff/SelectedAppointmentsRequest.php:22`, test `tests/Feature/Appointments/SelectedAppointmentsAccessTest.php`. Test baru memakai konstanta itu, bukan angka tetap: kasus batas = 1, `MAX_PER_PAGE`, dan `MAX_PER_PAGE + 1`. Pilihan jumlah baris per halaman: 10, 20, 25, 30, 40, 50 (`ListPagination::PER_PAGE_OPTIONS`), bawaan 10; nilai di luar pilihan jatuh ke 10 dan bukan bilangan bulat ditolak; rincian perilaku: [design/04-components/README.md](design/04-components/README.md), logika: [02-architecture.md](02-architecture.md) §Lapisan. Pemilik test aksi massal: [04-booking/tests.md](domains/04-booking/tests.md) dan [05-queue/tests.md](domains/05-queue/tests.md).
 
 ### Test gagal atau tidak stabil
 
 - Test yang gagal atau kadang gagal di CI dicari akarnya (lingkungan atau kode: hit-test, animasi, penantian `*_SETTLED`, beban). Test tidak dilonggarkan, dilewati, atau dihapus agar hijau.
 - **Run ulang yang lulus bukan bukti hijau.** Timeout Browser yang hanya muncul saat paralel dicatat dan akarnya dicari; menjalankannya serial membantu mengisolasi, tetapi hasil serial dan paralel dilaporkan apa adanya.
+- **Alamat atau teks acak Faker yang mendekati batas pemotongan dapat memicu osilasi tata letak** (kasus PK-44.7, run `50089315091`: menu cabang tidak "stabil" sehingga `click` habis waktu). Akarnya ada di komponen ([D-955](design/04-components/03-tables-lists.md#keputusan--alasan)), bukan di test; buktinya memakai nilai tetap dan mengukur posisi elemen selama beberapa frame (`BranchManagementFlowTest`, test D-955).
 - Dugaan penyebab tetap berlabel dugaan sampai terbukti. Keadaan: akar timeout `StaffQueueShowTest` (kasus "Tandai Tidak Hadir") dan test Browser v1 "Esc menutup panel teratas" yang kadang gagal pada run gabungan belum dipastikan, lihat [06-testing.md](06-testing.md) §Strategi, Hal terbuka dan pekerjaan terpisah, dan §CI, Belum diverifikasi.
 
 ### Test konfigurasi
@@ -130,7 +141,7 @@ Test yang mengubah variabel lingkungan (contoh `tests/Unit/AppNameConfigTest.php
 - Test merek memeriksa nama dari konfigurasi, bukan teks yang disalin; aturan teks: [design/05-ux-writing.md](design/05-ux-writing.md). Pembagiannya:
   - merek kerangka publik: `tests/Browser/PublicBrandTest.php` (teks dari `config('app.name')` di baris 56, target sentuh 44/40 px di baris 46, jumlah baris nama paling banyak satu di 390/768/1440 dan dua di 360; header berkas baris 5–8);
   - merek layout auth: Vitest `resources/js/layouts/auth/auth-card-layout.test.tsx` memeriksa keluaran yang terlihat (`data-test="auth-brand"` berisi satu nama dari prop `name`, dan tetap tautan ke beranda);
-  - nama klinik di pesan OTP: `tests/Feature/Otp/SendPasswordResetOtpJobTest.php:97–98` mengubah `config('app.name')` dan memeriksa nama di pesan; test ini tidak memeriksa target sentuh atau jumlah baris.
+  - nama klinik di pesan OTP: `tests/Feature/Otp/PasswordResetOtpMessageTest.php:11–34` mengubah `config('app.name')` dan memeriksa nama di pesan; test ini tidak memeriksa target sentuh atau jumlah baris.
 
 ### Pola test khusus lain
 

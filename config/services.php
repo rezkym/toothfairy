@@ -29,12 +29,11 @@ return [
     ],
 
     // Layanan WhatsApp internal (whatsapp-service/). Kontrak: domains/12-whatsapp-service/backend.md.
-    // Timeout (detik) bukan env, nilai keputusan D-198: kirim = SEND_TIMEOUT service (20 dtk) + 5 dtk margin.
+    // Timeout koneksi dan status dalam detik ditetapkan di sini (D-198).
     'whatsapp' => [
         'url' => env('WHATSAPP_SERVICE_URL', 'http://127.0.0.1:3001'),
         'secret' => env('WHATSAPP_SERVICE_SECRET'),
         'connect_timeout' => 2,
-        'send_timeout' => 25,
         'status_timeout' => 5,
         // Reset pairing (D-202): logout ke WhatsApp ≤ 3 dtk di service + pindah sesi, melebihi status_timeout.
         'reset_timeout' => 10,

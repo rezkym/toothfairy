@@ -11,9 +11,9 @@ enum WhatsappConnectionState: string
     public function label(): string
     {
         return match ($this) {
-            self::Connected => 'Terhubung',
+            self::Connected => 'Tersambung',
             self::Disconnected => 'Terputus',
-            self::NeedsPairing => 'Perlu pairing',
+            self::NeedsPairing => 'Perlu scan QR',
         };
     }
 }

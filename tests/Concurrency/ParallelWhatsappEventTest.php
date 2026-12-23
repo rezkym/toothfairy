@@ -30,15 +30,17 @@ beforeEach(function () {
 /**
  * @param  list<string>  $bodies  satu isi laporan per proses anak
  * @param  bool  $holdRow  true = induk menahan baris dengan kunci yang sama sampai kedua anak tertahan, lalu commit
+ * @param  array<string, mixed>  $holderRow  kolom tambahan atau pengganti untuk baris yang ditahan induk (bawaan: gagal tanpa kode galat)
  * @return list<int> status jawaban tiap anak
  */
-function postEventsConcurrently(array $bodies, bool $holdRow): array
+function postEventsConcurrently(array $bodies, bool $holdRow, array $holderRow = []): array
 {
     $holder = DB::connectUsing('wa-event-lock-holder', config('database.connections.'.config('database.default')), true);
     if ($holdRow) {
         $holder->beginTransaction();
         $holder->table('whatsapp_delivery_attempts')->insert([
             'request_id' => EVT_CONC_REQUEST_ID, 'attempt_number' => 2, 'delivery_state' => 'failed', 'created_at' => now(), 'updated_at' => now(),
+            ...$holderRow,
         ]);
     }
     $startFile = $holdRow ? '' : tempnam(sys_get_temp_dir(), 'wa-event-start-');
@@ -114,4 +116,16 @@ it('PK-44.5, spec §4.14: dua laporan mulai bersamaan dengan isi berbeda untuk k
     $statuses = postEventsConcurrently([concurrentEventBody(), concurrentEventBody(['state' => 'failed', 'error_code' => 'send_failed'])], false);
 
     expect($statuses)->toBe([204, 204])->and(DB::table('whatsapp_delivery_attempts')->count())->toBe(1);
+});
+
+it('D-948, data.md §2: induk menahan catatan job dengan jawaban tidak diketahui; dua laporan diterima serentak → satu catatan diterima, hasil benar dan keduanya 204', function () {
+    $statuses = postEventsConcurrently([concurrentEventBody(), concurrentEventBody()], true, ['kind' => 'notification', 'sender' => 'main', 'error_code' => 'connection_failed']);
+
+    $row = DB::table('whatsapp_delivery_attempts')->sole();
+    expect($statuses)->toBe([204, 204])
+        ->and($row->delivery_state)->toBe('accepted_by_client')
+        ->and($row->error_code)->toBeNull()
+        ->and($row->sender)->toBe('branch:3')
+        ->and($row->kind)->toBe('notification')
+        ->and($row->attempt_number)->toBe(2);
 });

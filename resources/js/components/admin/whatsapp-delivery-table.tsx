@@ -25,7 +25,10 @@ export type WhatsappDelivery = {
 };
 
 // Tone per WhatsappDeliveryState = design/04-components/02-cards-alerts-badges.md §8.2 (satu sumber).
-const toneByState: Record<WhatsappDelivery['delivery_state'], BadgeTone> = {
+export const toneByState: Record<
+    WhatsappDelivery['delivery_state'],
+    BadgeTone
+> = {
     queued: 'neutral',
     attempted: 'info',
     accepted_by_client: 'success',

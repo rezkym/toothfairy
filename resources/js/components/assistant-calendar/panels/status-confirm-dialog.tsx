@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
+import { errorProps } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -17,18 +18,32 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { STAFF_REASON_MAX_LENGTH } from '@/components/staff-reason';
+import {
+    reasonHelpIds,
+    useAppointmentWhatsappSend,
+    whatsappHintId,
+    WhatsappReasonHint,
+    WhatsappSendChoice,
+} from '@/components/whatsapp/whatsapp-send-choice';
+import type {
+    WhatsappFields,
+    WhatsappSend,
+} from '@/components/whatsapp/whatsapp-send-choice';
 
 /** `restore_full`: konfirmasi memulihkan pasien Tidak Hadir ke sesi yang sudah penuh (D-640). */
 export type ConfirmKind = 'cancel' | 'mark_no_show' | 'restore_full';
 
 const REASON_FIELD = 'cancellation_reason';
+const REASON_INPUT_ID = 'panel-cancellation-reason';
 
 /**
  * Dialog konfirmasi aksi status dari panel detail (design/04-components/05-overlays-feedback.md §1, domains/08-assistant-calendar/ui-panels.md §3.10; domains/08-assistant-calendar/ui.md §4): "Batalkan pendaftaran" dengan
  * alasan wajib, atau "Tandai Tidak Hadir". Fokus awal "Kembali" (aksi merusak). Galat field di bawah isian; galat lain
- * alert danger di dalam dialog. Pemanggil menjalankan kunjungan Inertia.
+ * alert danger di dalam dialog. Batal dan Tidak Hadir memuat pop-up Kirim WhatsApp (domains/09-notifications/ui.md §3.3, D-847);
+ * pulihkan ke sesi penuh tidak memicu pesan. Pemanggil menjalankan kunjungan Inertia.
  */
 export function StatusConfirmDialog({
+    appointmentId,
     kind,
     patientName,
     processing,
@@ -38,6 +53,7 @@ export function StatusConfirmDialog({
     onConfirm,
     onCancel,
 }: {
+    appointmentId: number;
     kind: ConfirmKind | null;
     patientName: string;
     processing: boolean;
@@ -45,7 +61,7 @@ export function StatusConfirmDialog({
     fullSessionMessage: string;
     /** Kalimat akibat Tandai Tidak Hadir dari server bagi pasien tersisa setelah sesi lewat (D-699); tanpa ini kalimat lama. */
     noShowNotice?: string;
-    onConfirm: (body: Record<string, string>) => void;
+    onConfirm: (body: WhatsappFields) => void;
     onCancel: () => void;
 }) {
     const backRef = useRef<HTMLButtonElement>(null);
@@ -66,8 +82,23 @@ export function StatusConfirmDialog({
                     backRef.current?.focus();
                 }}
             >
-                {kind !== null && (
+                {kind === 'restore_full' && (
                     <ConfirmBody
+                        kind={kind}
+                        whatsapp={null}
+                        patientName={patientName}
+                        processing={processing}
+                        errors={errors}
+                        fullSessionMessage={fullSessionMessage}
+                        noShowNotice={noShowNotice}
+                        backRef={backRef}
+                        onConfirm={onConfirm}
+                        onCancel={onCancel}
+                    />
+                )}
+                {(kind === 'cancel' || kind === 'mark_no_show') && (
+                    <MessageConfirmBody
+                        appointmentId={appointmentId}
                         kind={kind}
                         patientName={patientName}
                         processing={processing}
@@ -84,8 +115,34 @@ export function StatusConfirmDialog({
     );
 }
 
+type BodyProps = {
+    kind: ConfirmKind;
+    patientName: string;
+    processing: boolean;
+    errors: Record<string, string>;
+    fullSessionMessage: string;
+    noShowNotice?: string;
+    backRef: RefObject<HTMLButtonElement | null>;
+    onConfirm: (body: WhatsappFields) => void;
+    onCancel: () => void;
+};
+
+/** Batal atau Tidak Hadir: pratinjau penerima dimuat selama dialog terbuka (aksi `cancel` / `no_show`). */
+function MessageConfirmBody({
+    appointmentId,
+    ...props
+}: BodyProps & { appointmentId: number; kind: 'cancel' | 'mark_no_show' }) {
+    const whatsapp = useAppointmentWhatsappSend(
+        [appointmentId],
+        props.kind === 'cancel' ? 'cancel' : 'no_show',
+    );
+
+    return <ConfirmBody {...props} whatsapp={whatsapp} />;
+}
+
 function ConfirmBody({
     kind,
+    whatsapp,
     patientName,
     processing,
     errors,
@@ -94,17 +151,7 @@ function ConfirmBody({
     backRef,
     onConfirm,
     onCancel,
-}: {
-    kind: ConfirmKind;
-    patientName: string;
-    processing: boolean;
-    errors: Record<string, string>;
-    fullSessionMessage: string;
-    noShowNotice?: string;
-    backRef: RefObject<HTMLButtonElement | null>;
-    onConfirm: (body: Record<string, string>) => void;
-    onCancel: () => void;
-}) {
+}: BodyProps & { whatsapp: WhatsappSend | null }) {
     const [reason, setReason] = useState('');
     const isCancel = kind === 'cancel';
     const isRestoreFull = kind === 'restore_full';
@@ -128,7 +175,9 @@ function ConfirmBody({
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        onConfirm(isCancel ? { [REASON_FIELD]: reason } : {});
+        const fields = whatsapp === null ? {} : whatsapp.fields();
+
+        onConfirm(isCancel ? { [REASON_FIELD]: reason, ...fields } : fields);
     }
 
     return (
@@ -150,27 +199,36 @@ function ConfirmBody({
 
             {isCancel && (
                 <div className="grid gap-2">
-                    <Label htmlFor="panel-cancellation-reason">
+                    <Label htmlFor={REASON_INPUT_ID}>
                         {PANEL_TEXT.cancelDialog.reasonLabel}
                     </Label>
                     <Input
-                        id="panel-cancellation-reason"
+                        id={REASON_INPUT_ID}
                         maxLength={STAFF_REASON_MAX_LENGTH}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
-                        aria-invalid={fieldError ? true : undefined}
-                        aria-describedby={
-                            fieldError
-                                ? 'panel-cancellation-reason-error'
-                                : undefined
-                        }
+                        // Id isian berbeda dari nama field: galat dipetakan ke id isian agar `errorProps` membentuk id yang sama.
+                        {...errorProps(
+                            { [REASON_INPUT_ID]: fieldError },
+                            REASON_INPUT_ID,
+                            whatsapp === null
+                                ? []
+                                : reasonHelpIds(whatsapp, REASON_INPUT_ID),
+                        )}
                     />
                     <InputError
-                        id="panel-cancellation-reason-error"
+                        id={`${REASON_INPUT_ID}-error`}
                         message={fieldError}
                     />
+                    {whatsapp?.showsReasonHint && (
+                        <WhatsappReasonHint
+                            id={whatsappHintId(REASON_INPUT_ID)}
+                        />
+                    )}
                 </div>
             )}
+
+            {whatsapp !== null && <WhatsappSendChoice choice={whatsapp} />}
 
             <DialogFooter>
                 <Button
@@ -184,7 +242,7 @@ function ConfirmBody({
                 <Button
                     type="submit"
                     variant={isRestoreFull ? 'default' : 'destructive'}
-                    disabled={processing}
+                    disabled={processing || whatsapp?.blocksSubmit === true}
                 >
                     {processing && <Spinner />}
                     {text.confirm}

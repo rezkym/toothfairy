@@ -232,7 +232,9 @@ it('TC-09, D-60: login pertama akun sementara diaudit tanpa kredensial dan menu 
             'result' => 'success',
             'user_id' => $user->id,
         ])
-        ->and($activity->toJson())->not->toContain('12345678', $user->password, $user->phone);
+        ->and($activity->toJson())->not->toContain('12345678')
+        ->not->toContain($user->password)
+        ->not->toContain($user->phone);
 });
 
 it('TC-09, D-62: perubahan password diaudit dengan identitas hasil metode tanpa password', function () {
@@ -252,7 +254,10 @@ it('TC-09, D-62: perubahan password diaudit dengan identitas hasil metode tanpa 
             'result' => 'success',
             'user_id' => $user->id,
         ])
-        ->and($activity->toJson())->not->toContain('12345678', 'SandiBaru!927', $user->password, $user->phone);
+        ->and($activity->toJson())->not->toContain('12345678')
+        ->not->toContain('SandiBaru!927')
+        ->not->toContain($user->password)
+        ->not->toContain($user->phone);
 });
 
 it('04-security-privacy.md §Auth, D-62: ganti password menghapus sesi lain sambil mempertahankan sesi aktif dan akun lain', function () {

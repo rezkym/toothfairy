@@ -60,6 +60,7 @@ it('D-602, D-603: superadmin menyimpan satu kelompok; baris dibuat bila belum ad
     'patients 10 tahun' => ['patients', 'Data pasien', '10', 10, 10],
     'reports selamanya' => ['reports', 'Laporan', 'forever', null, 'forever'],
     'whatsapp 5 tahun' => ['whatsapp', 'WhatsApp', 5, 5, 5],
+    'pengiriman whatsapp 5 tahun (D-826, PK-44.13)' => ['whatsapp-deliveries', 'Pengiriman WhatsApp', 5, 5, 5],
 ]);
 
 it('D-602: kelompok lain di peta tidak berubah; nilai sebelumnya diaudit apa adanya (Selamanya = forever)', function () {
@@ -258,4 +259,132 @@ it('D-603: catatan perubahan masa simpan tampil di halaman audit Superadmin deng
             'restricted' => false, 'info' => ['key' => 'audit_retention', 'log_name' => 'auth'],
             'before' => ['retention' => 1], 'after' => ['retention' => 5], 'changed_fields' => null,
         ]));
+});
+
+// ---------------------------------------------------------------- baris "Pengiriman WhatsApp" (PK-44.13, D-825, D-826)
+
+it('D-826, D-603, PK-44.13: whatsapp-deliveries memperpanjang 1 → 5 tahun tanpa konfirmasi, tersimpan di kunci audit_retention yang sama, toast dari server', function () {
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 5])
+        ->assertRedirect('/admin/settings')->assertSessionHasNoErrors();
+
+    expect(storedRetention())->toBe(['whatsapp-deliveries' => 5]);
+    $this->get('/admin/settings')->assertInertia(fn ($page) => $page
+        ->hasFlash('toast', ['type' => 'success', 'message' => 'Masa simpan Pengiriman WhatsApp disimpan.']));
+});
+
+it('D-826, D-603, PK-44.13: whatsapp-deliveries memperpendek 2 → 1 tanpa confirm_shorten ditolak (302 balik dengan galat, 422 untuk JSON) tanpa perubahan dan tanpa audit; dengan konfirmasi tersimpan dan teraudit persis', function () {
+    $row = seedRetention(['whatsapp-deliveries' => 2]);
+    $before = $row->refresh()->getRawOriginal();
+
+    $this->actingAs($this->admin)->from('/admin/settings')->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 1])
+        ->assertRedirect('/admin/settings')->assertSessionHasErrors('confirm_shorten');
+    $this->actingAs($this->admin)->patchJson(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 1])
+        ->assertUnprocessable()->assertJsonValidationErrors(['confirm_shorten']);
+    expect($row->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 1, 'confirm_shorten' => true])
+        ->assertRedirect('/admin/settings')->assertSessionHasNoErrors();
+
+    expect(storedRetention())->toBe(['whatsapp-deliveries' => 1]);
+    $audit = Activity::query()->sole();
+    expect($audit->log_name)->toBe('system-settings')->and($audit->description)->toBe('update_audit_retention')
+        ->and($audit->causer_id)->toBe($this->admin->id)
+        ->and($audit->properties->all())->toEqual([
+            'key' => 'audit_retention', 'log_name' => 'whatsapp-deliveries', 'before' => ['retention' => 2], 'after' => ['retention' => 1],
+        ]);
+});
+
+it('D-603, D-826, PK-44.13, kasus 12: nilai sama untuk whatsapp-deliveries (termasuk bawaan 1 tahun yang belum tersimpan) tidak menulis apa pun dan tidak diaudit', function (?array $seed, string|int $retention) {
+    if ($seed !== null) {
+        $row = seedRetention($seed);
+        $before = $row->refresh()->getRawOriginal();
+        $this->travel(2)->minutes();
+    }
+
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => $retention])
+        ->assertRedirect('/admin/settings')->assertSessionHasNoErrors();
+
+    $this->assertDatabaseCount('activity_log', 0);
+    if ($seed === null) {
+        $this->assertDatabaseMissing('system_settings', ['key' => 'audit_retention']);
+    } else {
+        expect($row->refresh()->getRawOriginal())->toBe($before);
+    }
+})->with([
+    'bawaan 1 tahun, belum ada baris' => [null, 1],
+    'bawaan 1 tahun, baris ada tanpa kunci itu' => [['auth' => 3], '1'],
+    '3 tahun tersimpan' => [['whatsapp-deliveries' => 3], 3],
+    'selamanya tersimpan' => [['whatsapp-deliveries' => null], 'forever'],
+]);
+
+it('D-602, D-826, PK-44.13, kasus 8: menyimpan auth sesudah whatsapp-deliveries (dan sebaliknya) mempertahankan nilai keduanya di peta (nilai diperiksa per kunci dengan tipe persis)', function () {
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 3])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'auth', 'retention' => 5])->assertSessionHasNoErrors();
+    $map = storedRetention();
+    expect($map)->toHaveCount(2);
+    expect($map['whatsapp-deliveries'])->toBe(3);
+    expect($map['auth'])->toBe(5);
+
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 'forever'])->assertSessionHasNoErrors();
+    $map = storedRetention();
+    expect($map)->toHaveCount(2);
+    expect(array_key_exists('whatsapp-deliveries', $map))->toBeTrue();
+    expect($map['whatsapp-deliveries'])->toBeNull();
+    expect($map['auth'])->toBe(5);
+
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'auth', 'retention' => 2, 'confirm_shorten' => true])->assertSessionHasNoErrors();
+    $map = storedRetention();
+    expect($map)->toHaveCount(2);
+    expect(array_key_exists('whatsapp-deliveries', $map))->toBeTrue();
+    expect($map['whatsapp-deliveries'])->toBeNull();
+    expect($map['auth'])->toBe(2);
+    $this->assertDatabaseCount('activity_log', 4);
+});
+
+it('D-603, D-826, PK-44.13, kasus 12: retention di luar pilihan (0, 4, "selamanya", pecahan, true) untuk whatsapp-deliveries → 422 dengan pesan yang sudah ada, tanpa perubahan dan tanpa audit', function (mixed $retention) {
+    $this->actingAs($this->admin)->patchJson(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => $retention, 'confirm_shorten' => true])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['retention' => 'Pilih masa simpan: 1, 2, 3, 5, 10 tahun atau Selamanya.']);
+
+    $this->assertDatabaseMissing('system_settings', ['key' => 'audit_retention']);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with([0, 4, 'selamanya', 1.5, '1.5', true]);
+
+it('D-603, D-826, D-108, PK-44.13, kasus 11: whatsapp-deliveries hanya Superadmin pemegang settings.manage; Admin cabang, dokter, asisten, pasien 403 tanpa perubahan dan tanpa audit', function () {
+    seedRetention(['whatsapp-deliveries' => 3]);
+    $payload = ['log_name' => 'whatsapp-deliveries', 'retention' => 5];
+
+    foreach (['admin', 'doctor', 'assistant', 'patient'] as $role) {
+        $this->actingAs(User::factory()->withCurrentConsent()->create()->assignRole($role))->patchJson(AUDIT_RETENTION_URL, $payload)->assertForbidden();
+    }
+
+    expect(storedRetention())->toBe(['whatsapp-deliveries' => 3]);
+    $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('D-826, D-603, PK-44.13: catatan perubahan whatsapp-deliveries tampil di halaman audit Superadmin dengan log_name dan nilai lama baru (whitelist)', function () {
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 5])->assertSessionHasNoErrors();
+
+    $this->get('/admin/audit-log')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('logs.data.0.log_name', 'system-settings')
+        ->where('logs.data.0.detail', [
+            'restricted' => false, 'info' => ['key' => 'audit_retention', 'log_name' => 'whatsapp-deliveries'],
+            'before' => ['retention' => 1], 'after' => ['retention' => 5], 'changed_fields' => null,
+        ]));
+});
+
+it('D-603, D-826, PK-44.13: menyimpan whatsapp-deliveries tidak menghapus catatan pengiriman maupun catatan aktivitas, bahkan yang sudah lewat batas baru', function () {
+    seedRetention(['whatsapp-deliveries' => 10]);
+    $old = now()->subDays(400);
+    DB::table('whatsapp_delivery_attempts')->insert([
+        'otp_challenge_id' => null, 'request_id' => '0b7e3f52-6c1d-4a8e-9f21-3d5c8e7a1b40', 'attempt_number' => 1,
+        'delivery_state' => 'accepted_by_client', 'created_at' => $old, 'updated_at' => $old,
+    ]);
+    DB::table('activity_log')->insert(['log_name' => 'whatsapp', 'description' => 'contoh', 'created_at' => $old, 'updated_at' => $old]);
+
+    $this->actingAs($this->admin)->patch(AUDIT_RETENTION_URL, ['log_name' => 'whatsapp-deliveries', 'retention' => 1, 'confirm_shorten' => true])->assertSessionHasNoErrors();
+
+    $this->assertDatabaseCount('whatsapp_delivery_attempts', 1);
+    expect(DB::table('activity_log')->where('log_name', 'whatsapp')->count())->toBe(1);
 });

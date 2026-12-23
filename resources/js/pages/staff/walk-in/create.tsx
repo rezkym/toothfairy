@@ -54,6 +54,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { whatsappError } from '@/components/whatsapp/whatsapp-send-choice';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { formatWeekdayDayMonth } from '@/lib/format-date';
 import {
@@ -517,10 +518,14 @@ export default function WalkInCreate({
     }
 
     /**
-     * Konfirmasi dialog pindah (D-35, D-434): body `appointment_session_id` + `reason` (D-131); jadwal lama dibatalkan server.
-     * Dialog tetap terbuka selama kirim agar galat `reason` tampil di bawah kolomnya; galat lain tampil di panel, jadi dialog ditutup.
+     * Konfirmasi dialog pindah (D-35, D-434): body `appointment_session_id` + `reason` (D-131) + field pop-up Kirim WhatsApp (D-847,
+     * D-856); jadwal lama dibatalkan server. Dialog tetap terbuka selama kirim agar galat `reason` dan `whatsapp_*` tampil di dalam
+     * dialog; galat lain tampil di panel, jadi dialog ditutup.
      */
-    function submitReschedule(reason: string): void {
+    function submitReschedule(
+        reason: string,
+        whatsappFields: Record<string, unknown>,
+    ): void {
         if (reschedule === null) {
             return;
         }
@@ -528,13 +533,17 @@ export default function WalkInCreate({
         form.transform((data) => ({
             appointment_session_id: data.appointment_session_id,
             reason,
+            ...whatsappFields,
         }));
         form.post(rescheduleRoute(reschedule.id).url, {
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => setConfirmOpen(false),
             onError: (errors) => {
-                if (errors.reason === undefined) {
+                if (
+                    errors.reason === undefined &&
+                    whatsappError(errors) === undefined
+                ) {
                     setConfirmOpen(false);
                 }
             },
@@ -783,6 +792,7 @@ export default function WalkInCreate({
 
     // `reason` bukan field form walk-in; galatnya hanya ada pada POST ubah jadwal.
     const reasonError = (form.errors as Partial<Record<string, string>>).reason;
+    const confirmWhatsappError = whatsappError(form.errors);
 
     const confirmDialog = reschedule && session && (
         <RescheduleConfirmDialog
@@ -791,7 +801,9 @@ export default function WalkInCreate({
             onConfirm={submitReschedule}
             onCloseAutoFocus={focusSubmitArea}
             reasonError={reasonError}
+            whatsappError={confirmWhatsappError}
             processing={form.processing}
+            appointmentId={reschedule.id}
             patientName={reschedule.patient_name}
             referenceNumber={reschedule.reference_number}
             session={session}

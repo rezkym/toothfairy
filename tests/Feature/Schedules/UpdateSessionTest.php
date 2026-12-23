@@ -78,7 +78,7 @@ it('TC-15, SCHED-06, D-100: PATCH parsial sesi otomatis mempertahankan sumber po
     $schedule = PracticeSchedule::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id]);
     $session = AppointmentSession::factory()->create($this->sessionAttributes + ['practice_schedule_id' => $schedule->id, 'queue_version' => 4]);
     $this->actingAs($this->owner)->patch(route('staff.sessions.update', $session), [
-        'start_time' => '08:05', 'capacity' => 8, 'state' => 'closed',
+        'start_time' => '08:05', 'capacity' => 8, 'state' => 'closed', 'whatsapp_send' => false,
         'doctor_id' => 999, 'branch_id' => 999, 'practice_schedule_id' => null, 'current_appointment_id' => 999, 'queue_version' => 90,
     ])->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
     expect($session->refresh()->starts_at->toISOString())->toBe('2036-11-10T01:05:00.000000Z')
@@ -206,7 +206,7 @@ it('SCHED-12, D-103, PK-27: mencatat daftar pendaftar terdampak saat waktu atau 
     $session = AppointmentSession::factory()->create($this->sessionAttributes);
     $appointment = Appointment::factory()->create(['appointment_session_id' => $session->id]);
     $before = $appointment->refresh()->getRawOriginal();
-    $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), $changes)
+    $this->actingAs($this->owner)->patchJson(route('staff.sessions.update', $session), [...$changes, 'whatsapp_send' => false])
         ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
     expect($session->refresh()->queue_version)->toBe(1);
     $isCancelled

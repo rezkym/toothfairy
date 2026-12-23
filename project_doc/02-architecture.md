@@ -35,15 +35,15 @@ flowchart TB
     Perantara --> Polling --> Http
     Http --> MySQL
     Http --> Disk
-    Http -->|"dispatch job OTP"| Queue
-    Queue -->|"HTTP + HMAC"| WA --> WhatsApp
+    Http -->|"POST /internal/messages (HMAC)"| WA --> WhatsApp
+    Queue -->|"default"| MySQL
     Http -->|"cek status, QR, reset (HTTP + HMAC)"| WA
     Scheduler --> Http
 ```
 
 - Pengguna memakai browser. Tidak ada aplikasi seluler dan tidak ada SPA terpisah: semua halaman dirender lewat Inertia dari aplikasi Laravel yang sama, dan tidak ada route `api/*`.
 - Perantara di depan server (mis. Cloudflare) boleh ada. Aturan alamat asli pengunjung di belakang perantara ada di [keamanan §Alamat asli pengunjung](04-security-privacy.md#alamat-asli-pengunjung); rincian server pengembangan tidak dicatat. Konfigurasi `nginx` di repo (`docker/staging/nginx.conf`) memulihkan alamat asli dari jaringan Docker, dan Laravel membaca perantara tepercaya dari env `TRUSTED_PROXIES` (`config/trustedproxy.php`).
-- `whatsapp-service/` adalah proses Node terpisah. Aplikasi memanggilnya lewat HTTP dengan tanda tangan HMAC. Service tidak menyimpan rekam medis. Menurut aturan yang diputuskan, isi pesan hanya disimpan selama antre lalu dikosongkan saat terkirim atau gagal final ([12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md)). Kontrak endpoint: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md).
+- `whatsapp-service/` adalah proses Node terpisah. Aplikasi memanggilnya lewat HTTP dengan tanda tangan HMAC. Service tidak menyimpan rekam medis. Menurut aturan yang diputuskan, isi pesan hanya disimpan selama antre lalu dikosongkan saat terkirim atau gagal final ([12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md)). Tepat sebelum mengirim pemberitahuan, service bertanya ke aplikasi (`message.check`, alamat dan tanda tangan laporan yang sama) apakah pesan itu masih boleh dikirim dan hanya mengirim bila dijawab boleh ([12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.20). Kontrak endpoint: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md).
 - Tidak ada WebSocket (tanpa Reverb/Pusher). Pembaruan data langsung memakai polling HTTP ([Polling](#polling)).
 
 #### Tabel pilihan
@@ -95,25 +95,17 @@ Aturan paket:
 - `DB::prohibitDestructiveCommands(app()->isProduction())`: perintah destruktif database dilarang di production.
 - `Password::defaults(Password::min(8))`: aturan sandi ada di [keamanan §Auth](04-security-privacy.md#auth).
 
-#### WhatsApp: keadaan sekarang dan aturan yang diputuskan
+#### WhatsApp: keadaan sekarang
 
-Keadaan sekarang di kode:
+Rincian aturan, kontrak endpoint, dan keputusan ada di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md), [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md), dan [09-notifications/spec](domains/09-notifications/spec.md); di sini hanya keadaan susunan teknisnya:
 
-- Service memegang banyak sesi WhatsApp dalam satu program: nomor utama `main` dan sesi cabang `branch:<id>`, satu folder `storage/auth/<kunci>/` dan satu socket per sesi. Rute sesi sudah ada di service; aplikasi belum memanggilnya dan layarnya belum ada.
-- Idempotensi `request_id` rute `send-otp` disimpan di memori proses dan hilang saat service restart.
-- Kode antrean dengan database service sendiri (`mysql2` 3.26.6, variabel `WHATSAPP_DB_*`) sudah ada dan teruji, dan diisi lewat `POST /internal/messages`; aplikasi belum memanggil rute itu. Hasil akhir tiap pesan dilaporkan service ke `POST /internal/whatsapp/events` ber-HMAC dan diulang sampai diterima; penerimanya di Laravel ada (`routes/internal.php`, di luar grup `web`, dijaga tanda tangan HMAC) dan menyimpan satu catatan tanpa isi pesan dan tanpa nomor lengkap di `whatsapp_delivery_attempts`.
-- Rute service yang dipakai aplikasi: `POST /internal/messages/send-otp`, `GET /internal/health`, `GET /internal/pairing-qr`, `POST /internal/pairing/reset`. Daftar lengkap: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §1.
-- Pengiriman OTP dan coba ulang dikendalikan sisi Laravel oleh `App\Jobs\SendPasswordResetOtp` (antrean `otp`, 3 percobaan, jeda 10 dan 30 detik); lihat [Queue](#queue).
-- Pemberitahuan perubahan pendaftaran hanya lewat kanal `database` (lonceng website).
-
-Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah):
-
-- Satu program Node memegang banyak sesi: nomor utama aplikasi (OTP) dan satu nomor per cabang (pemberitahuan).
-- Semua pesan lewat antrean dan database service sendiri (database terpisah di server MySQL yang sama). Idempotensi `request_id` disimpan di database, ada jeda antarpesan per nomor, OTP didahulukan, dan service melapor ke Laravel lewat callback ber-HMAC.
-- Coba ulang OTP pindah ke service: langsung, lalu +5 detik, lalu +15 detik. Retry di Job Laravel tidak menjadi aturan.
-- Kebutuhan memori banyak sesi: batas bawah terukur dan yang masih terbuka di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.10.
-
-Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah). Rancangan dan kontrak endpoint ada di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) dan [backend](domains/12-whatsapp-service/backend.md). Alur OTP dari sisi pasien: [01-auth-account/spec](domains/01-auth-account/spec.md).
+- Service memegang banyak sesi WhatsApp dalam satu program: nomor utama `main` (OTP) dan satu sesi cabang `branch:<id>` per cabang (pemberitahuan). Aplikasi mengelola semua sesi lewat Pengaturan sistem ▸ WhatsApp, dan Admin cabang mengelola sesi cabangnya.
+- Semua pesan, OTP maupun pemberitahuan, masuk antrean dan database service sendiri (terpisah dari database aplikasi, `mysql2`, variabel `WHATSAPP_DB_*`). Antrean menyimpan `request_id` sehingga permintaan ulang dengan ID yang sama mendapat jawaban pertama, juga setelah service dimulai ulang.
+- Aplikasi memasukkan OTP lupa sandi langsung ke antrean service (`WhatsappServiceClient::enqueueMessage`, `kind=otp`, `sender=main`) dan membaca hasilnya lewat status `request_id`. Pemberitahuan perubahan pendaftaran dan jadwal mundur diantrekan lewat job `SendAppointmentWhatsapp` (lihat [Queue](#queue)), dengan satu baris kaitan per pesan di tabel `appointment_whatsapp_messages`; lonceng website tetap kanal `database`.
+- Service melapor hasil akhir tiap pesan ke `POST /internal/whatsapp/events` (ber-HMAC, di luar grup `web`, diulang sampai diterima); penerimanya menulis catatan tanpa isi pesan dan tanpa nomor lengkap di `whatsapp_delivery_attempts`. Sebelum mengirim pemberitahuan, service bertanya `message.check` ke alamat yang sama, dan hanya mengirim bila aplikasi menjawab pesan itu masih berlaku.
+- Semua panggilan antara aplikasi dan service bertanda tangan metode dan jalur. Daftar rute yang dipakai aplikasi: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §1.
+- Sambungan semua nomor diperiksa scheduler tiap menit (`app:check-whatsapp-connections`, [Scheduler](#scheduler)); gangguan lebih dari 3 menit dan pulih membunyikan lonceng.
+- Kebutuhan memori banyak sesi: batas bawah terukur dan yang masih terbuka di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.10. Alur OTP dari sisi pasien: [01-auth-account/spec](domains/01-auth-account/spec.md).
 
 ## 2. Blok bangunan
 
@@ -147,8 +139,7 @@ Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-ope
 | `Http/Middleware/` | Gerbang dan pembantu request. | `EnsurePasswordIsChanged`, `EnsureConsentIsCurrent`, `EnsureAssignmentOnboardingIsComplete`, `KeepFlashDataOnPolling`, `HandleInertiaRequests` |
 | `Http/Requests/` | Satu FormRequest per aksi tulis atau daftar, per area: `Patient/`, `Staff/`, `Admin/`, `Auth/`, `Settings/` (profil, sandi, nomor HP), `Concerns/`. Kelas pencarian daftar di akar: `SearchListRequest`, `PatientSearchListRequest`, `PublicScheduleRequest`; `Admin/PagedSearchListRequest`. | `Settings/ProfileUpdateRequest`, `Staff/ReportIndexRequest` |
 | `Http/Resources/` | API Resource untuk semua data yang dikirim ke frontend (whitelist kolom). | `SessionSummaryResource`, `StaffPatientResource`, `NotificationResource` |
-| `Integrations/` | Klien HTTP ke service luar. | `WhatsappServiceClient`, `WhatsappSendResult`, `WhatsappServiceStatus`, `WhatsappAccount`, `WhatsappServiceUnavailable` |
-| `Jobs/` | Job queue. Saat ini satu: `SendPasswordResetOtp`. | `SendPasswordResetOtp` |
+| `Integrations/` | Klien HTTP ke service luar. | `WhatsappServiceClient`, `WhatsappServiceStatus`, `WhatsappAccount`, `WhatsappMessageStatus`, `WhatsappServiceUnavailable` |
 | `Models/` | Model Eloquent (relasi, cast, scope). | `User`, `Patient`, `Appointment`, `AppointmentSession`, `Visit` |
 | `Notifications/` | Notifikasi in-app (kanal `database`). Daftar: [09-notifications](domains/09-notifications/backend.md). | `AppointmentApproved`, `SessionChanged` |
 | `Policies/` | Policy per model. Aturan: [keamanan §Otorisasi berlapis](04-security-privacy.md#otorisasi-berlapis). | `AppointmentPolicy`, `VisitPolicy`, `MedicalFilePolicy` |
@@ -165,7 +156,7 @@ Pembagian tugas per kelas dan nama kelas per domain ada di bagian `backend.md` t
 | `routes/settings.php` | Pengaturan akun sendiri (`settings/profile`, `settings/phone`, `settings/security`, `settings/password`). | `profile.*`, `phone.*`, `security.*`, `user-password.update` |
 | `routes/staff.php` | Rute petugas. Grup `auth`. | `/staff`, `staff.*` |
 | `routes/admin.php` | Rute admin. Grup `auth`. | `/admin`, `admin.*` |
-| `routes/polling.php` | Empat GET JSON. Middleware grup `KeepFlashDataOnPolling` dan `throttle:polling`. | `/polling`, `polling.*` |
+| `routes/polling.php` | Lima GET JSON. Middleware grup `KeepFlashDataOnPolling` dan `throttle:polling`. | `/polling`, `polling.*` |
 | `routes/console.php` | Jadwal scheduler ([Scheduler](#scheduler)) dan command `inspire` bawaan kit. | - |
 
 `bootstrap/app.php` hanya mendaftarkan `web`, `commands` (`routes/console.php`), dan health check `/up`. Daftar route per domain ada di `backend.md` tiap domain.
@@ -274,7 +265,7 @@ Rujukan untuk alamat asli pengunjung (limiter berbasis IP): [keamanan §Alamat a
 
 ### Polling
 
-Polling dipakai untuk antrean, sisa kuota, status pendaftaran sendiri, dan jumlah notifikasi. Semua data yang di-poll memakai sesi web dan route di `routes/polling.php` (awalan `/polling`, bukan `/api`, karena memakai sesi web, bukan token).
+Polling dipakai untuk antrean, sisa kuota, status pendaftaran sendiri, jumlah notifikasi, dan hasil kirim Kode OTP lupa sandi. Semua data yang di-poll memakai sesi web dan route di `routes/polling.php` (awalan `/polling`, bukan `/api`, karena memakai sesi web, bukan token).
 
 | Route (GET) | Nama | Interval | Siapa | Gerbang |
 |---|---|---|---|---|
@@ -282,12 +273,13 @@ Polling dipakai untuk antrean, sisa kuota, status pendaftaran sendiri, dan jumla
 | `/polling/my-appointments/{appointment}` | `polling.my-appointments.show` | 2 dtk | Pemilik akun | `auth`, `can('view', 'appointment')` |
 | `/polling/staff/sessions/{session}/queue` | `polling.staff.sessions.queue` | 2 dtk | Petugas dalam lingkup | `auth`, `can('viewQueue', Appointment::class)` |
 | `/polling/notifications/unread-count` | `polling.notifications.unread-count` | 10 dtk | Pengguna login | `auth` |
+| `/polling/password-reset/otp-delivery` | `polling.password-reset.otp-delivery` | 2 dtk | Tamu dengan sesi pemulihan | `guest`; tanpa parameter; hanya `state` dari sesi pemanggil sendiri (hasil yang sudah pasti dikunci di sesi itu); dibatasi `throttle:polling` |
 
 Aturan:
 
-- **Ringkasan sesi publik adalah satu-satunya polling tanpa login.** Semua polling lain wajib login. Ringkasan publik hanya boleh membaca: tanpa mutasi, hanya angka dan waktu sesi, tanpa identitas pasien, dibatasi jumlah permintaannya. Kontrak JSON tiap endpoint (field, bentuk, kode HTTP) ada di [05-queue/backend](domains/05-queue/backend.md) dan [09-notifications/backend](domains/09-notifications/backend.md#1-route); aturan kuota dan status di [03-schedule-sessions/backend](domains/03-schedule-sessions/backend.md) dan [04-booking/backend](domains/04-booking/backend.md).
+- **Dua pengecualian polling tanpa login: ringkasan sesi publik dan hasil kirim Kode OTP.** Semua polling lain wajib login. Ringkasan publik hanya boleh membaca: tanpa mutasi, hanya angka dan waktu sesi, tanpa identitas pasien, dibatasi jumlah permintaannya. Hasil kirim Kode OTP hanya untuk tamu, hanya membaca sesi pemulihan pemanggil sendiri dan hanya menulis hasil kirim yang sudah pasti ke sesi itu, dan hanya menjawab `state` (syarat lengkap: [keamanan](04-security-privacy.md#polling)). Kontrak JSON tiap endpoint (field, bentuk, kode HTTP) ada di [05-queue/backend](domains/05-queue/backend.md), [09-notifications/backend](domains/09-notifications/backend.md#1-route), dan [01-auth-account/backend](domains/01-auth-account/backend.md#1-route); aturan kuota dan status di [03-schedule-sessions/backend](domains/03-schedule-sessions/backend.md) dan [04-booking/backend](domains/04-booking/backend.md).
 - **Keadaan sekarang untuk ringkasan publik:** `SessionSummaryController::show` hanya membaca: tidak memanggil `MarkLateAppointments`, sehingga permintaan tanpa login tidak mengubah status pendaftaran dan tidak menaikkan `queue_version`. Penandaan Terlambat dilakukan scheduler tiap menit dan halaman berlogin (antrean petugas, status pasien). Dibuktikan `tests/Feature/Polling/SessionSummaryTest.php`.
-- **Jadwal mundur ikut polling yang ada.** Keterangan jadwal mundur sesi dibawa oleh respons ringkasan sesi dan polling antrean yang sudah ada, tanpa endpoint baru; isi dan batas tampilannya milik [05-queue/spec](domains/05-queue/spec.md) dan [03-schedule-sessions/spec](domains/03-schedule-sessions/spec.md#6-istilah--enum). Pemberitahuan WhatsApp-nya belum ada; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
+- **Jadwal mundur ikut polling yang ada.** Keterangan jadwal mundur sesi dibawa oleh respons ringkasan sesi dan polling antrean yang sudah ada, tanpa endpoint baru; isi dan batas tampilannya milik [05-queue/spec](domains/05-queue/spec.md) dan [03-schedule-sessions/spec](domains/03-schedule-sessions/spec.md#6-istilah--enum). Pemberitahuan WhatsApp-nya ditawarkan lewat pop-up sesudah simpan dan dikirim lewat antrean pesan yang sama ([09-notifications/spec](domains/09-notifications/spec.md) §4.11).
 - **Limiter `polling`** didaftarkan di `AppServiceProvider`: `config('clinic.polling_requests_per_minute')` = 120 per menit. Kunci pembatas: `user:{id}` bila login (satu bucket untuk semua endpoint polling lintas IP dan sesi), `ip:{IP}` untuk tamu. Respons berlebih 429 dengan `Retry-After`. Halaman jadwal publik dengan lebih dari 4 kartu sesi dapat melewati batas per IP dan menampilkan angka basi; ini keterbatasan yang diketahui.
 - **Gerbang global tetap berlaku.** Pengguna login yang masih harus mengganti sandi, menyetujui teks, atau menyelesaikan onboarding menerima pengalihan 302 dari polling juga. Hook membaca ini sebagai sesi berakhir.
 - **Bukan polling JSON:** kalender asisten memuat ulang halaman lewat `router.reload` Inertia (`only: ['calendar', 'pendingApprovalsReminderCount', 'needsAttention']`) tiap 10 detik, dijeda saat ada panel yang menyimpan, dan tidak memuat saat tab tersembunyi (`resources/js/components/assistant-calendar/use-calendar-reload.ts`). Rincian: [08-assistant-calendar/ui](domains/08-assistant-calendar/ui.md).
@@ -300,6 +292,7 @@ Pemasangan di halaman:
 | `components/appointments/queue-today-card.tsx` (beranda pasien, detail pendaftaran) | `polling.my-appointments.show` | Kartu "Antrean hari ini" |
 | `components/booking/live-session-card.tsx` (jadwal publik) dan `useSessionSummary` di `pages/patient/booking/create.tsx` | `polling.sessions.summary` | Sisa kuota kartu sesi |
 | `components/notifications/notification-bell.tsx` | `polling.notifications.unread-count` | Angka belum dibaca di lonceng |
+| `pages/auth/verify-otp.tsx` | `polling.password-reset.otp-delivery` | Alert hasil kirim Kode OTP (`initialData` = props `otpDelivery`); berhenti saat hasil terkirim atau gagal (hasil yang sudah pasti dikunci di sesi) |
 
 Hook `usePolling<T>(url, intervalMs, options?)` di `resources/js/hooks/use-polling.ts` mengembalikan `{ data, isStale, lastUpdatedAt, error, refresh }`:
 
@@ -327,29 +320,29 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 | `CancelUndecidedAppointmentsCommand` | tiap menit | Membatalkan pendaftaran `pending_approval` pada sesi yang sudah selesai | [04-booking/backend](domains/04-booking/backend.md) |
 | `MarkLateAppointmentsCommand` | tiap menit | Mengubah `registered` menjadi `late` setelah batas terlambat; dokter tanpa toleransi (`late_after_minutes` kosong) tidak dievaluasi | [05-queue/backend](domains/05-queue/backend.md) |
 | `activitylog:clean --force` | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan aktivitas lama sesuai masa simpan per kelompok; empat kelompok terkunci dan Selamanya tidak pernah dihapus | [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan) |
+| `app:clean-whatsapp-delivery-attempts` (`CleanWhatsappDeliveryAttemptsCommand`) | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan pengiriman WhatsApp (OTP dan pemberitahuan) yang lebih tua dari masa simpan baris "Pengiriman WhatsApp"; Selamanya tidak menghapus; terpisah dari `activitylog:clean` | [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §6 |
+| `app:check-whatsapp-connections` (`CheckWhatsappConnectionsCommand`) | tiap menit tanpa tumpang tindih (kunci kedaluwarsa 5 menit) | Memeriksa semua sesi dan mengirim lonceng setelah gangguan lebih dari 3 menit serta saat pulih | [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §6 |
 
 - Ada tiga hal yang berlaku bersama: command idempoten, command memanggil Action (tidak menggandakan logika), dan perubahan status oleh sistem dicatat sebagai event dengan aktor kosong.
 - Penandaan Terlambat tiap menit berjalan terpisah dari halaman berlogin (antrean petugas dan status pasien) yang juga mengevaluasinya. Rumus batas Terlambat, termasuk menit jadwal mundur yang aktif, milik [05-queue/spec](domains/05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi); dokumen ini hanya menjelaskan pemicunya.
 - Lokal: `php artisan dev` menjalankan scheduler lewat `DevCommands::artisan('schedule:work', 'scheduler')` di `AppServiceProvider::boot()`. Staging: service `scheduler` di `docker-compose.staging.yml` menjalankan `php artisan schedule:work`. Cara menjalankan: [07-environments](07-environments.md).
-- Masa simpan catatan aktivitas per kelompok dan jadwal pembersihan: [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Keadaan sekarang kode memakai masa simpan per kelompok (kunci `audit_retention`, bawaan 365 hari) dan mengecualikan empat kelompok terkunci (`CleanAuditLogs::RETAINED_LOG_NAMES`). Jadwal 03.00 tidak berubah.
+- Masa simpan catatan aktivitas per kelompok dan jadwal pembersihan: [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan). Keadaan sekarang kode memakai masa simpan per kelompok (kunci `audit_retention`, bawaan 365 hari) dan mengecualikan empat kelompok terkunci (`CleanAuditLogs::RETAINED_LOG_NAMES`). Jadwal 03.00 tidak berubah. Baris "Pengiriman WhatsApp" memakai kunci `whatsapp-deliveries` pada peta yang sama dan dibersihkan perintah terpisah di tabel di atas, bukan oleh `activitylog:clean`.
 
 ### Queue
 
-- Driver antrean: `QUEUE_CONNECTION` (bawaan `database`; tabel `jobs`, `job_batches`, `failed_jobs`: [03-data-model §Aturan DB umum](03-data-model.md#1-aturan-db-umum)). Antrean yang dipakai: `otp` (dibaca lebih dulu) dan `default`.
-- Satu-satunya job saat ini adalah `App\Jobs\SendPasswordResetOtp` (`#[Queue('otp')]`). Notifikasi in-app memakai kanal `database` dan dikirim langsung lewat `notify()` setelah commit (`DB::afterCommit`), tidak lewat queue.
+- Driver antrean: `QUEUE_CONNECTION` (bawaan `database`; tabel `jobs`, `job_batches`, `failed_jobs`: [03-data-model §Aturan DB umum](03-data-model.md#1-aturan-db-umum)). Laravel hanya membaca antrean `default`.
+- Aplikasi mengantrekan OTP langsung ke service WhatsApp tanpa job Laravel. Pemberitahuan WhatsApp perubahan pendaftaran memakai job `SendAppointmentWhatsapp` (terdaftar sesudah commit, payload terenkripsi, dicoba sekali; coba ulang dikerjakan service; [domains/09-notifications/backend.md](domains/09-notifications/backend.md) §6.3). Notifikasi in-app memakai kanal `database` dan dikirim langsung lewat `notify()` setelah commit (`DB::afterCommit`), tidak lewat queue.
 - Proses queue:
-  - Lokal: `php artisan dev` menjalankan `queue:listen --queue=otp,default --tries=1 --timeout=0` lewat `DevCommands::artisan(...)` di `AppServiceProvider::boot()`. Nama proses `queue` menimpa proses bawaan framework.
-  - Staging: service `queue` menjalankan `php artisan queue:work --queue=otp,default`.
+  - Lokal: `php artisan dev` menjalankan `queue:listen --queue=default --tries=1 --timeout=0` lewat `DevCommands::artisan(...)` di `AppServiceProvider::boot()`. Nama proses `queue` menimpa proses bawaan framework.
+  - Staging: service `queue` menjalankan `php artisan queue:work --queue=default`.
 
 Alur OTP lupa sandi, tingkat atas (keadaan sekarang):
 
-1. `RequestPasswordResetOtp` mengecek status service WhatsApp secara sinkron (`WhatsappServiceClient::health()`). Bila tidak tersambung, pengguna menerima pesan gangguan dan tidak ada job.
-2. Untuk nomor terdaftar dan aktif, Action membuat tantangan OTP (hash kode, masa berlaku) dan men-dispatch `SendPasswordResetOtp` dengan `request_id` baru. Hash dibuat juga untuk nomor tidak terdaftar agar waktu respons tidak membedakan.
-3. Job memanggil `WhatsappServiceClient::sendOtp` (HTTP + HMAC) dan menulis satu baris `whatsapp_delivery_attempts` per percobaan. Kegagalan sementara (`disconnected`, `send_failed`, `send_timeout`, atau koneksi gagal) di-release dengan jeda 10 lalu 30 detik, maksimal 3 percobaan. Job berhenti bila tantangan tidak lagi `pending` atau sudah kedaluwarsa. Kode OTP hanya ada di payload job terenkripsi (`ShouldBeEncrypted`).
-4. Kegagalan setelah cek awal tidak diberitahukan ke pasien; hanya tercatat di `whatsapp_delivery_attempts`.
+1. `RequestPasswordResetOtp` mengecek status service WhatsApp secara sinkron (`WhatsappServiceClient::health()`). Bila tidak tersambung, pengguna menerima pesan gangguan di Lupa password.
+2. Untuk nomor terdaftar dan aktif, Action membuat tantangan OTP (hash kode, masa berlaku) dalam transaksi, lalu memasukkan pesan ke antrean service (`WhatsappServiceClient::enqueueMessage`, `kind=otp`, `sender=main`) dengan `request_id` baru dari controller. Untuk nomor tidak terdaftar hash tetap dibuat dan kesiapan antrean diperiksa (`messageStatus` atas `request_id` sendiri), sehingga waktu respons tidak membedakan.
+3. Service mengirim, mencoba ulang, dan melaporkan hasil akhir lewat `message.final`; penerimanya menulis `whatsapp_delivery_attempts` ([12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.11 sampai §4.14).
+4. Verifikasi kode menampilkan hasil kirim dari props awal lalu dari polling `polling.password-reset.otp-delivery`, dinilai `CheckPasswordResetOtpDelivery` dengan aturan seragam untuk nomor terdaftar dan tidak; hasil terkirim atau gagal yang sudah pasti dikunci di sesi pemulihan oleh `PasswordResetOtpDeliverySession` ([01-auth-account/spec](domains/01-auth-account/spec.md#pemulihan-dengan-kode-otp)).
 5. Jeda kirim ulang bertahap berlaku di limiter `otp-request` (aturan jeda dan batas OTP: [01-auth-account AUTH-11](domains/01-auth-account/spec.md#3-kebutuhan)).
-
-Aturan yang diputuskan dan belum diikuti aplikasi (pekerjaan kode terpisah): hasil kirim nyata ditampilkan ke pasien dengan respons seragam untuk nomor terdaftar dan tidak terdaftar; coba ulang berpindah ke service (langsung, +5, +15 detik). Rincian: [01-auth-account/spec](domains/01-auth-account/spec.md) dan [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md). Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
 
 ## 4. Aturan lintas bagian
 
@@ -376,7 +369,7 @@ Tiga sumber zona dipakai, masing-masing untuk satu kegunaan:
 | production | `info` |
 
 - Cara memeriksa: lihat nilai `LOG_LEVEL` di konfigurasi server; picu satu galat uji dan pastikan muncul di log, serta pastikan pesan tingkat `debug` tidak muncul.
-- Aplikasi tidak menulis log sendiri (tidak ada pemanggilan `Log::` atau `logger()` di `app/`). Audit disimpan di database (tabel `activity_log`) dan tidak dipengaruhi level log.
+- Aplikasi menulis log sendiri hanya untuk keadaan tak terduga yang tidak punya tempat lain, semuanya `Log::warning`. Isinya hanya kode galat, kelas galat, kunci sesi WhatsApp (`main` atau `branch:<id>`), atau `request_id`; untuk penerbitan sesi harian ditambah nomor ID jadwal, dokter, dan cabang, jumlah slot yang dilewati, tanggal pertama, dan alasan singkat. Tidak pernah memuat nomor HP, nama, isi pesan, OTP, atau sandi. Pemanggilnya (daftar per berkas; periksa dengan `git grep -n "Log::\|logger(" app`): `app/Actions/Schedules/GenerateSessions.php`, `app/Actions/Whatsapp/CheckWhatsappConnections.php`, `app/Actions/Whatsapp/CheckWhatsappMessage.php`, `app/Console/Commands/CheckWhatsappConnectionsCommand.php`, dan `app/Support/PatientUninformedRule.php`. Pemanggil baru mengikuti aturan isi yang sama. Audit disimpan di database (tabel `activity_log`) dan tidak dipengaruhi level log.
 - Nilai `LOG_LEVEL` di `config/logging.php` bawaan `debug` bila variabel tidak diisi. Contoh konfigurasi mengikuti tabel di atas. Lihat [cara memeriksa level log](07-environments.md#cek-level-log).
 - Nilai `.env` tidak pernah ditulis di dokumen; hanya nama variabel.
 - Larangan data sensitif di log (OTP, sandi, isi pesan): [keamanan §Privasi](04-security-privacy.md#privasi).
@@ -421,5 +414,5 @@ Keputusan dan alasannya ada di berkas terpisah: [02-architecture-keputusan.md](0
 
 - [OQ-15](09-open-items.md#oq-15) — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru; service WhatsApp banyak sesi, database dan antrean sendiri, coba ulang OTP di service, pemberitahuan WhatsApp; masa simpan catatan aktivitas per kelompok; pencopotan paket tak terpakai.
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru (PK-57); pencopotan paket tak terpakai (PK-55); lonceng saat layanan WhatsApp mati total (PK-70).
 - Kebutuhan memori banyak sesi WhatsApp: batas bawah terukur dan yang masih terbuka di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.10.

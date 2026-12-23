@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\SystemSettingKey;
-use App\Jobs\SendPasswordResetOtp;
 use App\Models\SystemSetting;
 use App\Models\User;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -25,16 +25,34 @@ beforeEach(function () {
         'services.whatsapp.url' => FORGOT_FLOW_WA_URL,
         'services.whatsapp.secret' => 'rahasia-uji-browser-otp',
     ]);
+    // Hasil kirim baru diungkap setelah 5 detik nyata (D-809); asersi Pest Browser hanya diulang sampai 5 detik dan `->wait()` tidak
+    // dipakai (06-testing-pola-browser.md §Penantian), jadi jeda ungkap dinolkan di test ini saja. Kode produksi tetap 5 detik.
+    config(['clinic.otp_delivery_reveal_seconds' => 0]);
     Http::preventStrayRequests();
     $this->whatsappConnection = 'connected';
-    Http::fake([FORGOT_FLOW_WA_URL.'/internal/health' => fn () => Http::response(['connection' => $this->whatsappConnection])]);
+    // Status pesan di antrean layanan: urutan `$this->statusQueue` dulu, lalu `$this->statusDefault`; pesan yang tidak pernah
+    // diantrekan (nomor tak terdaftar) tidak dikenal layanan (404 = antrean siap, D-810).
+    $this->statusQueue = [];
+    $this->statusDefault = 'accepted_by_client';
+    Http::fake([
+        FORGOT_FLOW_WA_URL.'/internal/sessions' => fn () => whatsappMainSessionResponse(['connection' => $this->whatsappConnection]),
+        FORGOT_FLOW_WA_URL.'/internal/messages' => fn (Request $request) => whatsappEnqueueAccepted($request),
+        FORGOT_FLOW_WA_URL.'/internal/messages/*' => function (Request $request) {
+            $requestId = rawurldecode(basename((string) parse_url($request->url(), PHP_URL_PATH)));
+            if (! in_array($requestId, array_column(whatsappEnqueuedMessages(), 'request_id'), true)) {
+                return whatsappMessageNotFound();
+            }
+
+            return whatsappMessageStatus($request, array_shift($this->statusQueue) ?? $this->statusDefault);
+        },
+    ]);
     Queue::fake();
 });
 
-/** Kode OTP asli yang terakhir dikirim ke antrean (hanya ada di payload job). */
+/** Kode OTP asli yang terakhir masuk antrean layanan (hanya ada di body `POST /internal/messages`, D-805). */
 function forgotFlowLastOtp(): string
 {
-    return Queue::pushed(SendPasswordResetOtp::class)->last()->otp;
+    return whatsappLastEnqueuedOtp();
 }
 
 /** Tamu meminta kode untuk nomor terdaftar lalu tiba di halaman verifikasi. */
@@ -73,7 +91,7 @@ it('AUTH-10, domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP (respon
         ->assertNoJavaScriptErrors()
         ->assertSee('Jika nomor terdaftar, kode dikirim lewat WhatsApp.')
         ->assertSeeIn('[data-test="auth-card"] h1', 'Verifikasi kode')
-        ->assertSee('Kode dikirim ke 0812••••7890.')
+        ->assertSee('Masukkan kode dari WhatsApp nomor 0812••••7890.')
         ->assertDontSee('6281234567890')
         ->assertDontSee('0812 3456 7890');
 });
@@ -103,7 +121,8 @@ it('AUTH-11, domains/01-auth-account/ui.md §1: kode salah menampilkan pesan di 
         ->assertSeeIn('#code-help', 'Sisa percobaan: 4.')
         ->assertAttribute('#code', 'aria-invalid', 'true')
         ->assertAttribute('#code', 'aria-describedby', 'code-error code-help')
-        ->assertMissing('[data-slot="alert"]')
+        // Alert hasil kirim selalu tampil (D-814); selain itu tidak ada alert.
+        ->assertMissing('[data-slot="alert"]:not([data-test="otp-delivery"])')
         ->assertNoJavaScriptErrors();
 
     $page->assertScript('document.activeElement.id', 'code');
@@ -178,7 +197,7 @@ it('NFR-01, domains/01-auth-account/ui.md §1: tiga halaman pemulihan password t
     $page = forgotFlowRequestCode();
 
     foreach ([390, 768, 1440] as $width) {
-        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Kode dikirim ke 0812••••7890.');
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertSee('Masukkan kode dari WhatsApp nomor 0812••••7890.');
 
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("verify-otp lebar {$width}");
     }
@@ -241,4 +260,55 @@ it('PK-17a, D-114, B2: tautan telepon dapat dicapai dengan Tab dan cincin fokusn
         ->keys('html > body', ['Tab'])
         ->assertScript('document.activeElement.getAttribute("href")', 'tel:0751123456')
         ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+});
+
+it('T2-t, 12-whatsapp-service/spec.md §4.11 butir 4–5, keputusan user 18 Des 2026 (B2), D-814, D-114, NFR-01: hasil kirim tampil tanpa muat ulang dari sedang mengirim ke teks netral, dan keadaan gagal memberi tautan telepon yang dicapai dengan Tab, di 390/768/1440', function () {
+    User::factory()->create(['phone' => '6281234567890']);
+    SystemSetting::factory()->create(['key' => SystemSettingKey::HelpContactPhone->value, 'value' => FORGOT_FLOW_HELP_PHONE]);
+    // Dua permintaan kode tiap lebar (terkirim, lalu gagal sesudah hasil beku dihapus permintaan baru, D-820) melebihi batas per jam bawaan.
+    config(['clinic.otp_requests_per_hour' => 10]);
+    $page = visit('/forgot-password')->assertNoJavaScriptErrors();
+
+    foreach ([390, 768, 1440] as $width) {
+        // Jeda kirim ulang tahap terakhir 120 detik (D-654): lewati agar tiap lebar meminta kode baru.
+        $this->travel(config('clinic.otp_resend_seconds')[2] + 1)->seconds();
+        // Halaman awal dan dua cek pertama masih antre, lalu layanan menerima pesan.
+        $this->statusQueue = ['queued', 'queued', 'queued'];
+        $this->statusDefault = 'accepted_by_client';
+
+        $page->resize($width, 900)->navigate('/forgot-password')
+            ->fill('phone', '0812 3456 7890')
+            ->press('@request-otp-button')
+            ->assertPathIs('/verify-otp')
+            ->assertSeeIn('[data-test="otp-delivery"]', 'Sedang mengirim kode…')
+            ->assertPresent('[data-test="freshness-indicator"]')
+            ->assertSeeIn('[data-test="otp-delivery"]', 'Jika nomor terdaftar, kode dikirim lewat WhatsApp.')
+            ->assertMissing('[data-test="freshness-indicator"]')
+            ->assertPathIs('/verify-otp')
+            ->assertNoJavaScriptErrors();
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("verify-otp terkirim lebar {$width}");
+
+        // D-820: hasil terkirim yang sudah pasti dikunci di sesi, jadi muat ulang tidak berubah walau jawaban layanan menjadi gagal.
+        $this->statusDefault = 'failed';
+        $page->refresh()
+            ->assertSeeIn('[data-test="otp-delivery"]', 'Jika nomor terdaftar, kode dikirim lewat WhatsApp.')
+            ->assertDontSee('Sistem gagal mengirim Kode OTP.');
+
+        // Permintaan kode baru menghapus hasil beku dan dinilai lagi (D-820).
+        $this->travel(config('clinic.otp_resend_seconds')[2] + 1)->seconds();
+        $page->navigate('/forgot-password')
+            ->fill('phone', '0812 3456 7890')
+            ->press('@request-otp-button')
+            ->assertPathIs('/verify-otp')
+            ->assertSeeIn('[data-slot="alert"][data-variant="warning"]', 'Sistem gagal mengirim Kode OTP. Hubungi bantuan klinik: '.FORGOT_FLOW_HELP_PHONE.'.')
+            ->assertPresent('#code')
+            ->assertNoJavaScriptErrors();
+        expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("verify-otp gagal lebar {$width}");
+
+        // Isian kode memakai autoFocus; fokus dilepas agar Tab dimulai dari awal halaman (persiapan, bukan bukti keyboard).
+        $page->script('() => document.activeElement.blur()');
+        tabUntilFocused($page, 'otp-delivery-failed-phone')
+            ->assertScript('document.activeElement.getAttribute("href")', 'tel:0751123456')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+    }
 });

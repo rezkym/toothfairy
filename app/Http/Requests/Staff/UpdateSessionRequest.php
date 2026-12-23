@@ -5,6 +5,7 @@ namespace App\Http\Requests\Staff;
 use App\Enums\SessionState;
 use App\Models\AppointmentSession;
 use App\Support\BranchSessionQuotas;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,17 @@ class UpdateSessionRequest extends FormRequest
             'end_time' => ['bail', 'sometimes', 'required', 'date_format:H:i'],
             'capacity' => ['bail', 'sometimes', 'required', 'integer', 'min:1'],
             'state' => ['sometimes', 'required', Rule::enum(SessionState::class)],
+            // D-856, D-857: whatsapp_send tidak wajib di validasi; SaveSession mewajibkannya hanya bila jam berubah atau sesi dibatalkan dan ada pendaftaran terdampak.
+            ...WhatsappSendChoice::bulkRules('sometimes', null),
+            // D-846, D-857: alasan hanya ikut ke WhatsApp, untuk ubah jam dan batal sesi.
+            'whatsapp_reason' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return WhatsappSendChoice::messages();
     }
 
     /**

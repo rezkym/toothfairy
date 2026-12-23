@@ -84,8 +84,17 @@ it('D-242 (3c), P3, D-289: daftar Admin hanya dokter dengan pasangan aktif dan a
     $ids = adminListedUserIds($this->adminA);
 
     expect($ids)->toEqualCanonicalizing([$this->doctorA->user_id, $this->doctorBoth->user_id, $this->assistantA->id, $this->dual->id])
-        ->and($ids)->not->toContain($this->doctorB->user_id, $this->doctorInactivePair->user_id, $this->assistantPending->id, $this->assistantRevoked->id, $this->assistantB->id)
-        ->and($ids)->not->toContain($this->patient->id, $this->otherAdminA->id, $this->adminA->id, $this->superadmin->id, $this->primary->id, $this->holder->id);
+        ->and($ids)->not->toContain($this->doctorB->user_id)
+        ->not->toContain($this->doctorInactivePair->user_id)
+        ->not->toContain($this->assistantPending->id)
+        ->not->toContain($this->assistantRevoked->id)
+        ->not->toContain($this->assistantB->id)
+        ->and($ids)->not->toContain($this->patient->id)
+        ->not->toContain($this->otherAdminA->id)
+        ->not->toContain($this->adminA->id)
+        ->not->toContain($this->superadmin->id)
+        ->not->toContain($this->primary->id)
+        ->not->toContain($this->holder->id);
 });
 
 it('D-242 (3c), D-289: akun nonaktif di cabangnya tetap tampil (agar bisa diaktifkan kembali) dan filter cari/role/status bekerja di dalam lingkup', function () {

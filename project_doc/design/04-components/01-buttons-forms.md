@@ -25,7 +25,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 | `destructive` | latar `destructive`, teks `primary-foreground`, hover `destructive/90` (`:15`) | Konfirmasi tolak, batalkan, cabut; dipakai di 12 berkas dialog konfirmasi (mis. `components/appointments/reject-dialog.tsx:123`, `components/assistants/revoke-dialog.tsx:81`) |
 | `outline` | tepi `input`, latar `card`, hover `accent` (`:17`) | Aksi sekunder: Kembali, Batal, pemicu filter |
 | `ghost` | tanpa latar, hover `accent` (`:20`) | Aksi tersier dan tombol ikon di dalam kolom |
-| `link` | teks `primary`, garis bawah saat hover (`:21`) | Aksi sebaris yang berupa teks: tombol teks di sel baris tabel yang membuka detail (`row-open-button.tsx:17`), "Tampilkan selengkapnya" / "Tampilkan lebih sedikit" (`expandable-text.tsx:44–50`) |
+| `link` | teks `primary`, garis bawah saat hover (`:21`) | Aksi sebaris yang berupa teks: tombol teks di sel baris tabel yang membuka detail (`row-open-button.tsx:17`), "Tampilkan selengkapnya" / "Tampilkan lebih sedikit" (`expandable-text.tsx:44–55`; lebar kolom tidak ditentukan tombol, D-955: [03-tables-lists.md](03-tables-lists.md) §Tampilkan selengkapnya) |
 | `secondary` | latar `secondary`, teks `secondary-foreground` (`:19`) | Penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`); varian dipertahankan: Varian kit yang tak terpakai di bawah |
 
 Aturan warna: gradien `primary` hanya untuk aksi utama (`default`), satu per tampilan; aksi utama halaman laporan adalah menu "Ekspor" (`reports/report-export-menu.tsx:37,58`; penamaan Unduh/Ekspor: [../05-ux-writing.md](../05-ux-writing.md); komponen domain: [../../domains/10-reports-audit/ui.md](../../domains/10-reports-audit/ui.md)). Evaluasi kontras teks pada titik gradien: [../../09-open-items.md](../../09-open-items.md#oq-126).
@@ -109,7 +109,7 @@ Input dan Textarea berbeda pada empat hal (tinggi minimum vs tinggi tetap, radiu
 *Ukuran sentuh di dalam formulir.* Pemicu pada formulir memakai `SELECT_TRIGGER` (`w-full bg-card text-base`, tinggi sama) dan butirnya `SELECT_ITEM` (`min-h-11 text-base md:min-h-10`) (`schedules/practice-fields.tsx:20–28`). Konstanta ini dipakai lintas domain (mis. `booking/walk-in-patient-field.tsx:407`, `patients/account-transfer-dialog.tsx:312`).
 
 *Pengecualian: nilai panjang membungkus, bukan berelipsis* (istilah **Pemicu Select membungkus**). `SELECT_TRIGGER_WRAP` (`schedules/practice-fields.tsx:27`) membuat pemicu memanjang ke bawah (`min-h-11`, `whitespace-normal`, `text-clip`) agar nilai yang panjang terbaca utuh. Hanya tiga pemakai:
-- pilih sesi antrean (`pages/staff/queue/show.tsx:533`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
+- pilih sesi antrean (`pages/staff/queue/show.tsx:578`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
 - posisi Pulihkan (`queue/restore-to-queue-dialog.tsx:191`; [../../domains/05-queue/ui.md](../../domains/05-queue/ui.md) §3 Komponen domain);
 - posisi dialog Pindahkan kalender (`assistant-calendar/panels/move-position-select.tsx:38`; [../../domains/08-assistant-calendar/ui.md](../../domains/08-assistant-calendar/ui.md) §3 Komponen domain).
 

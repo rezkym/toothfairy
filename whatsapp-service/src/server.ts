@@ -12,59 +12,29 @@ import {
     readDatabaseConfig,
 } from './database.ts';
 import { createFinalReporter } from './final-reporter.ts';
-import {
-    errorClass,
-    findRoute,
-    parseJsonObject,
-    PHONE_FORMAT,
-    UUID_FORMAT,
-} from './http-routes.ts';
+import { errorClass, findRoute } from './http-routes.ts';
 import type { Route } from './http-routes.ts';
-import { maskPhone } from './mask-phone.ts';
+import { createMessageChecker } from './message-check.ts';
 import { createMessageDispatcher } from './message-dispatcher.ts';
 import { createMessageStore } from './message-store.ts';
 import { createQueueRoutes } from './queue-routes.ts';
-import { MAIN_SESSION } from './session-key.ts';
 import { createSessionRoutes } from './session-routes.ts';
 import { verifySignature } from './signature.ts';
-import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
+import type { Log } from './whatsapp-connection.ts';
 
-// Kontrak endpoint: domains/12-whatsapp-service/backend.md §1 [DL-23]. Status HTTP, error_code (§7),
-// batas dan perilaku idempotensi: D-196.
+// Kontrak HTTP dan kode galat: domains/12-whatsapp-service/backend.md §1 dan §7.
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 3001;
 // Alamat bind: IP (v4/v6) atau nama host; tanpa spasi, skema, atau port.
 const HOSTNAME_FORMAT = /^[A-Za-z0-9.-]+$/;
 const MAX_BODY_BYTES = 16 * 1024;
-const IDEMPOTENCY_TTL_MS = 10 * 60 * 1000;
-const SEND_TIMEOUT_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 10_000;
-
-const SEND_OTP_PATH = '/internal/messages/send-otp';
-const PAIRING_RESET_PATH = '/internal/pairing/reset';
-const ROUTES: ReadonlyMap<string, 'GET' | 'POST'> = new Map([
-    [SEND_OTP_PATH, 'POST'],
-    ['/internal/health', 'GET'],
-    ['/internal/pairing-qr', 'GET'],
-    [PAIRING_RESET_PATH, 'POST'],
-]);
-
-type JsonBody = Record<string, string | boolean | null>;
-type SendResponse = { status: number; body: JsonBody };
-
-type IdempotencyEntry =
-    | { kind: 'done'; expiresAtMs: number; response: SendResponse }
-    | { kind: 'pending'; promise: Promise<SendResponse> };
 
 export type ServerDeps = {
     secret: string;
-    connection: WhatsappConnection;
     nowMs: () => number;
     log: Log;
-    renderQr?: (qr: string) => Promise<string>;
-    sendTimeoutMs?: number;
-    /** Rute antrean dan sesi; jalur rute lama di atas tetap diperiksa lebih dulu. */
-    routes?: readonly Route[];
+    routes: readonly Route[];
 };
 
 export type Config =
@@ -73,13 +43,6 @@ export type Config =
           ok: false;
           errorCode: 'secret_missing' | 'port_invalid' | 'host_invalid';
       };
-
-class SendTimeoutError extends Error {
-    constructor() {
-        super('send timeout');
-        this.name = 'SendTimeoutError';
-    }
-}
 
 export function renderQrDataUrl(qr: string): Promise<string> {
     return QRCode.toDataURL(qr, { margin: 2, width: 320 });
@@ -182,222 +145,30 @@ function singleHeader(req: IncomingMessage, name: string): string | undefined {
     return typeof value === 'string' ? value : undefined;
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-    return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-            reject(new SendTimeoutError());
-        }, ms);
-
-        promise.then(
-            (value) => {
-                clearTimeout(timer);
-                resolve(value);
-            },
-            (error: unknown) => {
-                clearTimeout(timer);
-                reject(
-                    error instanceof Error ? error : new Error('send failed'),
-                );
-            },
-        );
-    });
-}
-
-type ParsedSendOtp =
-    | { ok: true; requestId: string; phone: string; message: string }
-    | { ok: false; status: number; body: JsonBody };
-
-function rejectSendOtp(
-    status: number,
-    errorCode: string,
-    requestId?: string,
-): ParsedSendOtp {
-    return {
-        ok: false,
-        status,
-        body: {
-            ...(requestId === undefined ? {} : { request_id: requestId }),
-            state: 'failed',
-            error_code: errorCode,
-        },
-    };
-}
-
-function parseSendOtp(rawBody: Buffer): ParsedSendOtp {
-    const parsed = parseJsonObject(rawBody);
-
-    if (parsed === null) {
-        return rejectSendOtp(400, 'invalid_json');
-    }
-
-    const requestId: unknown = Reflect.get(parsed, 'request_id');
-    const phone: unknown = Reflect.get(parsed, 'phone');
-    const message: unknown = Reflect.get(parsed, 'message');
-
-    if (typeof requestId !== 'string' || !UUID_FORMAT.test(requestId)) {
-        return rejectSendOtp(422, 'invalid_request_id');
-    }
-
-    if (typeof phone !== 'string' || !PHONE_FORMAT.test(phone)) {
-        return rejectSendOtp(422, 'invalid_phone', requestId);
-    }
-
-    if (typeof message !== 'string' || message.trim() === '') {
-        return rejectSendOtp(422, 'invalid_message', requestId);
-    }
-
-    return { ok: true, requestId, phone, message };
-}
-
-type RequestTarget = { path: string; legacy: boolean };
-
-/** Hanya rute lama yang menyertakan `state` pada 413 dan 500 umum. */
-function failureBody(target: RequestTarget, errorCode: string): unknown {
-    return target.legacy
-        ? { state: 'failed', error_code: errorCode }
-        : { error_code: errorCode };
-}
-
 export function createRequestHandler(
     deps: ServerDeps,
 ): (req: IncomingMessage, res: ServerResponse) => void {
-    const {
-        secret,
-        connection,
-        nowMs,
-        log,
-        renderQr = renderQrDataUrl,
-        sendTimeoutMs = SEND_TIMEOUT_MS,
-        routes = [],
-    } = deps;
-    // Idempotensi in-memory (domains/12-whatsapp-service/spec.md §A. Keadaan sekarang (kode), butir 4.2): hanya sukses yang disimpan; kegagalan
-    // melepas kunci karena percobaan ulang memakai request_id yang sama.
-    const entries = new Map<string, IdempotencyEntry>();
-
-    const attemptSend = async (
-        requestId: string,
-        phone: string,
-        message: string,
-    ): Promise<SendResponse> => {
-        const state = connection.getState();
-        let response: SendResponse;
-
-        if (state !== 'connected') {
-            response = {
-                status: 503,
-                body: {
-                    request_id: requestId,
-                    state: 'connection_disconnected',
-                    error_code: state,
-                },
-            };
-        } else {
-            try {
-                await withTimeout(
-                    connection.sendText(phone, message),
-                    sendTimeoutMs,
-                );
-                response = {
-                    status: 200,
-                    body: {
-                        request_id: requestId,
-                        state: 'accepted_by_client',
-                    },
-                };
-            } catch (error) {
-                const timedOut = error instanceof SendTimeoutError;
-
-                log('error', 'send_failed', { error_class: errorClass(error) });
-                response = {
-                    status: timedOut ? 504 : 502,
-                    body: {
-                        request_id: requestId,
-                        state: 'failed',
-                        error_code: timedOut ? 'send_timeout' : 'send_failed',
-                    },
-                };
-            }
-        }
-
-        log(response.status === 200 ? 'info' : 'warn', 'send_otp', {
-            request_id: requestId,
-            phone: maskPhone(phone),
-            http_status: response.status,
-            state: response.body.state ?? null,
-            error_code: response.body.error_code ?? null,
-        });
-
-        return response;
-    };
-
-    const sendOnce = async (
-        requestId: string,
-        phone: string,
-        message: string,
-    ): Promise<SendResponse> => {
-        const now = nowMs();
-
-        for (const [key, entry] of entries) {
-            if (entry.kind === 'done' && now >= entry.expiresAtMs) {
-                entries.delete(key);
-            }
-        }
-
-        const key = requestId.toLowerCase();
-        const existing = entries.get(key);
-
-        if (existing?.kind === 'done') {
-            log('info', 'send_otp_replayed', { request_id: requestId });
-
-            return existing.response;
-        }
-
-        if (existing?.kind === 'pending') {
-            log('info', 'send_otp_shared', { request_id: requestId });
-
-            return existing.promise;
-        }
-
-        const promise = attemptSend(requestId, phone, message);
-        entries.set(key, { kind: 'pending', promise });
-
-        const response = await promise;
-
-        if (response.status === 200) {
-            entries.set(key, {
-                kind: 'done',
-                expiresAtMs: nowMs() + IDEMPOTENCY_TTL_MS,
-                response,
-            });
-        } else {
-            entries.delete(key);
-        }
-
-        return response;
-    };
+    const { secret, nowMs, log, routes } = deps;
 
     const handle = async (
         req: IncomingMessage,
         res: ServerResponse,
-        target: RequestTarget,
+        target: { path: string },
     ): Promise<void> => {
         const url = req.url ?? '';
         const queryStart = url.indexOf('?');
         const path = queryStart === -1 ? url : url.slice(0, queryStart);
-        const legacyMethod = ROUTES.get(path);
-        const match =
-            legacyMethod === undefined ? findRoute(routes, path) : null;
-        const expectedMethod = legacyMethod ?? match?.route.method;
+        const match = findRoute(routes, path);
 
-        if (expectedMethod === undefined) {
+        if (match === null) {
             writeJson(res, 404, { error_code: 'not_found' });
 
             return;
         }
 
         // Pola jalur, bukan nilai yang dikirim, yang masuk log.
-        target.path = match?.route.pattern ?? path;
-        target.legacy = match === null;
+        target.path = match.route.pattern;
+        const expectedMethod = match.route.method;
 
         if (req.method !== expectedMethod) {
             writeJson(
@@ -413,9 +184,12 @@ export function createRequestHandler(
         const rawBody = await readBody(req);
 
         if (rawBody === 'too_large') {
-            writeJson(res, 413, failureBody(target, 'payload_too_large'), {
-                Connection: 'close',
-            });
+            writeJson(
+                res,
+                413,
+                { error_code: 'payload_too_large' },
+                { Connection: 'close' },
+            );
             res.once('finish', () => {
                 req.destroy();
             });
@@ -429,10 +203,7 @@ export function createRequestHandler(
             signature: singleHeader(req, 'x-signature'),
             rawBody,
             nowSeconds: Math.floor(nowMs() / 1000),
-            // Rute baru: metode dan jalur mentah seperti diterima [D-751].
-            request: target.legacy
-                ? null
-                : { method: req.method ?? '', path: url },
+            request: { method: req.method, path: url },
         });
 
         if (!signed) {
@@ -442,81 +213,20 @@ export function createRequestHandler(
             return;
         }
 
-        if (match !== null) {
-            const response = await match.route.handle({
-                params: match.params,
-                query: new URLSearchParams(
-                    queryStart === -1 ? '' : url.slice(queryStart + 1),
-                ),
-                rawBody,
-            });
-
-            writeJson(res, response.status, response.body);
-
-            return;
-        }
-
-        if (path === '/internal/health') {
-            // OPS-02, D-241 butir 2: `account` = {phone, name} bila tersambung, selain itu null.
-            writeJson(res, 200, {
-                connection: connection.getState(),
-                account: connection.getAccount(),
-            });
-
-            return;
-        }
-
-        if (path === '/internal/pairing-qr') {
-            const qr = connection.getQr();
-
-            writeJson(res, 200, {
-                qr: qr === null ? null : await renderQr(qr),
-            });
-
-            return;
-        }
-
-        if (path === PAIRING_RESET_PATH) {
-            // Reset pairing eksplisit Superadmin (D-202); body diabaikan (tetap ikut signature).
-            const result = await connection.resetPairing();
-
-            if (!result.ok) {
-                writeJson(res, 500, { error_code: 'reset_failed' });
-
-                return;
-            }
-
-            writeJson(res, 200, {
-                connection: 'needs_pairing',
-                device_unlinked: result.deviceUnlinked,
-            });
-
-            return;
-        }
-
-        const parsed = parseSendOtp(rawBody);
-
-        if (!parsed.ok) {
-            log('warn', 'send_otp_rejected', {
-                error_code: parsed.body.error_code ?? null,
-            });
-            writeJson(res, parsed.status, parsed.body);
-
-            return;
-        }
-
-        const response = await sendOnce(
-            parsed.requestId,
-            parsed.phone,
-            parsed.message,
-        );
+        const response = await match.route.handle({
+            params: match.params,
+            query: new URLSearchParams(
+                queryStart === -1 ? '' : url.slice(queryStart + 1),
+            ),
+            rawBody,
+        });
 
         writeJson(res, response.status, response.body);
     };
 
     return (req, res) => {
         const startedAt = nowMs();
-        const target: RequestTarget = { path: 'unknown', legacy: false };
+        const target = { path: 'unknown' };
 
         res.on('finish', () => {
             log('info', 'request', {
@@ -531,7 +241,7 @@ export function createRequestHandler(
             log('error', 'request_failed', { error_class: errorClass(error) });
 
             if (!res.headersSent) {
-                writeJson(res, 500, failureBody(target, 'internal_error'));
+                writeJson(res, 500, { error_code: 'internal_error' });
             }
         });
     };
@@ -576,7 +286,7 @@ async function main(): Promise<void> {
         return;
     }
 
-    // D-740: tanpa konfigurasi database yang sah service menolak menyala.
+    // D-812: tanpa konfigurasi database yang sah service menolak menyala.
     const databaseConfig = readDatabaseConfig(process.env);
 
     if (!databaseConfig.ok) {
@@ -616,15 +326,8 @@ async function main(): Promise<void> {
         return;
     }
 
-    // Rute lama memakai objek koneksi main yang sama, juga setelah reset dan hapus sesi.
-    const connection = registry.get(MAIN_SESSION);
-
-    if (connection === null) {
-        throw new Error('main session missing after registry start');
-    }
-
-    // Pool tidak menyambung sampai dipakai: database mati tidak menahan server
-    // HTTP dan jalur OTP lama; dispatcher mencoba menyambung lagi sendiri (D-740).
+    // Pool menyambung saat dipakai. Jika database mati, dispatcher mencoba
+    // menyambung lagi dan HTTP tetap melayani permintaan sesi.
     const pool = createDatabasePool(databaseConfig.config);
     const store = createMessageStore(pool);
     const dispatcher = createMessageDispatcher({
@@ -633,6 +336,13 @@ async function main(): Promise<void> {
             await ensureSchema(pool);
             await store.failInterrupted(Date.now());
         },
+        // Pertanyaan ke aplikasi tepat sebelum kirim pemberitahuan: alamat dan
+        // kunci yang sama dengan laporan (domains/12-whatsapp-service/spec.md §4.20).
+        checker: createMessageChecker({
+            url: callbackConfig.url,
+            secret: config.secret,
+            nowMs: () => Date.now(),
+        }),
         // Daftar sesi sudah dimuat (registry.start di atas) sebelum dispatcher
         // menyala: pesan cabang yang sesinya tersimpan tidak ditutup (D-743).
         getConnection: (sender) => registry.get(sender),
@@ -649,7 +359,6 @@ async function main(): Promise<void> {
     });
     const server = createServer({
         secret: config.secret,
-        connection,
         nowMs: () => Date.now(),
         log: consoleLog,
         routes: [

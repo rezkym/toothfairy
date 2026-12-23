@@ -3,11 +3,13 @@
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\AppointmentWhatsappMessage;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Queue;
 
 /**
  * D-271 butir 1-3, T13.8 (MT-T13.8-02): aksi massal kotak centang di `staff/approvals` ("Setujui yang dipilih") dan
@@ -122,4 +124,46 @@ it('D-158, D-271: antrean tetap polling saat ada pilihan — pilihan bertahan da
     $session->increment('queue_version');
 
     $page->assertSee('Citra Dewi')->assertSeeIn(SELECTED_BAR, '1 dipilih');
+});
+
+// Dialog terpilih terbuka, animasi selesai, dan daftar penerima WhatsApp sudah dimuat (D-847).
+const SELECTED_WHATSAPP_SETTLED = '() => { const dialog = document.querySelector(\'[data-test="selected-appointments-dialog"]\'); return dialog !== null && dialog.dataset.state === "open" && dialog.querySelector(\'[data-test="whatsapp-recipients"]\') !== null && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState !== "running"); }';
+
+it('D-847, domains/09-notifications/ui.md §3.3: Tandai tidak hadir terpilih — kotak "Kirim ke {nama}" per pasien, pasien tanpa nomor nonaktif dengan "Nomor HP belum ada.", centang yang dilepas dikecualikan; tanpa gulir mendatar di 390/768/1440', function () {
+    Queue::fake();
+    [, $session] = selectedActionsSession();
+    $ani = selectedActionsRow($session, 'Ani Lestari', AppointmentStatus::Registered, 1);
+    $joko = selectedActionsRow($session, 'Joko Susilo', AppointmentStatus::Registered, 2);
+    $rudi = selectedActionsRow($session, 'Rudi Hartono', AppointmentStatus::Registered, 3);
+    $ani->patient->update(['phone' => '6281211110000']);
+    $joko->patient->update(['phone' => '6281222220000']);
+    $rudi->patient->update(['phone' => null]);
+    $page = visit('/staff/queue')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors();
+    $page->click('[aria-label="Pilih Ani Lestari"]')->click('[aria-label="Pilih Joko Susilo"]')->click('[aria-label="Pilih Rudi Hartono"]')
+        ->assertSeeIn(SELECTED_BAR, '3 dipilih');
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->click('@mark-no-show-selected-button')
+            ->assertScript(SELECTED_WHATSAPP_SETTLED)
+            ->assertSee('Tandai 3 pasien tidak hadir?')
+            ->assertSeeIn("@whatsapp-recipient-{$ani->id}", 'Ani Lestari · 0812 1111 0000')
+            ->assertSeeIn("@whatsapp-recipient-{$rudi->id}", 'Nomor HP belum ada.')
+            ->assertAttribute('[aria-label="Kirim ke Ani Lestari"]', 'data-state', 'checked')
+            ->assertAttribute('[aria-label="Kirim ke Joko Susilo"]', 'data-state', 'checked')
+            ->assertAttribute('[aria-label="Kirim ke Rudi Hartono"]', 'disabled', '')
+            ->assertScript('document.activeElement.dataset.test', 'selected-appointments-back');
+        expect($page->script(HORIZONTAL_SCROLL))->toBeFalse("dialog, lebar {$width}");
+        $page->keys(SELECTED_DIALOG, ['Escape'])->assertMissing(SELECTED_DIALOG);
+    }
+
+    $page->click('@mark-no-show-selected-button')->assertScript(SELECTED_WHATSAPP_SETTLED)
+        ->click('[aria-label="Kirim ke Joko Susilo"]')
+        ->assertAttribute('[aria-label="Kirim ke Joko Susilo"]', 'data-state', 'unchecked')
+        ->click('@selected-appointments-confirm')
+        ->assertSee('3 pasien ditandai tidak hadir.');
+
+    expect($ani->refresh()->status)->toBe(AppointmentStatus::NoShow)
+        ->and($joko->refresh()->status)->toBe(AppointmentStatus::NoShow)
+        ->and($rudi->refresh()->status)->toBe(AppointmentStatus::NoShow)
+        ->and(AppointmentWhatsappMessage::query()->pluck('appointment_id')->all())->toBe([$ani->id]);
 });

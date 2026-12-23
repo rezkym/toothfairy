@@ -2,12 +2,16 @@
 
 namespace App\Actions\Appointments;
 
+use App\Actions\Whatsapp\QueueAppointmentWhatsapp;
 use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentWhatsappType;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
 use App\Notifications\AppointmentApproved;
+use App\Support\AppointmentWhatsappMessage;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -20,9 +24,12 @@ class ApproveAppointment
         private readonly RescheduleAppointment $rescheduleAppointment,
         private readonly EnsureNoOverlappingAppointment $ensureNoOverlappingAppointment,
         private readonly LockSessionPractices $lockSessionPractices,
+        private readonly QueueAppointmentWhatsapp $queueWhatsapp,
+        private readonly AppointmentWhatsappMessage $whatsappMessage,
     ) {}
 
-    public function handle(Appointment $appointment, User $approver): Appointment
+    /** D-846, D-849: pesan DISETUJUI hanya untuk pendaftaran yang disetujui; pendaftaran asal yang diganti tidak diberi pesan. */
+    public function handle(Appointment $appointment, User $approver, WhatsappSendChoice $whatsapp): Appointment
     {
         // D-691: hanya pengganti ubah jadwal menulis audit (replaceOriginal) yang meminta kunci dokter dan cabang lewat FK; persetujuan biasa
         // tidak, sehingga tidak mengunci dokter. Kedua sesi (bisa dua dokter) dikunci bersama sebelum sesi, dibaca sebelum transaksi.
@@ -31,7 +38,7 @@ class ApproveAppointment
             Appointment::query()->whereKey($appointment->rescheduled_from_appointment_id)->valueOrFail('appointment_session_id'),
         ]);
 
-        return DB::transaction(function () use ($appointment, $approver, $practices): Appointment {
+        return DB::transaction(function () use ($appointment, $approver, $whatsapp, $practices): Appointment {
             if ($practices !== null) {
                 $this->lockSessionPractices->lock($practices);
             }
@@ -73,6 +80,8 @@ class ApproveAppointment
             ]);
             $this->recordAppointmentEvent->statusChanged($currentAppointment, from: AppointmentStatus::PendingApproval, actor: $approver);
             $session->increment('queue_version');
+            $currentAppointment->setRelation('patient', $patient);
+            $whatsapp->queueFor($this->queueWhatsapp, $this->whatsappMessage, $currentAppointment, AppointmentWhatsappType::Approved, $approver);
 
             if ($original !== null) {
                 $originalSession = $sessions->findOrFail($original->appointment_session_id);

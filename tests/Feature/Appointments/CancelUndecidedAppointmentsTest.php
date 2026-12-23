@@ -17,10 +17,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schedule;
 use Mockery\MockInterface;
 
 beforeEach(function () {
+    // Kiriman otomatis WhatsApp (PK-44.P) mendaftarkan job; di sini hanya notifikasi in-app yang diuji, jadi job tidak dijalankan.
+    Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2036-11-11 03:00:00', 'UTC'));
     $this->session = AppointmentSession::factory()->finished()->create(['capacity' => 3, 'queue_version' => 7]);
     $this->account = User::factory()->create();

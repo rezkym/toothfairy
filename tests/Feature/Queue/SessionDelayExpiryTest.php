@@ -16,6 +16,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\SessionDelayHistory;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 
 /*
@@ -85,10 +86,10 @@ it('D-707: tanda tetap ada saat pasien lain masih menunggu, lalu hilang saat pas
     $second = ($this->addPatient)();
     ($this->setDelay)();
 
-    app(MarkAppointmentNoShow::class)->handle($first, $this->actor);
+    app(MarkAppointmentNoShow::class)->handle($first, $this->actor, new WhatsappSendChoice(false, null));
     expect(($this->shown)())->toBe(40);
 
-    app(MarkAppointmentNoShow::class)->handle($second, $this->actor);
+    app(MarkAppointmentNoShow::class)->handle($second, $this->actor, new WhatsappSendChoice(false, null));
     ($this->expectCleared)(1);
 });
 
@@ -96,7 +97,7 @@ it('D-707: tanda hilang saat pasien terakhir Dibatalkan', function () {
     $patient = ($this->addPatient)();
     ($this->setDelay)();
 
-    app(CancelAppointment::class)->handle($patient, $this->actor, ['by_staff' => true, 'cancellation_reason' => 'Pasien berhalangan']);
+    app(CancelAppointment::class)->handle($patient, $this->actor, ['by_staff' => true, 'cancellation_reason' => 'Pasien berhalangan'], new WhatsappSendChoice(false, null));
 
     ($this->expectCleared)(1);
 });
@@ -106,7 +107,7 @@ it('D-707: tanda hilang saat pasien terakhir dipindah ke sesi lain', function ()
     ($this->setDelay)();
     $target = ($this->makeSession)('2026-12-18 09:00', '2026-12-18 12:00');
 
-    app(RescheduleAppointment::class)->handle($patient, $this->actor, $target, byStaff: true, reason: 'Pasien minta pindah');
+    app(RescheduleAppointment::class)->handle($patient, $this->actor, $target, byStaff: true, reason: 'Pasien minta pindah', whatsapp: new WhatsappSendChoice(false, null));
 
     ($this->expectCleared)(1);
     expect($target->refresh()->delay_minutes)->toBeNull();
@@ -115,7 +116,7 @@ it('D-707: tanda hilang saat pasien terakhir dipindah ke sesi lain', function ()
 it('D-708: tanda yang sudah hilang tidak muncul lagi saat pasien walk-in baru didaftarkan', function () {
     $patient = ($this->addPatient)();
     ($this->setDelay)();
-    app(MarkAppointmentNoShow::class)->handle($patient, $this->actor);
+    app(MarkAppointmentNoShow::class)->handle($patient, $this->actor, new WhatsappSendChoice(false, null));
 
     ($this->addPatient)();
 
@@ -125,7 +126,7 @@ it('D-708: tanda yang sudah hilang tidak muncul lagi saat pasien walk-in baru di
 it('D-708: pasien terakhir Tidak Hadir lalu dipulihkan tidak menghidupkan tanda, dan petugas dapat memasang ulang sebagai set', function () {
     $patient = ($this->addPatient)();
     ($this->setDelay)();
-    app(MarkAppointmentNoShow::class)->handle($patient, $this->actor);
+    app(MarkAppointmentNoShow::class)->handle($patient, $this->actor, new WhatsappSendChoice(false, null));
 
     app(RestoreAppointmentToQueue::class)->handle($patient, $this->actor);
     ($this->expectCleared)(1);
@@ -173,7 +174,7 @@ it('D-707: sesi yang digeser ke besok tidak membawa tanda hari sesi sebelumnya',
     ($this->addPatient)();
     ($this->setDelay)();
 
-    app(UpdateSession::class)->handle($this->session, ['date' => '2026-12-17'], $this->actor);
+    app(UpdateSession::class)->handle($this->session, ['date' => '2026-12-17'], $this->actor, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
     expect(($this->shown)())->toBeNull();
 
     ($this->at)('2026-12-17 09:30');
@@ -186,7 +187,7 @@ it('D-707: sesi Dibatalkan menghapus tanda, dan dibuka lagi tidak menghidupkanny
     ($this->addPatient)();
     ($this->setDelay)();
 
-    app(UpdateSession::class)->handle($this->session, ['state' => 'cancelled'], $this->actor);
+    app(UpdateSession::class)->handle($this->session, ['state' => 'cancelled'], $this->actor, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
     ($this->expectCleared)(1);
 
     app(UpdateSession::class)->handle($this->session->refresh(), ['state' => 'open'], $this->actor);

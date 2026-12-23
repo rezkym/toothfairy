@@ -138,7 +138,11 @@ function SessionListBody({
     const pending = session.pending_appointments;
     const reorderable = boxes.filter(isReorderable);
     const canReorder = session.can_reorder && reorderable.length >= 2;
-    const approval = useApproveAppointment({ onDone: onChanged });
+    // Dialog setujui (D-847): polling kalender dijeda selama dialog terbuka atau menyimpan.
+    const approval = useApproveAppointment({
+        onDone: onChanged,
+        onDialogOpenChange: onSavingChange,
+    });
     const label = PANEL_TEXT.sessionList.title(time);
 
     return (
@@ -164,7 +168,15 @@ function SessionListBody({
                             onOpen={(trigger) =>
                                 onOpenAppointment(box.id, trigger)
                             }
-                            onApprove={() => approval.approve(box.id)}
+                            onApprove={(trigger) =>
+                                approval.request(
+                                    {
+                                        id: box.id,
+                                        patientName: box.patient_name,
+                                    },
+                                    trigger,
+                                )
+                            }
                             onReject={(opener) =>
                                 setRejectTarget({
                                     target: {
@@ -223,6 +235,7 @@ function SessionListBody({
                 onRejected={onChanged}
                 onCloseAutoFocus={returnFocus}
             />
+            {approval.dialog}
         </div>
     );
 }

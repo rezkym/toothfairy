@@ -164,6 +164,8 @@ it('BOOK-10, D-142 butir 1, design/04-components/01-buttons-forms.md §1, design
         ->assertSeeIn('@cancel-appointment-back', 'Kembali')
         ->assertSeeIn('@cancel-appointment-confirm', 'Batalkan pendaftaran')
         ->assertScript('document.activeElement.dataset.test', 'cancel-appointment-back')
+        // D-847: "Jangan kirim" agar kolom alasan hanya berpetunjuk lama (D-845); jalur Kirim diuji Vitest dan test pop-up.
+        ->click('@whatsapp-skip')
         // Alasan wajib: kirim kosong → galat di bawah field, fokus ke field, dialog tetap terbuka, tanpa toast ganda.
         ->click('@cancel-appointment-confirm')
         ->assertSeeIn('#cancellation_reason-error', 'Alasan pembatalan wajib diisi.')

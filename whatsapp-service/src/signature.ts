@@ -5,11 +5,8 @@ const MAX_SKEW_SECONDS = 300;
 const TIMESTAMP_FORMAT = /^\d+$/;
 const SIGNATURE_FORMAT = /^[0-9a-f]{64}$/;
 
-/**
- * Metode dan jalur mentah (termasuk query, tanpa decode) yang ikut ditandatangani.
- * `null` = bentuk lama, hanya untuk empat rute lama [D-751].
- */
-export type SignedRequest = { method: string; path: string } | null;
+/** Metode dan jalur mentah termasuk query, tanpa decode [D-751]. */
+export type SignedRequest = { method: string; path: string };
 
 type VerifySignatureInput = {
     secret: string;
@@ -26,16 +23,10 @@ function signatureDigest(
     request: SignedRequest,
     rawBody: Buffer,
 ): Buffer {
-    const hmac = createHmac('sha256', secret).update(timestamp).update('.');
-
-    if (request !== null) {
-        hmac.update(request.method)
-            .update('.')
-            .update(request.path)
-            .update('.');
-    }
-
-    return hmac.update(rawBody).digest();
+    return createHmac('sha256', secret)
+        .update(`${timestamp}.${request.method}.${request.path}.`)
+        .update(rawBody)
+        .digest();
 }
 
 /** Isi header `X-Signature`; metode ditulis huruf besar. */
@@ -45,10 +36,7 @@ export function createSignature(
     request: SignedRequest,
     rawBody: Buffer,
 ): string {
-    const scope =
-        request === null
-            ? null
-            : { method: request.method.toUpperCase(), path: request.path };
+    const scope = { method: request.method.toUpperCase(), path: request.path };
 
     return signatureDigest(secret, timestamp, scope, rawBody).toString('hex');
 }
@@ -56,9 +44,8 @@ export function createSignature(
 /**
  * Memeriksa header `X-Timestamp` dan `X-Signature` (domains/12-whatsapp-service/backend.md §1):
  * signature = hex HMAC-SHA256(secret, timestamp + "." + METODE + "." + jalur + "." + rawBody),
- * atau tanpa metode dan jalur bila `request` null (bentuk lama), dihitung atas
- * byte mentah body. Metode dan jalur dipakai apa adanya. Hanya mengembalikan
- * benar/salah agar penyebab penolakan tidak bocor ke pemanggil.
+ * dihitung atas byte mentah body. Metode dan jalur dipakai apa adanya.
+ * Hanya mengembalikan benar/salah agar penyebab penolakan tidak bocor.
  */
 export function verifySignature(input: VerifySignatureInput): boolean {
     const { secret, timestamp, signature, rawBody, nowSeconds, request } =

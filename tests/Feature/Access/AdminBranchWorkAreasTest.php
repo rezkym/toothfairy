@@ -72,7 +72,7 @@ it('D-242 (2): setujui dan tolak pendaftaran cabang Admin berhasil; pendaftaran 
     $own = ($this->appointment)($this->sessionA, 'pendingApproval');
     $foreign = ($this->appointment)($this->sessionB, 'pendingApproval');
 
-    $this->actingAs($this->adminA)->post(route('staff.appointments.approve', $own))->assertSessionHasNoErrors()->assertRedirect();
+    $this->actingAs($this->adminA)->post(route('staff.appointments.approve', $own), ['whatsapp_send' => false])->assertSessionHasNoErrors()->assertRedirect();
     $this->post(route('staff.appointments.approve', $foreign))->assertNotFound();
 
     expect($own->refresh()->status)->toBe(AppointmentStatus::Registered)->and($foreign->refresh()->status)->toBe(AppointmentStatus::PendingApproval);
@@ -91,10 +91,10 @@ it('D-242 (2): detail, batal, dan ubah jadwal pendaftaran cabang Admin; cabang l
     $this->actingAs($this->adminA)->get(route('staff.appointments.show', $own))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('appointment.id', $own->id));
     $this->get(route('staff.appointments.show', $foreign))->assertNotFound();
-    $this->post(route('staff.appointments.reschedule', $own), ['appointment_session_id' => $target->id, 'reason' => 'Alasan uji'])->assertSessionHasNoErrors();
+    $this->post(route('staff.appointments.reschedule', $own), ['appointment_session_id' => $target->id, 'reason' => 'Alasan uji', 'whatsapp_send' => false])->assertSessionHasNoErrors();
     $replacement = Appointment::query()->where('rescheduled_from_appointment_id', $own->id)->first();
     expect($replacement?->appointment_session_id)->toBe($target->id);
-    $this->post(route('staff.appointments.cancel', $replacement), ['cancellation_reason' => 'Pasien berhalangan'])->assertSessionHasNoErrors();
+    $this->post(route('staff.appointments.cancel', $replacement), ['cancellation_reason' => 'Pasien berhalangan', 'whatsapp_send' => false])->assertSessionHasNoErrors();
     expect($replacement->refresh()->status)->toBe(AppointmentStatus::Cancelled);
     $this->actingAs($this->adminNone)->get(route('staff.appointments.show', $own))->assertForbidden();
 });

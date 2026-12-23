@@ -259,3 +259,20 @@ it('D-602: --days dengan argumen log kelompok yang dapat diatur tidak mengalahka
 
     $this->assertDatabaseHas('activity_log', ['id' => $auth]);
 });
+
+// ---------------------------------------------------------------- catatan pengiriman WhatsApp bukan catatan aktivitas (PK-44.13, D-825, D-827)
+
+it('D-825, D-827, PK-44.13, kasus 7: activitylog:clean --force tidak menyentuh whatsapp_delivery_attempts, walau catatan pengiriman 20 × 365 hari (penjaga; domains/10-reports-audit/backend.md §3.4)', function () {
+    $createdAt = now()->subDays(20 * 365);
+    DB::table('whatsapp_delivery_attempts')->insert([
+        'otp_challenge_id' => null, 'kind' => 'notification', 'sender' => 'main', 'destination_masked' => '0812••••7890',
+        'request_id' => '0b7e3f52-6c1d-4a8e-9f21-3d5c8e7a1b40', 'attempt_number' => 1, 'delivery_state' => 'accepted_by_client',
+        'created_at' => $createdAt, 'updated_at' => $createdAt,
+    ]);
+    $audit = agedActivityLogRow('whatsapp', 400);
+
+    $this->artisan('activitylog:clean', ['--force' => true])->expectsOutputToContain('Deleted 1 record(s) from the activity log.')->assertSuccessful();
+
+    $this->assertDatabaseMissing('activity_log', ['id' => $audit]);
+    $this->assertDatabaseCount('whatsapp_delivery_attempts', 1);
+});

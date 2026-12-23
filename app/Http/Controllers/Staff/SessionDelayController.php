@@ -20,6 +20,12 @@ class SessionDelayController extends Controller
         $result = $saveSessionDelay->handle($session, $delay, $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => $this->savedMessage($result, $delay['minutes'])]);
 
+        if ($result['notice_recipient_count'] > 0) {
+            Inertia::flash('delayWhatsapp', [
+                'session_id' => $session->id, 'history_ids' => $result['notice_history_ids'], 'recipient_count' => $result['notice_recipient_count'],
+            ]);
+        }
+
         return back();
     }
 

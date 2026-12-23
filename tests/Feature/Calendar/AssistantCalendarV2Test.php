@@ -195,7 +195,7 @@ it('R2a T13 (a): move_target hanya data props; server tetap 422 untuk sesi tujua
     $appointment = ($this->make)(AppointmentStatus::Registered, 1);
     $far = ($this->makeSession)(['starts_at' => '2038-01-10 02:00:00', 'ends_at' => '2038-01-10 03:00:00']);
     expect(($this->sessionOf)(($this->calendar)('?date=2038-01-10'), $far->id)['move_target'])->toBe(['available' => true, 'reason' => null]);
-    $this->actingAs($this->assistant)->postJson(route('staff.appointments.reschedule', $appointment), ['appointment_session_id' => $far->id, 'reason' => 'Pindah'])
+    $this->actingAs($this->assistant)->postJson(route('staff.appointments.reschedule', $appointment), ['whatsapp_send' => false, 'appointment_session_id' => $far->id, 'reason' => 'Pindah'])
         ->assertUnprocessable()->assertJsonValidationErrors('appointment_session_id');
 });
 

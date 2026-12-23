@@ -36,7 +36,8 @@ export function DetailFooter({
     processing: boolean;
     onOpenWizard: (opener: HTMLElement) => void;
     onComplete: () => void;
-    onApprove: () => void;
+    /** Pemicu = tombol Setujui: fokus kembali ke sini setelah dialog setujui ditutup (D-847). */
+    onApprove: (trigger: HTMLElement) => void;
     onReject: (opener: HTMLElement) => void;
     /** Tidak ada = halaman tidak menyediakan dialog Pindahkan (tombol tidak dirender). */
     onMoveRequest?: (opener: HTMLElement) => void;
@@ -154,7 +155,8 @@ function PendingFooter({
 }: {
     detail: CalendarAppointmentDetail;
     processing: boolean;
-    onApprove: () => void;
+    /** Pemicu = tombol Setujui: fokus kembali ke sini setelah dialog setujui ditutup (D-847). */
+    onApprove: (trigger: HTMLElement) => void;
     onReject: (opener: HTMLElement) => void;
 }) {
     const { actions } = detail;
@@ -168,7 +170,7 @@ function PendingFooter({
                     type="button"
                     className="h-11 w-full min-w-0 md:h-11"
                     disabled={processing}
-                    onClick={onApprove}
+                    onClick={(event) => onApprove(event.currentTarget)}
                 >
                     {processing && <Spinner />}
                     {PANEL_TEXT.detail.approve}

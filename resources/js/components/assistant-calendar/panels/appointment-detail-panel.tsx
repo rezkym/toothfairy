@@ -137,6 +137,13 @@ export function AppointmentDetailPanel({
     );
 }
 
+/** Judul panel detail: tujuan fokus bila tombol pemicu dialog sudah hilang. */
+function panelHeading(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(
+        '[data-test="calendar-panel-detail"] h2',
+    );
+}
+
 function DetailContent({
     detail,
     saveSummary,
@@ -162,7 +169,13 @@ function DetailContent({
         onAccessLost,
     });
     // Setujui bersama kotak kalender dan panel daftar sesi (R2-REVIEW R5); 403/404 menutup tumpukan.
-    const approval = useApproveAppointment({ onDone, onAccessLost });
+    // Dialog setujui (D-847): polling kalender dijeda selama dialog terbuka atau menyimpan.
+    const approval = useApproveAppointment({
+        onDone,
+        onAccessLost,
+        onDialogOpenChange: onSavingChange,
+        fallbackFocus: panelHeading,
+    });
     const [rejectOpener, setRejectOpener] = useState<HTMLElement | null>(null);
     // Dibaca saat dialog sudah tertutup (state `rejectOpener` sudah null).
     const rejectOpenerRef = useRef<HTMLElement | null>(null);
@@ -228,7 +241,12 @@ function DetailContent({
                     }
                     onOpenWizard={(opener) => onOpenWizard(undefined, opener)}
                     onComplete={() => actions.select('complete')}
-                    onApprove={() => approval.approve(detail.id)}
+                    onApprove={(trigger) =>
+                        approval.request(
+                            { id: detail.id, patientName: detail.patient_name },
+                            trigger,
+                        )
+                    }
                     onReject={setRejecting}
                     onMoveRequest={
                         onMoveRequest === undefined
@@ -253,13 +271,13 @@ function DetailContent({
                     const target =
                         opener !== null && opener.isConnected
                             ? opener
-                            : document.querySelector<HTMLElement>(
-                                  '[data-test="calendar-panel-detail"] h2',
-                              );
+                            : panelHeading();
                     target?.focus();
                 }}
             />
+            {approval.dialog}
             <StatusConfirmDialog
+                appointmentId={detail.id}
                 kind={actions.confirmKind}
                 patientName={detail.patient_name}
                 processing={actions.processing}

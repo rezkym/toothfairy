@@ -13,6 +13,7 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -43,7 +44,7 @@ it('domains/05-queue/spec.md §3 QUEUE-05 (dulu Q44): registered, late, atau wai
     $appointment = ($this->makeRow)($from, 3, 5);
     $checkedInAt = $appointment->refresh()->checked_in_at?->toISOString();
 
-    $result = app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff);
+    $result = app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff, new WhatsappSendChoice(false, null));
 
     $appointment->refresh();
     expect($result->id)->toBe($appointment->id)
@@ -70,7 +71,7 @@ it('TC-44, QUEUE-05: boleh sebelum batas toleransi, sebelum sesi mulai, dan sesu
     // Sesi 01:00, toleransi 15 menit → batas 01:15; 01:05 masih di bawah batas (belum Terlambat).
     $appointment = ($this->makeRow)(AppointmentStatus::Registered, 1);
 
-    app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff);
+    app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff, new WhatsappSendChoice(false, null));
 
     expect($appointment->refresh()->status)->toBe(AppointmentStatus::NoShow);
     $event = AppointmentEvent::query()->sole();
@@ -86,7 +87,7 @@ it('D-556, domains/04-booking/spec.md §4.2: Tidak Hadir mengembalikan tempat ke
     $count = fn (): int => Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();
     expect($count())->toBe(2);
 
-    app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff);
+    app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff, new WhatsappSendChoice(false, null));
 
     expect($count())->toBe(1)->and($this->session->refresh()->capacity)->toBe($this->session->capacity)
         ->and($appointment->refresh()->status)->toBe(AppointmentStatus::NoShow);
@@ -101,7 +102,7 @@ it('D-556: sesi kapasitas 10 penuh, Budi Tidak Hadir, sisa kuota 1 di ringkasan 
     $remaining = fn (): int => $this->getJson(route('polling.sessions.summary', $this->session))->assertOk()->json('remaining_capacity');
     expect($remaining())->toBe(0);
 
-    app(MarkAppointmentNoShow::class)->handle($budi, $this->staff);
+    app(MarkAppointmentNoShow::class)->handle($budi, $this->staff, new WhatsappSendChoice(false, null));
 
     expect($remaining())->toBe(1);
     $owner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
@@ -122,7 +123,7 @@ it('D-556: pasien lain bisa didaftarkan walk-in ke sesi yang tadinya penuh begit
     $absent = ($this->makeRow)(AppointmentStatus::Registered, 2, 2, 'Pasien Absen');
     expect(fn () => app(CreateStaffAppointment::class)->handle($this->staff, Patient::factory()->create(), $this->session))->toThrow(AppointmentCapacityExceeded::class);
 
-    app(MarkAppointmentNoShow::class)->handle($absent, $this->staff);
+    app(MarkAppointmentNoShow::class)->handle($absent, $this->staff, new WhatsappSendChoice(false, null));
 
     expect(app(CreateStaffAppointment::class)->handle($this->staff, Patient::factory()->create(), $this->session)->status)->toBe(AppointmentStatus::Registered);
 });
@@ -131,7 +132,7 @@ it('D-556: kegagalan Tidak Hadir tidak membuka kuota (tanpa langkah terpisah di 
     $completed = ($this->makeRow)(AppointmentStatus::Completed, 1);
     $count = fn (): int => Appointment::query()->consumingCapacity()->where('appointment_session_id', $this->session->id)->count();
 
-    expect(fn () => app(MarkAppointmentNoShow::class)->handle($completed, $this->staff))->toThrow(ValidationException::class);
+    expect(fn () => app(MarkAppointmentNoShow::class)->handle($completed, $this->staff, new WhatsappSendChoice(false, null)))->toThrow(ValidationException::class);
 
     expect($count())->toBe(1);
 });
@@ -141,7 +142,7 @@ it('QUEUE-04, D-48: Tidak Hadir dari status selain registered/late/waiting ditol
     $before = $appointment->refresh()->getRawOriginal();
 
     try {
-        app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff);
+        app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff, new WhatsappSendChoice(false, null));
         $this->fail('Transisi ilegal harus ditolak.');
     } catch (ValidationException $exception) {
         expect($exception->status)->toBe(422)->and($exception->errors())->toBe([
@@ -159,9 +160,9 @@ it('QUEUE-04, D-48: Tidak Hadir dari status selain registered/late/waiting ditol
 it('QUEUE-04, D-147: model basi dibaca ulang setelah kunci sehingga Tidak Hadir ganda ditolak', function () {
     $appointment = ($this->makeRow)(AppointmentStatus::Registered, 1);
     $stale = Appointment::query()->findOrFail($appointment->id);
-    app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff);
+    app(MarkAppointmentNoShow::class)->handle($appointment, $this->staff, new WhatsappSendChoice(false, null));
 
-    expect(fn () => app(MarkAppointmentNoShow::class)->handle($stale, $this->staff))->toThrow(ValidationException::class);
+    expect(fn () => app(MarkAppointmentNoShow::class)->handle($stale, $this->staff, new WhatsappSendChoice(false, null)))->toThrow(ValidationException::class);
     expect($this->session->refresh()->queue_version)->toBe(5);
     $this->assertDatabaseCount('appointment_events', 1);
 });
@@ -169,7 +170,7 @@ it('QUEUE-04, D-147: model basi dibaca ulang setelah kunci sehingga Tidak Hadir 
 it('TC-22, QUEUE-07: pasien Tidak Hadir tidak memblokir; Panggil berikutnya memanggil pasien menunggu berikutnya', function () {
     $absent = ($this->makeRow)(AppointmentStatus::Waiting, 1, 1, 'Pasien Absen');
     $next = ($this->makeRow)(AppointmentStatus::Waiting, 2, 2, 'Rina Aulia');
-    $this->actingAs($this->staff)->from('/staff/queue')->post(route('staff.appointments.no-show', $absent))
+    $this->actingAs($this->staff)->from('/staff/queue')->post(route('staff.appointments.no-show', $absent), ['whatsapp_send' => false])
         ->assertRedirect('/staff/queue')->assertSessionHasNoErrors();
 
     $this->post(route('staff.queue.call-next', $this->session))->assertRedirect()->assertSessionHasNoErrors();
@@ -184,7 +185,7 @@ it('TC-22, QUEUE-07: pasien Tidak Hadir tidak memblokir; Panggil berikutnya mema
 it('QUEUE-05, D-152: route no-show memberi toast, mengabaikan body, dan tercatat', function () {
     $appointment = ($this->makeRow)(AppointmentStatus::Late, 4);
     $this->actingAs($this->staff)->from('/staff/queue?session_id='.$this->session->id)
-        ->post(route('staff.appointments.no-show', $appointment), ['status' => 'completed', 'queue_number' => 99, 'reason' => 'abaikan'])
+        ->post(route('staff.appointments.no-show', $appointment), ['whatsapp_send' => false, 'status' => 'completed', 'queue_number' => 99, 'reason' => 'abaikan'])
         ->assertRedirect('/staff/queue?session_id='.$this->session->id)->assertSessionHasNoErrors();
 
     expect($appointment->refresh()->status)->toBe(AppointmentStatus::NoShow)->and($appointment->queue_number)->toBe(4)
@@ -196,7 +197,7 @@ it('QUEUE-05, D-152: route no-show memberi toast, mengabaikan body, dan tercatat
 
 it('D-48, D-152: Tidak Hadir dari status ilegal lewat HTTP memberi 422 key status tanpa perubahan', function (AppointmentStatus $status) {
     $appointment = ($this->makeRow)($status, 1);
-    $this->actingAs($this->staff)->postJson(route('staff.appointments.no-show', $appointment))
+    $this->actingAs($this->staff)->postJson(route('staff.appointments.no-show', $appointment), ['whatsapp_send' => false])
         ->assertUnprocessable()->assertJsonValidationErrors('status');
     expect($appointment->refresh()->status)->toBe($status)->and($this->session->refresh()->queue_version)->toBe(4);
     $this->assertDatabaseCount('appointment_events', 0);
@@ -204,9 +205,9 @@ it('D-48, D-152: Tidak Hadir dari status ilegal lewat HTTP memberi 422 key statu
 
 it('D-148, D-152: tanpa login diarahkan ke login dan tanpa queue.manage 403 tanpa perubahan', function () {
     $appointment = ($this->makeRow)(AppointmentStatus::Registered, 1);
-    $this->post(route('staff.appointments.no-show', $appointment))->assertRedirect(route('login'));
+    $this->post(route('staff.appointments.no-show', $appointment), ['whatsapp_send' => false])->assertRedirect(route('login'));
 
     $outsider = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
-    $this->actingAs($outsider)->postJson(route('staff.appointments.no-show', $appointment))->assertForbidden();
+    $this->actingAs($outsider)->postJson(route('staff.appointments.no-show', $appointment), ['whatsapp_send' => false])->assertForbidden();
     expect($appointment->refresh()->status)->toBe(AppointmentStatus::Registered);
 });

@@ -4,6 +4,7 @@ import {
     fireEvent,
     render,
     screen,
+    within,
 } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import {
@@ -27,6 +28,7 @@ import {
     needsAttentionAppointments,
     needsAttentionRow,
 } from '@/components/dashboard/needs-attention-fixtures';
+import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
 import AssistantDashboard from '@/pages/staff/assistant-dashboard';
 import type {
     AssistantDashboardProps,
@@ -106,6 +108,13 @@ vi.mock(
 
 // Panel asli (milik worker P, tes sendiri di `panels/`): di sini diganti pengganti yang menampilkan state dan
 // memperlihatkan callback `CalendarPanelsProps` agar kontraknya bisa dites.
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
+
 vi.mock('@/components/assistant-calendar/panels/calendar-panels', async () => {
     const { useEffect } = await import('react');
 
@@ -151,6 +160,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    resetRecipientsHook();
     vi.useRealTimers();
     vi.unstubAllGlobals();
 });
@@ -391,6 +401,57 @@ describe('assistant-dashboard — reload dan penyimpanan (S3)', () => {
         });
 
         expect(reload).toHaveBeenCalledTimes(1);
+    });
+});
+
+// Sumber: spec tukang 3b §3.3 (dialog setujui di kalender; polling dijeda selama dialog terbuka atau menyimpan), D-847.
+describe('assistant-dashboard — dialog setujui dari kotak menunggu (D-847)', () => {
+    it('polling dijeda selama dialog setujui terbuka dan lanjut setelah ditutup; fokus kembali ke tombol pemicu', async () => {
+        vi.useFakeTimers();
+        render(
+            <AssistantDashboard
+                {...props({
+                    calendar: makeCalendar({
+                        columns: [
+                            makeColumn({
+                                sessions: [
+                                    makeSession({
+                                        pending_appointments: [
+                                            makePendingAppointment({
+                                                id: 50,
+                                                patient_name: 'Siti',
+                                            }),
+                                        ],
+                                    }),
+                                ],
+                            }),
+                        ],
+                    }),
+                })}
+            />,
+        );
+
+        const trigger = screen.getByRole('button', { name: 'Setujui Siti' });
+        fireEvent.click(trigger);
+        act(() => {
+            vi.advanceTimersByTime(30_000);
+        });
+
+        expect(reload).not.toHaveBeenCalled();
+
+        fireEvent.click(
+            within(
+                screen.getByRole('dialog', {
+                    name: 'Setujui pendaftaran Siti?',
+                }),
+            ).getByRole('button', { name: 'Kembali' }),
+        );
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(document.activeElement).toBe(trigger);
     });
 });
 
@@ -853,7 +914,7 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         ).toContain('Tolak pendaftaran Siti?');
     });
 
-    it('Setujui cepat: POST approve tanpa body, preserveScroll', () => {
+    it('Setujui cepat: dialog setujui (D-847) lalu POST approve berisi pilihan Kirim, preserveScroll', () => {
         render(
             <AssistantDashboard
                 {...props({
@@ -878,10 +939,18 @@ describe('assistant-dashboard — v2: daftar sesi, dialog Pindahkan, tolak, pons
         );
 
         fireEvent.click(screen.getByRole('button', { name: 'Setujui Siti' }));
+        expect(post).not.toHaveBeenCalled();
+        fireEvent.click(
+            within(
+                screen.getByRole('dialog', {
+                    name: 'Setujui pendaftaran Siti?',
+                }),
+            ).getByRole('button', { name: 'Setujui' }),
+        );
 
         expect(post).toHaveBeenCalledWith(
             '/staff/appointments/50/approve',
-            {},
+            { whatsapp_send: true },
             expect.objectContaining({ preserveScroll: true }),
         );
     });

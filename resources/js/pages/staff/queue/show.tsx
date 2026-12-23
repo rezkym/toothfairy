@@ -43,6 +43,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SessionDelayWhatsappDialog } from '@/components/whatsapp/session-delay-whatsapp-dialog';
+import type { SessionDelayWhatsappTarget } from '@/components/whatsapp/session-delay-whatsapp-dialog';
 import { POLLING_INTERVAL_FAST_MS, usePolling } from '@/hooks/use-polling';
 import { formatLongDate } from '@/lib/format-date';
 import { queue as queuePolling } from '@/routes/polling/staff/sessions';
@@ -185,10 +187,36 @@ export default function QueueShow({
     const [delayDialog, setDelayDialog] = useState<DelayDialog | null>(null);
     const [delayDialogOpen, setDelayDialogOpen] = useState(false);
     const delayOutcome = useRef<DelayOutcome>(null);
+    // Salinan flash `delayWhatsapp` (satu per simpanan) dan pop-up pemberitahuannya; polling tidak menyentuhnya [D-938].
+    const [delayWhatsapp, setDelayWhatsapp] =
+        useState<SessionDelayWhatsappTarget | null>(null);
+    const [delayWhatsappOpen, setDelayWhatsappOpen] = useState(false);
     const pendingFocus = useRef<PendingFocus>(null);
     const callNextReason = reordering
         ? REORDERING_REASON
         : callNextState.reason;
+
+    // Flash `delayWhatsapp` datang pada respons simpan jadwal mundur yang mengubah menit; disalin sekali, pop-up dibuka sesudah dialog jadwal mundur menutup.
+    useEffect(() => {
+        return router.on('flash', (event) => {
+            const notice = (event as CustomEvent).detail?.flash
+                ?.delayWhatsapp as
+                | {
+                      session_id: number;
+                      history_ids: number[];
+                      recipient_count: number;
+                  }
+                | undefined;
+
+            if (notice) {
+                setDelayWhatsapp({
+                    sessionId: notice.session_id,
+                    historyIds: notice.history_ids,
+                    recipientCount: notice.recipient_count,
+                });
+            }
+        });
+    }, []);
 
     // Tombol aksi bisa hilang setelah props baru: fokus ke aksi baris yang sama, selain itu ke menu barisnya (D-149 butir 10).
     // Dijalankan setelah `processing` selesai: tombol nonaktif tidak bisa menerima fokus.
@@ -263,26 +291,8 @@ export default function QueueShow({
         setDelayDialogOpen(true);
     }
 
-    /**
-     * Fokus sesudah dialog jadwal mundur menutup: tutup tanpa simpan → pemicu; sesudah pasang atau ubah → "Ubah"; sesudah hapus → "Jadwal mundur".
-     * Tujuan yang tidak ada atau nonaktif (mis. tombol nonaktif karena sesi tanpa pasien) jatuh ke judul bagian header [D-715].
-     */
-    function focusDelayTarget(event: Event) {
-        event.preventDefault();
-
-        const outcome = delayOutcome.current;
-
-        delayOutcome.current = null;
-
-        const candidates =
-            outcome === 'saved'
-                ? ['queue-delay-edit', 'queue-delay-open']
-                : outcome === 'removed'
-                  ? ['queue-delay-open']
-                  : delayDialog === null
-                    ? []
-                    : [delayDialog.trigger];
-
+    /** Fokus ke kandidat pertama yang ada dan aktif; tujuan yang tidak ada atau nonaktif jatuh ke judul bagian header [D-715]. */
+    function focusFirst(candidates: string[]) {
         for (const testId of [...candidates, 'queue-header-title']) {
             const element = document.querySelector<HTMLButtonElement>(
                 `[data-test="${testId}"]`,
@@ -294,6 +304,41 @@ export default function QueueShow({
                 return;
             }
         }
+    }
+
+    /**
+     * Fokus sesudah dialog jadwal mundur menutup: tutup tanpa simpan → pemicu; sesudah pasang atau ubah → "Ubah"; sesudah hapus → "Jadwal mundur".
+     * Sesudah simpan yang membawa flash `delayWhatsapp`, pop-up pemberitahuan dibuka lebih dulu dan fokus menunggu sampai pop-up itu menutup [D-938].
+     */
+    function focusDelayTarget(event: Event) {
+        event.preventDefault();
+
+        const outcome = delayOutcome.current;
+
+        if (outcome === 'saved' && delayWhatsapp !== null) {
+            setDelayWhatsappOpen(true);
+
+            return;
+        }
+
+        delayOutcome.current = null;
+        focusFirst(
+            outcome === 'saved'
+                ? ['queue-delay-edit', 'queue-delay-open']
+                : outcome === 'removed'
+                  ? ['queue-delay-open']
+                  : delayDialog === null
+                    ? []
+                    : [delayDialog.trigger],
+        );
+    }
+
+    /** Sesudah pop-up pemberitahuan menutup, apa pun pilihannya: salinan dikosongkan dan fokus seperti sesudah simpan biasa [D-938]. */
+    function focusAfterDelayWhatsapp(event: Event) {
+        event.preventDefault();
+        delayOutcome.current = null;
+        setDelayWhatsapp(null);
+        focusFirst(['queue-delay-edit', 'queue-delay-open']);
     }
 
     function closeReorder() {
@@ -691,6 +736,12 @@ export default function QueueShow({
                     delayOutcome.current = 'saved';
                 }}
                 onCloseAutoFocus={focusDelayTarget}
+            />
+            <SessionDelayWhatsappDialog
+                target={delayWhatsapp}
+                open={delayWhatsappOpen && delayWhatsapp !== null}
+                onOpenChange={setDelayWhatsappOpen}
+                onCloseAutoFocus={focusAfterDelayWhatsapp}
             />
             <RemoveSessionDelayDialog
                 target={

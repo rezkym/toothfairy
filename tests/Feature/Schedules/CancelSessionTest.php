@@ -16,6 +16,7 @@ use App\Models\Visit;
 use App\Notifications\AppointmentCancelledByStaff;
 use App\Notifications\AppointmentCancelledWithSession;
 use App\Notifications\SessionChanged;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ beforeEach(function () {
         ->for(Patient::factory()->state(['account_user_id' => User::factory(), ...$patient]))
         ->create(['appointment_session_id' => $this->session->id, 'status' => $status, ...$appointment]);
     $this->cancelSession = fn (array $changes = []): AppointmentSession => app(UpdateSession::class)
-        ->handle($this->session, ['state' => 'cancelled', ...$changes], $this->staff);
+        ->handle($this->session, ['state' => 'cancelled', ...$changes], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
     $this->affectedRows = fn (): array => $this->actingAs($this->staff)->get(route('staff.sessions.index', ['date' => '2026-12-21']))
         ->assertOk()->viewData('page')['props']['sessions']['data'][0]['affected_appointments'];
 });
@@ -59,7 +60,7 @@ it('PK-27, D-436: pendaftaran berjalan ikut Dibatalkan dengan pelaku, alasan, sa
     $appointment = ($this->book)($status, appointment: ['queue_number' => 5, 'sort_order' => 8]);
     expect($this->session->appointments()->consumingCapacity()->count())->toBe(1);
 
-    $this->actingAs($this->staff)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled'])
+    $this->actingAs($this->staff)->patch(route('staff.sessions.update', $this->session), ['state' => 'cancelled', 'whatsapp_send' => false])
         ->assertRedirect(route('staff.sessions.index'))->assertSessionHasNoErrors();
 
     $appointment->refresh();
@@ -283,7 +284,7 @@ it('PK-27, D-645: pendaftaran yang lebih dulu dibatalkan petugas atau pasien tid
     $appointment = ($this->book)();
     $account = $appointment->patient->accountUser;
     $account->assignRole('patient');
-    app(CancelAppointment::class)->handle($appointment, $byStaff ? $this->staff : $account, ['by_staff' => $byStaff, 'cancellation_reason' => $byStaff ? 'Dokter berhalangan' : null]);
+    app(CancelAppointment::class)->handle($appointment, $byStaff ? $this->staff : $account, ['by_staff' => $byStaff, 'cancellation_reason' => $byStaff ? 'Dokter berhalangan' : null], $byStaff ? new WhatsappSendChoice(false, null) : null);
     $before = $appointment->refresh()->getRawOriginal();
 
     ($this->cancelSession)();
@@ -300,7 +301,7 @@ it('PK-27, D-645: petugas atau pasien yang membatalkan sesaat sesudah sesi dibat
     ($this->cancelSession)();
     $before = $appointment->refresh()->getRawOriginal();
 
-    expect(fn () => app(CancelAppointment::class)->handle($appointment, $byStaff ? $this->staff : $account, ['by_staff' => $byStaff, 'cancellation_reason' => $byStaff ? 'Dokter berhalangan' : null]))
+    expect(fn () => app(CancelAppointment::class)->handle($appointment, $byStaff ? $this->staff : $account, ['by_staff' => $byStaff, 'cancellation_reason' => $byStaff ? 'Dokter berhalangan' : null], $byStaff ? new WhatsappSendChoice(false, null) : null))
         ->toThrow(ValidationException::class, 'Status pendaftaran tidak dapat diubah dari "Dibatalkan" ke "Dibatalkan".');
 
     expect($appointment->refresh()->getRawOriginal())->toBe($before)
@@ -397,7 +398,7 @@ it('PK-28a, D-103: perubahan jam tanpa pembatalan tetap memakai SessionChanged d
     Notification::fake();
     $appointment = ($this->book)();
 
-    app(UpdateSession::class)->handle($this->session, ['start_time' => '08:30'], $this->staff);
+    app(UpdateSession::class)->handle($this->session, ['start_time' => '08:30'], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
 
     Notification::assertSentToTimes($appointment->patient->accountUser, SessionChanged::class, 1);
     Notification::assertCount(1);
@@ -426,9 +427,9 @@ it('PK-28b, D-480, D-568: daftar terdampak memuat yang batal karena sesi dengan 
 it('PK-28b, D-645: yang batal sendiri sebelum sesi dibatalkan, walau pernah terdampak perubahan jam, tidak tampil', function () {
     $cancelledEarlier = ($this->book)();
     $cancelledWithSession = ($this->book)();
-    app(UpdateSession::class)->handle($this->session, ['start_time' => '08:30'], $this->staff);
+    app(UpdateSession::class)->handle($this->session, ['start_time' => '08:30'], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
     // Alasan yang diketik petugas kebetulan sama persis; yang menentukan adalah jalur pembatalannya.
-    app(CancelAppointment::class)->handle($cancelledEarlier, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Sesi dibatalkan oleh klinik.']);
+    app(CancelAppointment::class)->handle($cancelledEarlier, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Sesi dibatalkan oleh klinik.'], new WhatsappSendChoice(false, null));
 
     ($this->cancelSession)();
 
@@ -440,7 +441,7 @@ it('PK-28b, D-645: pendaftaran baru yang dibatalkan sendiri sesudah sesi dibuka 
     ($this->cancelSession)();
     app(UpdateSession::class)->handle($this->session, ['state' => 'open'], $this->staff);
     $later = ($this->book)();
-    app(CancelAppointment::class)->handle($later, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Dokter berhalangan']);
+    app(CancelAppointment::class)->handle($later, $this->staff, ['by_staff' => true, 'cancellation_reason' => 'Dokter berhalangan'], new WhatsappSendChoice(false, null));
 
     expect(array_column(($this->affectedRows)(), 'id'))->toBe([$withSession->id]);
 });
@@ -482,7 +483,7 @@ it('PK-28b, D-104: jumlah query daftar sesi sama untuk satu dan banyak pendaftar
     foreach (range(1, 3) as $index) {
         Appointment::factory()->for(Patient::factory()->state(['phone' => null, 'account_user_id' => User::factory()]))->create(['appointment_session_id' => $other->id]);
     }
-    app(UpdateSession::class)->handle($other, ['state' => 'cancelled'], $this->staff);
+    app(UpdateSession::class)->handle($other, ['state' => 'cancelled'], $this->staff, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null));
 
     expect($load())->toBe($single);
     $this->get(route('staff.sessions.index', ['date' => '2026-12-21']))->assertInertia(fn (Assert $page) => $page

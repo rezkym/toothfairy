@@ -59,7 +59,7 @@ it('PK-38, D-696: menunggu persetujuan pada sesi lewat bukan pasien tersisa: tet
 it('PK-38, D-696: Tandai Tidak Hadir dari halaman detail memakai rute antrean yang sama dan diterima setelah sesi lewat', function () {
     $appointment = Appointment::factory()->registered()->for($this->passed, 'session')->create(['status' => 'waiting']);
 
-    $this->actingAs($this->registrar)->post(route('staff.appointments.no-show', $appointment))->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->registrar)->post(route('staff.appointments.no-show', $appointment), ['whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
 
     expect($appointment->refresh()->status)->toBe(AppointmentStatus::NoShow);
 });

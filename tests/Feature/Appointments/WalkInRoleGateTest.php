@@ -60,7 +60,7 @@ function roleGateRequests(object $test): array
             'patient_mode' => 'existing', 'patient_id' => $test->patient->id,
             'appointment_session_id' => $test->target->id, 'identity_verified' => true,
         ]],
-        'simpan ubah jadwal' => ['POST', route('staff.appointments.reschedule', $test->booking, false), ['appointment_session_id' => $test->target->id, 'reason' => 'Alasan uji']],
+        'simpan ubah jadwal' => ['POST', route('staff.appointments.reschedule', $test->booking, false), ['appointment_session_id' => $test->target->id, 'reason' => 'Alasan uji', 'whatsapp_send' => false]],
     ];
 }
 

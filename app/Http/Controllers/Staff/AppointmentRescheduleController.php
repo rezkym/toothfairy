@@ -10,6 +10,7 @@ use App\Http\Resources\WalkInAlternativeSessionResource;
 use App\Http\Resources\WalkInBookingResource;
 use App\Models\Appointment;
 use App\Support\ClinicClock;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,7 @@ class AppointmentRescheduleController extends Controller
     public function reschedule(RescheduleAppointmentRequest $request, Appointment $appointment, RescheduleAppointment $rescheduleAppointment): RedirectResponse|JsonResponse
     {
         try {
-            $replacement = $rescheduleAppointment->handle($appointment, $request->user(), $request->appointmentSession(), byStaff: true, reason: $request->validated('reason'));
+            $replacement = $rescheduleAppointment->handle($appointment, $request->user(), $request->appointmentSession(), byStaff: true, reason: $request->validated('reason'), whatsapp: WhatsappSendChoice::fromRequest($request));
         } catch (AppointmentCapacityExceeded $exception) {
             return $this->capacityExceeded($request, $exception);
         }

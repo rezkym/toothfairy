@@ -24,8 +24,8 @@ it('TC-50, D-120: dokter tanpa asisten menyetujui dan menolak pendaftaran prakti
     $approved = Appointment::factory()->create(['appointment_session_id' => $session->id]);
     $rejected = Appointment::factory()->create(['appointment_session_id' => $session->id]);
 
-    $this->actingAs($owner)->post(route('staff.appointments.approve', $approved))->assertRedirect()->assertSessionHasNoErrors();
-    $this->post(route('staff.appointments.reject', $rejected), ['rejection_reason' => 'Pilih sesi lain'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($owner)->post(route('staff.appointments.approve', $approved), ['whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post(route('staff.appointments.reject', $rejected), ['rejection_reason' => 'Pilih sesi lain', 'whatsapp_send' => false])->assertRedirect()->assertSessionHasNoErrors();
 
     expect($approved->refresh()->status)->toBe(AppointmentStatus::Registered)
         ->and($approved->queue_number)->toBe(1)

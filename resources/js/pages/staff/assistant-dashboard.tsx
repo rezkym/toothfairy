@@ -12,6 +12,7 @@ import { useHighlightedAppointments } from '@/components/assistant-calendar/use-
 import { useMoveDialog } from '@/components/assistant-calendar/use-move-dialog';
 import { RejectDialog } from '@/components/appointments/reject-dialog';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
+import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import { Card } from '@/components/ui/card';
 import { useIsPhone } from '@/hooks/use-is-phone';
 import { attentionTotal } from '@/components/dashboard/needs-attention-text';
@@ -65,8 +66,15 @@ export default function AssistantDashboard({
     const [reject, setReject] = useState<RejectTarget | null>(null);
     // Pemicu dialog tolak (kotak menunggu): fokus kembali ke sini setelah dialog tertutup (dibaca setelah state dikosongkan).
     const rejectTrigger = useRef<HTMLElement | null>(null);
+    // Dialog setujui kotak menunggu (D-847) terbuka atau menyimpan: polling dijeda seperti dialog tolak.
+    const [approving, setApproving] = useState(false);
     const reload = useCalendarReload({
-        paused: panels.saving || dragging || move.isOpen || reject !== null,
+        paused:
+            panels.saving ||
+            dragging ||
+            move.isOpen ||
+            reject !== null ||
+            approving,
     });
     const highlighted = useHighlightedAppointments();
     // Token muat ulang detail panel: dinaikkan setelah urut ulang berhasil (B8, R2b S4: tanpa memasang ulang panel).
@@ -99,6 +107,11 @@ export default function AssistantDashboard({
         );
         panels.close();
     }
+
+    const approval = useApproveAppointment({
+        onDone: () => changed(),
+        onDialogOpenChange: setApproving,
+    });
 
     function changed(highlightAppointmentId?: number): void {
         reload.refresh();
@@ -153,7 +166,7 @@ export default function AssistantDashboard({
                                 rejectTrigger.current = trigger;
                                 setReject(target);
                             }}
-                            onChanged={() => changed()}
+                            onApprove={approval.request}
                             onMoveRequest={move.fromDrag}
                             onDraggingChange={setDragging}
                             movingAppointmentId={move.movingAppointmentId}
@@ -223,6 +236,8 @@ export default function AssistantDashboard({
                     }}
                 />
             )}
+
+            {approval.dialog}
 
             <RejectDialog
                 target={reject}

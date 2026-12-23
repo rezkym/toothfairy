@@ -45,7 +45,7 @@ it('PK-38, D-697: sesi asal kemarin: halaman petugas terbuka pada tanggal hari i
         ->where('filters.date', '2036-11-12')->where('filters.doctor_id', $this->doctor->id)->where('filters.branch_id', $this->branch->id)
         ->where('rescheduleAppointment.id', $appointment->id)->has('sessions', 1)->where('sessions.0.id', $today->id)->etc());
 
-    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $appointment), ['appointment_session_id' => $today->id, 'reason' => 'Sesi sudah lewat'])->assertCreated();
+    $this->actingAs($this->registrar)->postJson(route('staff.appointments.reschedule', $appointment), ['whatsapp_send' => false, 'appointment_session_id' => $today->id, 'reason' => 'Sesi sudah lewat'])->assertCreated();
     expect($appointment->refresh()->status)->toBe(AppointmentStatus::Cancelled);
 })->with(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'])->with(['registered', 'late', 'waiting']);
 

@@ -25,11 +25,15 @@ use App\Models\ToothCondition;
 use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\AppointmentApproved;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
+use Tests\Feature\Notifications\Whatsapp\WhatsappScenario;
 
 dataset('route catatan medis berparameter', [
     'simpan catatan medis' => ['PATCH', 'staff.visits.medical-record.update', ['diagnosis' => 'Dicoba ubah']],
@@ -446,6 +450,32 @@ it('TC-36, D-100: ID sesi di luar scope dan ID hilang memberi 404 tanpa perubaha
     expect($session->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route sesi berparameter');
+
+dataset('route pratinjau penerima WhatsApp sesi', [
+    'ubah jam' => ['time'],
+    'batal sesi' => ['cancel'],
+]);
+
+it('TC-36, D-853: ID sesi pratinjau penerima WhatsApp di luar scope dan ID hilang memberi 404, peran tanpa izin 403, tanpa data pasien bocor', function (string $change) {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $session = AppointmentSession::factory()->create();
+    Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat', 'phone' => '6281200001111']), 'patient')->create(['appointment_session_id' => $session->id]);
+    $this->actingAs($owner)->getJson(route('staff.sessions.whatsapp-recipients', ['session' => $session, 'change' => $change]))
+        ->assertNotFound()->assertDontSee('Identitas privat')->assertDontSee('6281200001111');
+    $this->getJson(route('staff.sessions.whatsapp-recipients', ['session' => $session->id + 1000, 'change' => $change]))->assertNotFound();
+    $patient = User::factory()->withCurrentConsent()->create();
+    $patient->assignRole('patient');
+    $this->actingAs($patient)->getJson(route('staff.sessions.whatsapp-recipients', ['session' => $session, 'change' => $change]))->assertForbidden();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route pratinjau penerima WhatsApp sesi');
+
+it('TC-36, D-853: pratinjau penerima WhatsApp pendaftaran membuang ID di luar scope dan ID hilang tanpa membedakannya', function () {
+    $owner = User::factory()->doctor()->withCurrentConsent()->create();
+    $foreign = Appointment::factory()->registered()->for(Patient::factory()->state(['name' => 'Identitas privat', 'phone' => '6281200001111']), 'patient')->create();
+
+    $this->actingAs($owner)->postJson(route('staff.appointments.whatsapp-recipients'), ['ids' => [$foreign->id, $foreign->id + 1000], 'action' => 'approve'])
+        ->assertOk()->assertExactJson(['recipients' => [], 'not_found_count' => 2])->assertDontSee('Identitas privat')->assertDontSee('6281200001111');
+});
 
 dataset('route onboarding berparameter', [
     'halaman onboarding' => ['staff.onboarding.show', 'get'],
@@ -894,6 +924,7 @@ it('TC-36, D-153: sesi reorder asing atau hilang memberi 404, tanpa queue.manage
 dataset('route jadwal mundur per sesi', [
     'pasang atau ubah' => ['staff.queue.delay.update', 'putJson'],
     'hapus' => ['staff.queue.delay.destroy', 'deleteJson'],
+    'kirim jadwal mundur' => ['staff.queue.delay.whatsapp', 'postJson'],
 ]);
 
 it('TC-36, D-444 (domains/03-schedule-sessions/backend.md §4): sesi jadwal mundur asing atau hilang memberi 404, tanpa queue.manage 403, tanpa perubahan', function (string $routeName, string $method) {
@@ -1230,3 +1261,56 @@ it('TC-36, D-242 (3c), D-244 (2): Admin cabang lain mendapat 404 pada reset pass
     $this->assertDatabaseCount('manual_password_resets', 0);
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route akun Admin cabang lain');
+
+dataset('route WhatsApp cabang berparameter', [
+    'QR cabang' => ['GET', 'admin.whatsapp.branches.qr'],
+    'hubungkan cabang' => ['POST', 'admin.whatsapp.branches.connect'],
+    'sambung ulang cabang' => ['POST', 'admin.whatsapp.branches.reset'],
+    'hapus sesi cabang' => ['DELETE', 'admin.whatsapp.branches.destroy'],
+]);
+
+it('TC-36, D-880: Admin cabang lain dan ID cabang hilang memberi 404 pada rute WhatsApp cabang, tanpa nama cabang, panggilan layanan, atau audit', function (string $method, string $routeName) {
+    config(['services.whatsapp.url' => 'http://whatsapp.test:3001', 'services.whatsapp.secret' => 'f3a1c9d07b5e42a688d0e1f4a9c27b36510de8a47c93b2f6e0d18a5c4b7f9e21']);
+    Http::preventStrayRequests();
+    Http::fake();
+    $clinic = Clinic::factory()->create();
+    $own = Branch::factory()->create(['clinic_id' => $clinic->id, 'name' => 'Cabang Milik Sendiri']);
+    $foreign = Branch::factory()->create(['clinic_id' => $clinic->id, 'name' => 'Cabang Asing Rahasia']);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    foreach ([$foreign->id, $foreign->id + 1000] as $branchId) {
+        $response = $this->actingAs($admin)->call($method, route($routeName, ['branch' => $branchId]))->assertNotFound();
+        expect($response->getContent())->not->toContain('Cabang Asing Rahasia');
+    }
+
+    Http::assertNothingSent();
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route WhatsApp cabang berparameter');
+
+dataset('route pesan WhatsApp berparameter', [
+    'Kirim sekarang' => ['POST', 'admin.whatsapp.queue.send-now'],
+    'Kirim ulang' => ['POST', 'admin.whatsapp.queue.resend'],
+]);
+
+it('TC-36, D-902: pesan cabang asing dan UUID hilang sama-sama 404 tanpa identitas atau efek samping', function (string $method, string $routeName) {
+    $this->travelTo(Carbon::parse('2036-11-10 10:00:00 UTC'));
+    Http::preventStrayRequests();
+    Http::fake();
+    Queue::fake();
+    $scenario = WhatsappScenario::make();
+    $scenario->branch->update(['name' => 'Cabang Asing Rahasia']);
+    $link = $scenario->link(['sender' => 'main']);
+    $own = Branch::factory()->create(['name' => 'Cabang Padang']);
+    $admin = User::factory()->withCurrentConsent()->adminOf($own)->create();
+
+    foreach ([$link->request_id, (string) Str::uuid()] as $id) {
+        $response = $this->actingAs($admin)->call($method, route($routeName, ['message' => $id]))->assertNotFound();
+        expect($response->getContent())->not->toContain('Cabang Asing Rahasia')
+            ->not->toContain('Budi Santoso');
+    }
+
+    Http::assertNothingSent();
+    Queue::assertNothingPushed();
+    $this->assertDatabaseCount('activity_log', 0);
+    $this->assertDatabaseCount('appointment_whatsapp_messages', 1);
+})->with('route pesan WhatsApp berparameter');

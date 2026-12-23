@@ -89,6 +89,6 @@ it('BOOK-17, D-121: count persetujuan dalam scope tersedia lintas halaman dan be
     $pending = Appointment::factory()->create(['appointment_session_id' => $session->id]);
     Appointment::factory()->create();
     $this->actingAs($staff)->get(route('profile.edit'))->assertInertia(fn (Assert $page) => $page->where('pendingApprovalsCount', 1));
-    $this->post(route('staff.appointments.reject', $pending), ['rejection_reason' => 'Pilih sesi lain'])->assertRedirect();
+    $this->post(route('staff.appointments.reject', $pending), ['whatsapp_send' => false, 'rejection_reason' => 'Pilih sesi lain'])->assertRedirect();
     $this->get(route('profile.edit'))->assertInertia(fn (Assert $page) => $page->where('pendingApprovalsCount', 0));
 });

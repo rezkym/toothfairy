@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ensureSchema } from '../src/database.ts';
 import type { DatabasePool } from '../src/database.ts';
+import type { CheckOutcome, MessageChecker } from '../src/message-check.ts';
 import { createMessageDispatcher } from '../src/message-dispatcher.ts';
 import type {
     MessageDispatcher,
@@ -110,6 +111,10 @@ function fakeConnection(state: ConnectionState = 'connected'): FakeConnection {
     return fake;
 }
 
+const alwaysSendChecker: MessageChecker = {
+    check: () => Promise.resolve<CheckOutcome>({ result: 'send' }),
+};
+
 type Harness = {
     clock: { now: number };
     logs: string[];
@@ -118,6 +123,8 @@ type Harness = {
 };
 
 type HarnessOptions = {
+    /** Pemeriksa palsu; bawaan selalu menjawab boleh (test lama tidak membahas pertanyaan). */
+    checker?: MessageChecker;
     store?: MessageStore;
     prepare?: () => Promise<void>;
     sendTimeoutMs?: number;
@@ -132,6 +139,7 @@ function startDispatcher(options: HarnessOptions = {}): Harness {
     const dispatcher = createMessageDispatcher({
         store: options.store ?? store,
         prepare: options.prepare ?? (() => ensureSchema(pool)),
+        checker: options.checker ?? alwaysSendChecker,
         getConnection: (sender) =>
             options.registry === undefined
                 ? (connections.get(sender) ?? null)
@@ -1003,10 +1011,16 @@ function fakeOf(r: RegistryHarness, key: string): FakeConnection {
     return fake;
 }
 
+// Hanya log message_attempt: log message_check (pertanyaan ke aplikasi) punya
+// request_id yang sama dan diperiksa di test-nya sendiri.
 function logsOf(h: Harness, requestId: string): Record<string, unknown>[] {
     return h.logs
         .map((line) => JSON.parse(line) as Record<string, unknown>)
-        .filter((line) => line.request_id === requestId.toLowerCase());
+        .filter(
+            (line) =>
+                line.event === 'message_attempt' &&
+                line.request_id === requestId.toLowerCase(),
+        );
 }
 
 void describe('domains/12-whatsapp-service/spec.md §4.10: banyak sesi lewat registry', () => {
@@ -1286,6 +1300,1355 @@ void describe('D-743: service dimulai ulang', () => {
         } finally {
             await h.dispatcher.stop();
             await r.registry.stop();
+        }
+    });
+});
+
+// G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20, D-960 sampai D-964:
+// tepat sebelum setiap percobaan kirim pemberitahuan, pengirim bertanya ke
+// aplikasi (pemeriksa palsu di sini) dan hanya mengirim bila dijawab boleh.
+const OTHER_PHONE = '6285733334444';
+const CHECK_RETRY_GAPS_S = [1, 2, 4, 8, 16, 30, 30];
+const UNSENDABLE_CODES = [
+    'superseded',
+    'appointment_changed',
+    'session_passed',
+    'delay_changed',
+    'recipient_missing',
+    'recipient_changed',
+    'message_unknown',
+] as const;
+
+type CheckCall = { requestId: string; phone: string };
+
+type FakeChecker = MessageChecker & {
+    calls: CheckCall[];
+    /** Jam palsu saat tiap pertanyaan diajukan. */
+    callTimes: number[];
+    inFlight: number;
+    maxInFlight: number;
+    /** Jawaban untuk satu pertanyaan; bawaan boleh. Promise yang tidak selesai = menggantung. */
+    answer: (call: CheckCall) => CheckOutcome | Promise<CheckOutcome>;
+};
+
+const UNANSWERED: CheckOutcome = { result: 'unanswered', httpStatus: 500 };
+const HANG = (): Promise<CheckOutcome> =>
+    new Promise<CheckOutcome>(() => undefined);
+
+function fakeChecker(clock: { now: number }): FakeChecker {
+    const fake: FakeChecker = {
+        calls: [],
+        callTimes: [],
+        inFlight: 0,
+        maxInFlight: 0,
+        answer: () => ({ result: 'send' }),
+        check: (requestId, phone, signal) => {
+            const call = { requestId, phone };
+            fake.calls.push(call);
+            fake.callTimes.push(clock.now);
+            fake.inFlight += 1;
+            fake.maxInFlight = Math.max(fake.maxInFlight, fake.inFlight);
+
+            return new Promise<CheckOutcome>((resolve) => {
+                signal.addEventListener(
+                    'abort',
+                    () => {
+                        resolve({
+                            result: 'unanswered',
+                            errorClass: 'AbortError',
+                        });
+                    },
+                    { once: true },
+                );
+                void Promise.resolve(fake.answer(call)).then(resolve);
+            }).finally(() => {
+                fake.inFlight -= 1;
+            });
+        },
+    };
+
+    return fake;
+}
+
+/** Jawaban yang baru dilepas test: pertanyaan menggantung sampai `release`. */
+function gate(): {
+    promise: Promise<CheckOutcome>;
+    release: (outcome: CheckOutcome) => void;
+} {
+    let release: (outcome: CheckOutcome) => void = () => undefined;
+    const promise = new Promise<CheckOutcome>((resolve) => {
+        release = resolve;
+    });
+
+    return { promise, release };
+}
+
+function checkLogs(h: Harness): Record<string, unknown>[] {
+    return h.logs
+        .map((line) => JSON.parse(line) as Record<string, unknown>)
+        .filter((entry) => entry.event === 'message_check');
+}
+
+async function setUp(
+    options: { state?: ConnectionState; sendTimeoutMs?: number } = {},
+): Promise<{
+    h: Harness;
+    checker: FakeChecker;
+    clock: { now: number };
+    sender: string;
+    connection: FakeConnection;
+}> {
+    const clock = { now: T0 };
+    const checker = fakeChecker(clock);
+    const h = startDispatcher({
+        clock,
+        checker,
+        sendTimeoutMs: options.sendTimeoutMs,
+    });
+    const sender = newSender();
+    const connection = fakeConnection(options.state ?? 'connected');
+    h.connections.set(sender, connection);
+
+    return { h, checker, clock, sender, connection };
+}
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 Contoh A: nomor terputus lalu tersambung, jadwal mundur sudah berubah', () => {
+    void test('terputus: tidak bertanya apa pun dan pesan tetap queued; tersambung: ditanyakan sekali, delay_changed menutup pesan tanpa sendText', async () => {
+        const { h, checker, clock, sender, connection } = await setUp({
+            state: 'disconnected',
+        });
+        const input = notification(sender);
+        checker.answer = () => ({ result: 'reject', reason: 'delay_changed' });
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            clock.now = T0 + 2 * 60 * MINUTE;
+            await pause(100);
+
+            assert.equal(
+                checker.calls.length,
+                0,
+                'tidak bertanya saat terputus',
+            );
+            assert.equal((await rowOf(input.requestId)).state, 'queued');
+
+            connection.state = 'connected';
+            const row = await stateBecomes(input.requestId, 'failed');
+
+            assert.equal(checker.calls.length, 1);
+            assert.deepEqual(checker.calls[0], {
+                requestId: input.requestId.toLowerCase(),
+                phone: NOTIFICATION_PHONE,
+            });
+            assert.equal(row.error_code, 'delay_changed');
+            assert.equal(row.body, null);
+            assert.equal(row.attempt, 0);
+            assert.equal(connection.calls.length, 0);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('perlu scan QR: juga tidak bertanya', async () => {
+        const { h, checker, clock, sender } = await setUp({
+            state: 'needs_pairing',
+        });
+        const input = notification(sender);
+
+        try {
+            await store.enqueue(input);
+            clock.now = T0 + MINUTE;
+            h.dispatcher.wake();
+            await pause(100);
+
+            assert.equal(checker.calls.length, 0);
+            assert.equal((await rowOf(input.requestId)).state, 'queued');
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20, D-963: jawaban tidak boleh', () => {
+    for (const code of UNSENDABLE_CODES) {
+        void test(`jawaban ${code}: sendText tidak dipanggil; pesan failed dengan kode itu dan isi kosong`, async () => {
+            const { h, checker, sender, connection } = await setUp();
+            const input = notification(sender);
+            checker.answer = () => ({ result: 'reject', reason: code });
+
+            try {
+                await store.enqueue(input);
+                h.dispatcher.wake();
+                const row = await stateBecomes(input.requestId, 'failed');
+
+                assert.equal(row.error_code, code);
+                assert.equal(row.body, null);
+                assert.equal(row.attempt, 0);
+                await pause(50);
+                assert.equal(connection.calls.length, 0);
+                assert.equal(checker.calls.length, 1);
+            } finally {
+                await h.dispatcher.stop();
+            }
+        });
+    }
+});
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20, D-960: jawaban boleh', () => {
+    void test('terkirim tepat satu kali dengan nomor dan isi semula; pemeriksa dipanggil tepat sekali', async () => {
+        const { h, checker, sender, connection } = await setUp();
+        const input = notification(sender);
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            const row = await stateBecomes(
+                input.requestId,
+                'accepted_by_client',
+            );
+
+            assert.equal(row.attempt, 1);
+            assert.deepEqual(connection.calls, [
+                { phone: NOTIFICATION_PHONE, message: NOTIFICATION_BODY },
+            ]);
+            await pause(50);
+            assert.equal(checker.calls.length, 1);
+            assert.equal(connection.calls.length, 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('OTP tidak pernah ditanyakan dan tetap terkirim', async () => {
+        const { h, checker, sender, connection } = await setUp();
+        const input = otp(sender);
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await stateBecomes(input.requestId, 'accepted_by_client');
+
+            assert.equal(checker.calls.length, 0);
+            assert.equal(connection.calls.length, 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('nomor tanpa sesi: ditutup session_deleted tanpa bertanya', async () => {
+        const clock = { now: T0 };
+        const checker = fakeChecker(clock);
+        const h = startDispatcher({ clock, checker });
+        const input = notification(newSender());
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            const row = await stateBecomes(input.requestId, 'failed');
+
+            assert.equal(row.error_code, 'session_deleted');
+            assert.equal(checker.calls.length, 0);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20, D-960: coba ulang dan kembali ke antrean, percobaan berikutnya ditanyakan lagi', () => {
+    void test('gagal sekali (send_failed) lalu +1 menit: ditanyakan lagi sebelum percobaan ke-2; superseded menutup dengan attempt 1', async () => {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const input = notification(sender);
+        connection.behavior = () => Promise.reject(new Error('gagal kirim'));
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await until(async () => {
+                const row = await rowOf(input.requestId);
+
+                return row.attempt === 1 && row.state === 'queued';
+            }, 'percobaan 1 gagal dan dijadwalkan ulang');
+            assert.equal(checker.calls.length, 1);
+
+            checker.answer = () => ({ result: 'reject', reason: 'superseded' });
+            clock.now = T0 + MINUTE;
+            const row = await stateBecomes(input.requestId, 'failed');
+
+            assert.equal(row.error_code, 'superseded');
+            assert.equal(row.attempt, 1);
+            assert.equal(checker.calls.length, 2);
+            assert.equal(connection.calls.length, 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('kiriman dikembalikan ke antrean karena nomor terputus di tengah kirim: ditanyakan lagi sebelum dikirim ulang', async () => {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const input = notification(sender);
+        const events: string[] = [];
+        checker.answer = () => {
+            events.push('tanya');
+
+            return { result: 'send' };
+        };
+        connection.behavior = () => {
+            events.push('kirim');
+
+            if (connection.calls.length === 1) {
+                connection.state = 'disconnected';
+
+                return Promise.reject(new Error('putus'));
+            }
+
+            return Promise.resolve();
+        };
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await until(async () => {
+                const row = await rowOf(input.requestId);
+
+                return (
+                    connection.calls.length === 1 &&
+                    row.state === 'queued' &&
+                    row.attempt === 0
+                );
+            }, 'kiriman dikembalikan ke antrean');
+
+            connection.state = 'connected';
+            clock.now = T0 + 5 * SECOND;
+            await stateBecomes(input.requestId, 'accepted_by_client');
+
+            assert.deepEqual(events, ['tanya', 'kirim', 'tanya', 'kirim']);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 Contoh B, D-962: aplikasi tidak menjawab', () => {
+    void test('pesan tetap queued dan ditanyakan lagi tepat pada +1, +2, +4, +8, +16, +30, +30 dtk; lalu boleh dan terkirim sekali', async () => {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const input = notification(sender);
+        checker.answer = () =>
+            checker.calls.length > CHECK_RETRY_GAPS_S.length
+                ? { result: 'send' }
+                : UNANSWERED;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            let at = T0;
+            let asked = 1;
+            await until(
+                () => checkLogs(h).length === asked,
+                'pertanyaan 1 selesai',
+            );
+
+            for (const gap of CHECK_RETRY_GAPS_S) {
+                const next = at + gap * SECOND;
+                clock.now = next - 1;
+                await pause(60);
+                assert.equal(
+                    checker.calls.length,
+                    asked,
+                    `belum ${String(gap)} dtk`,
+                );
+                assert.equal((await rowOf(input.requestId)).state, 'queued');
+                assert.equal((await rowOf(input.requestId)).attempt, 0);
+
+                clock.now = next;
+                asked += 1;
+                await until(
+                    () => checkLogs(h).length === asked,
+                    `pertanyaan ${String(asked)} selesai`,
+                );
+                assert.equal(checker.callTimes.at(-1), next);
+                at = next;
+            }
+
+            await stateBecomes(input.requestId, 'accepted_by_client');
+            assert.equal(connection.calls.length, 1);
+            assert.equal(checker.calls.length, CHECK_RETRY_GAPS_S.length + 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 Contoh D: satu pesan yang galat tidak menahan pesan di belakangnya', () => {
+    void test('A tidak pernah terjawab dan B boleh: B terkirim, A tetap queued dan ditanyakan menurut jedanya sendiri; tidak pernah dua pertanyaan serentak', async () => {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const a = notification(sender);
+        const b = { ...notification(sender), phone: OTHER_PHONE };
+        checker.answer = (call) =>
+            call.requestId === a.requestId.toLowerCase()
+                ? UNANSWERED
+                : { result: 'send' };
+
+        try {
+            await store.enqueue(a);
+            await store.enqueue(b);
+            h.dispatcher.wake();
+            await until(() => checkLogs(h).length === 1, 'A ditanyakan');
+
+            // Jadwal B tiba (T0 + 4 dtk) dan jeda A (1 dtk) sudah lewat.
+            clock.now = T0 + 4 * SECOND;
+            await stateBecomes(b.requestId, 'accepted_by_client');
+
+            assert.deepEqual(connection.calls, [
+                { phone: OTHER_PHONE, message: NOTIFICATION_BODY },
+            ]);
+            const rowA = await rowOf(a.requestId);
+
+            assert.equal(rowA.state, 'queued');
+            assert.equal(rowA.attempt, 0);
+            assert.equal(rowA.error_code, null);
+
+            clock.now = T0 + 10 * SECOND;
+            await until(
+                () =>
+                    checker.calls.filter(
+                        (call) => call.requestId === a.requestId.toLowerCase(),
+                    ).length >= 3,
+                'A ditanyakan lagi menurut jedanya',
+            );
+
+            const times = checker.calls
+                .map((call, index) => [
+                    call.requestId,
+                    checker.callTimes[index],
+                ])
+                .filter(
+                    ([requestId]) => requestId === a.requestId.toLowerCase(),
+                )
+                .map(([, time]) => time);
+
+            assert.deepEqual(times.slice(0, 3), [
+                T0,
+                T0 + 4 * SECOND,
+                T0 + 10 * SECOND,
+            ]);
+            assert.equal(
+                checker.calls.filter(
+                    (call) => call.requestId === b.requestId.toLowerCase(),
+                ).length,
+                1,
+            );
+            assert.equal(checker.maxInFlight, 1);
+            assert.equal((await rowOf(a.requestId)).attempt, 0);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('aplikasi mati total dengan tiga pemberitahuan di satu nomor: tiap pesan menunggu jedanya sendiri tanpa berputar; setelah aplikasi hidup ketiganya terkirim sekali berjarak 4 dtk', async () => {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const inputs = [
+            notification(sender),
+            notification(sender),
+            notification(sender),
+        ];
+        checker.answer = () => UNANSWERED;
+        // Ketiganya sudah jatuh tempo sejak sebelum dispatcher bertanya.
+        const base = T0 + 8 * SECOND;
+        clock.now = base;
+
+        try {
+            for (const input of inputs) {
+                await store.enqueue(input);
+            }
+
+            h.dispatcher.wake();
+            await until(
+                () => checkLogs(h).length === 3,
+                'tiga pertanyaan pertama',
+            );
+            const thresholds = [0, 1, 3, 7, 15];
+
+            for (let offset = 1; offset <= 16; offset += 1) {
+                clock.now = base + offset * SECOND;
+                const expected =
+                    3 *
+                    thresholds.filter((threshold) => threshold <= offset)
+                        .length;
+                await until(
+                    () => checkLogs(h).length === expected,
+                    `${String(expected)} pertanyaan pada +${String(offset)} dtk`,
+                );
+                await pause(30);
+                assert.equal(
+                    checker.calls.length,
+                    expected,
+                    `tanpa tambahan pada +${String(offset)} dtk`,
+                );
+            }
+
+            assert.equal(connection.calls.length, 0);
+
+            checker.answer = () => ({ result: 'send' });
+            clock.now = base + 31 * SECOND;
+
+            for (let sent = 1; sent <= 3; sent += 1) {
+                await until(
+                    () => connection.calls.length === sent,
+                    `kiriman ke-${String(sent)}`,
+                );
+                await pause(50);
+                assert.equal(connection.calls.length, sent, 'jeda 4 dtk');
+                clock.now += 4 * SECOND;
+            }
+
+            for (const input of inputs) {
+                assert.equal(
+                    (await stateBecomes(input.requestId, 'accepted_by_client'))
+                        .attempt,
+                    1,
+                );
+            }
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim: umur jawaban boleh', () => {
+    /** N dijawab boleh pada T0, tetapi OTP mengambil giliran lebih dulu. */
+    async function answeredThenOtpFirst(): Promise<{
+        h: Harness;
+        checker: FakeChecker;
+        clock: { now: number };
+        connection: FakeConnection;
+        waiting: EnqueueInput;
+    }> {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const waiting = notification(sender);
+        const held = gate();
+        checker.answer = (call) =>
+            call.requestId === waiting.requestId.toLowerCase()
+                ? held.promise
+                : { result: 'send' };
+        await store.enqueue(waiting);
+        h.dispatcher.wake();
+        await until(() => checker.calls.length === 1, 'pertanyaan berjalan');
+
+        await store.enqueue(otp(sender));
+        held.release({ result: 'send' });
+        await until(
+            () => connection.calls.length === 1,
+            'OTP mengambil giliran',
+        );
+
+        assert.equal(connection.calls[0]?.phone, OTP_PHONE);
+        assert.equal((await rowOf(waiting.requestId)).state, 'queued');
+
+        return { h, checker, clock, connection, waiting };
+    }
+
+    void test('berumur 5.001 md saat giliran tiba: ditanyakan lagi sebelum dikirim', async () => {
+        const { h, checker, clock, connection, waiting } =
+            await answeredThenOtpFirst();
+
+        try {
+            clock.now = T0 + 5_001;
+            await stateBecomes(waiting.requestId, 'accepted_by_client');
+
+            assert.equal(checker.calls.length, 2);
+            assert.equal(connection.calls.length, 2);
+            assert.equal(connection.calls[1]?.phone, NOTIFICATION_PHONE);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('berumur tepat 5.000 md: masih dipakai tanpa bertanya lagi', async () => {
+        const { h, checker, clock, connection, waiting } =
+            await answeredThenOtpFirst();
+
+        try {
+            clock.now = T0 + 5_000;
+            await stateBecomes(waiting.requestId, 'accepted_by_client');
+
+            assert.equal(checker.calls.length, 1);
+            assert.equal(connection.calls.length, 2);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 Contoh C, D-964: pertanyaan tidak menahan OTP dan nomor lain', () => {
+    void test('pertanyaan pemberitahuan menggantung: OTP nomor itu terkirim tanpa menunggu; sesudah jawaban boleh, pemberitahuan terkirim setelah jeda 4 dtk', async () => {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const waiting = notification(sender);
+        const code = otp(sender);
+        const held = gate();
+        checker.answer = () => held.promise;
+
+        try {
+            await store.enqueue(waiting);
+            h.dispatcher.wake();
+            await until(
+                () => checker.calls.length === 1,
+                'pertanyaan menggantung',
+            );
+
+            await store.enqueue(code);
+            await stateBecomes(code.requestId, 'accepted_by_client');
+            assert.deepEqual(
+                connection.calls.map((call) => call.phone),
+                [OTP_PHONE],
+            );
+
+            held.release({ result: 'send' });
+            await pause(60);
+            assert.equal(connection.calls.length, 1, 'jeda 4 dtk setelah OTP');
+
+            clock.now = T0 + 4 * SECOND;
+            await stateBecomes(waiting.requestId, 'accepted_by_client');
+
+            assert.deepEqual(
+                connection.calls.map((call) => call.phone),
+                [OTP_PHONE, NOTIFICATION_PHONE],
+            );
+            assert.equal(checker.calls.length, 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('satu nomor menggantung tidak menahan nomor lain', async () => {
+        const clock = { now: T0 };
+        const checker = fakeChecker(clock);
+        const h = startDispatcher({ clock, checker });
+        const stuck = notification(newSender());
+        const free = notification(newSender());
+        const stuckConnection = fakeConnection();
+        const freeConnection = fakeConnection();
+        h.connections.set(stuck.sender, stuckConnection);
+        h.connections.set(free.sender, freeConnection);
+        checker.answer = (call) =>
+            call.requestId === stuck.requestId.toLowerCase()
+                ? HANG()
+                : { result: 'send' };
+
+        try {
+            await store.enqueue(stuck);
+            await store.enqueue(free);
+            h.dispatcher.wake();
+            await stateBecomes(free.requestId, 'accepted_by_client');
+
+            assert.equal(freeConnection.calls.length, 1);
+            assert.equal(stuckConnection.calls.length, 0);
+            assert.equal((await rowOf(stuck.requestId)).state, 'queued');
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('selama kiriman satu nomor berjalan, pemeriksa tidak dipanggil untuk nomor itu; nomor lain tetap ditanyai', async () => {
+        const { h, checker, clock, sender, connection } = await setUp({
+            sendTimeoutMs: 20_000,
+        });
+        const first = notification(sender);
+        const second = notification(sender);
+        const other = notification(newSender());
+        const otherConnection = fakeConnection();
+        h.connections.set(other.sender, otherConnection);
+        connection.behavior = () => new Promise<void>(() => undefined);
+
+        try {
+            await store.enqueue(first);
+            await store.enqueue(second);
+            h.dispatcher.wake();
+            await until(
+                () => connection.calls.length === 1,
+                'kiriman pertama berjalan',
+            );
+
+            clock.now = T0 + 4 * SECOND;
+            await store.enqueue(other);
+            await stateBecomes(other.requestId, 'accepted_by_client');
+            await pause(100);
+
+            assert.deepEqual(
+                checker.calls.map((call) => call.requestId),
+                [first.requestId.toLowerCase(), other.requestId.toLowerCase()],
+            );
+            assert.equal((await rowOf(second.requestId)).state, 'queued');
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim: pesan basi ditutup beruntun', () => {
+    void test('30 pesan basi ditutup berturut-turut tanpa jeda 4 dtk; pesan ke-31 yang boleh terkirim tanpa menunggu 30 x 4 dtk; next_send_at hanya bergeser oleh kiriman sungguhan', async () => {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const stale = Array.from({ length: 30 }, () => notification(sender));
+        const staleIds = new Set(
+            stale.map((input) => input.requestId.toLowerCase()),
+        );
+        checker.answer = (call) =>
+            staleIds.has(call.requestId)
+                ? { result: 'reject', reason: 'superseded' }
+                : { result: 'send' };
+
+        try {
+            for (const input of stale) {
+                await store.enqueue(input);
+            }
+
+            clock.now = T0 + 120 * SECOND;
+            h.dispatcher.wake();
+
+            for (const input of stale) {
+                await until(
+                    async () =>
+                        (await rowOf(input.requestId)).state === 'failed',
+                    `${input.requestId} ditutup`,
+                    20_000,
+                );
+            }
+
+            const [slot] = (
+                await pool.query(
+                    'SELECT next_send_at FROM sender_slots WHERE sender = ?',
+                    [sender],
+                )
+            )[0] as { next_send_at: Date }[];
+
+            assert.equal(
+                slot?.next_send_at.getTime(),
+                T0,
+                'giliran tidak bergeser',
+            );
+            assert.equal(connection.calls.length, 0);
+
+            const fresh = notification(sender, clock.now);
+            await store.enqueue(fresh);
+            await stateBecomes(fresh.requestId, 'accepted_by_client');
+
+            assert.equal(connection.calls.length, 1);
+            const [after] = (
+                await pool.query(
+                    'SELECT next_send_at FROM sender_slots WHERE sender = ?',
+                    [sender],
+                )
+            )[0] as { next_send_at: Date }[];
+
+            assert.equal(after?.next_send_at.getTime(), clock.now + 4 * SECOND);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim: berhenti dan mulai ulang', () => {
+    void test('stop() saat pertanyaan berjalan: pesan tetap queued tanpa kode galat; dispatcher baru bertanya lagi tanpa send_interrupted dan mengirim tepat sekali', async () => {
+        const { h, checker, sender, connection } = await setUp();
+        const input = notification(sender);
+        checker.answer = () => HANG();
+
+        await store.enqueue(input);
+        h.dispatcher.wake();
+
+        try {
+            await until(
+                () => checker.calls.length === 1,
+                'pertanyaan berjalan',
+            );
+        } finally {
+            await h.dispatcher.stop();
+        }
+
+        const stopped = await rowOf(input.requestId);
+
+        assert.equal(stopped.state, 'queued');
+        assert.equal(stopped.attempt, 0);
+        assert.equal(stopped.error_code, null);
+
+        const clock = { now: T0 + 2 * MINUTE };
+        const second = startDispatcher({
+            clock,
+            prepare: async () => {
+                await ensureSchema(pool);
+                await store.failInterrupted(clock.now);
+            },
+        });
+        second.connections.set(sender, connection);
+
+        try {
+            const row = await stateBecomes(
+                input.requestId,
+                'accepted_by_client',
+            );
+
+            assert.equal(row.error_code, null);
+            assert.equal(connection.calls.length, 1);
+        } finally {
+            await second.dispatcher.stop();
+        }
+    });
+
+    void test('"Kirim sekarang" memajukan pesan B saat pertanyaan untuk A berjalan: B tidak terkirim tanpa ditanyai', async () => {
+        const { h, checker, clock, sender, connection } = await setUp();
+        const a = notification(sender);
+        const b = { ...notification(sender), phone: OTHER_PHONE };
+        const events: string[] = [];
+        const held = gate();
+        checker.answer = (call) => {
+            events.push(`tanya:${call.phone}`);
+
+            return call.requestId === a.requestId.toLowerCase()
+                ? held.promise
+                : { result: 'send' };
+        };
+        connection.behavior = () => {
+            events.push(`kirim:${String(connection.calls.at(-1)?.phone)}`);
+
+            return Promise.resolve();
+        };
+
+        try {
+            await store.enqueue(a);
+            await store.enqueue(b);
+            h.dispatcher.wake();
+            await until(() => checker.calls.length === 1, 'A ditanyakan');
+
+            await store.promote(b.requestId, T0);
+            held.release({ result: 'send' });
+            await until(() => connection.calls.length === 1, 'A terkirim');
+            clock.now = T0 + 4 * SECOND;
+            await stateBecomes(b.requestId, 'accepted_by_client');
+
+            assert.deepEqual(events, [
+                `tanya:${NOTIFICATION_PHONE}`,
+                `kirim:${NOTIFICATION_PHONE}`,
+                `tanya:${OTHER_PHONE}`,
+                `kirim:${OTHER_PHONE}`,
+            ]);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('jawaban boleh yang datang setelah pesan ditutup session_deleted tidak mengirim apa pun', async () => {
+        const { h, checker, sender, connection } = await setUp();
+        const input = notification(sender);
+        const held = gate();
+        checker.answer = () => held.promise;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await until(
+                () => checker.calls.length === 1,
+                'pertanyaan berjalan',
+            );
+
+            h.connections.delete(sender);
+            const closed = await stateBecomes(input.requestId, 'failed');
+            held.release({ result: 'send' });
+            await pause(100);
+
+            assert.equal(closed.error_code, 'session_deleted');
+            assert.equal(connection.calls.length, 0);
+            assert.equal((await rowOf(input.requestId)).state, 'failed');
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+void describe('G5-periksa-kirim: satu pertanyaan per nomor dan log message_check', () => {
+    void test('paling banyak satu pertanyaan berjalan per nomor pada satu waktu', async () => {
+        const { h, checker, clock, sender } = await setUp();
+        checker.answer = async () => {
+            await pause(20);
+
+            return UNANSWERED;
+        };
+
+        // Jadwal ketiga pesan (T0, +4, +8 dtk) sudah tiba sebelum bertanya.
+        clock.now = T0 + 8 * SECOND;
+
+        try {
+            for (let index = 0; index < 3; index += 1) {
+                await store.enqueue(notification(sender));
+            }
+
+            h.dispatcher.wake();
+            await until(() => checker.calls.length >= 3, 'tiga pertanyaan');
+            await pause(100);
+
+            assert.equal(checker.maxInFlight, 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('log message_check untuk send, reject, dan unanswered memuat kolomnya saja, tanpa nomor (lengkap atau tersamar) dan tanpa isi pesan', async () => {
+        const clock = { now: T0 };
+        const checker = fakeChecker(clock);
+        const h = startDispatcher({ clock, checker });
+        const allowed = notification(newSender());
+        const rejected = notification(newSender());
+        const silent = notification(newSender());
+        const timedOut = notification(newSender());
+
+        for (const input of [allowed, rejected, silent, timedOut]) {
+            h.connections.set(input.sender, fakeConnection());
+        }
+
+        checker.answer = (call) => {
+            switch (call.requestId) {
+                case allowed.requestId.toLowerCase():
+                    return { result: 'send' };
+                case rejected.requestId.toLowerCase():
+                    return { result: 'reject', reason: 'recipient_changed' };
+                case silent.requestId.toLowerCase():
+                    return { result: 'unanswered', httpStatus: 404 };
+                default:
+                    return { result: 'unanswered', errorClass: 'TimeoutError' };
+            }
+        };
+
+        try {
+            for (const input of [allowed, rejected, silent, timedOut]) {
+                await store.enqueue(input);
+            }
+
+            h.dispatcher.wake();
+            await until(
+                () => checkLogs(h).length >= 4,
+                'empat jawaban dicatat',
+            );
+
+            const byRequest = new Map(
+                checkLogs(h).map((entry) => [entry.request_id, entry]),
+            );
+
+            assert.deepEqual(byRequest.get(allowed.requestId.toLowerCase()), {
+                level: 'info',
+                event: 'message_check',
+                sender: allowed.sender,
+                request_id: allowed.requestId.toLowerCase(),
+                result: 'send',
+            });
+            assert.deepEqual(byRequest.get(rejected.requestId.toLowerCase()), {
+                level: 'info',
+                event: 'message_check',
+                sender: rejected.sender,
+                request_id: rejected.requestId.toLowerCase(),
+                result: 'reject',
+                reason: 'recipient_changed',
+            });
+            assert.deepEqual(byRequest.get(silent.requestId.toLowerCase()), {
+                level: 'warn',
+                event: 'message_check',
+                sender: silent.sender,
+                request_id: silent.requestId.toLowerCase(),
+                result: 'unanswered',
+                http_status: 404,
+                retry_in_ms: 1_000,
+            });
+            assert.deepEqual(byRequest.get(timedOut.requestId.toLowerCase()), {
+                level: 'warn',
+                event: 'message_check',
+                sender: timedOut.sender,
+                request_id: timedOut.requestId.toLowerCase(),
+                result: 'unanswered',
+                error_class: 'TimeoutError',
+                retry_in_ms: 1_000,
+            });
+
+            const lines = h.logs.filter((line) =>
+                line.includes('"event":"message_check"'),
+            );
+
+            for (const line of lines) {
+                assert.equal(
+                    line.includes(NOTIFICATION_PHONE),
+                    false,
+                    'nomor lengkap',
+                );
+                assert.equal(
+                    line.includes('6285****2222'),
+                    false,
+                    'nomor tersamar',
+                );
+                assert.equal(
+                    line.includes(NOTIFICATION_BODY),
+                    false,
+                    'isi pesan',
+                );
+            }
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+});
+
+// G5-tutup A1, domains/12-whatsapp-service/spec.md §4.20 (Jawaban boleh berlaku
+// 5 dtk dan sekali pakai): umur jawaban boleh diperiksa lagi sesudah pesan
+// didapat. Pengambilan yang tertahan dibuat dengan membungkus claimNext: pesan
+// diambil dari database nyata, lalu jam palsu digeser sebesar `slow.ms`.
+type SlowClaim = { ms: number };
+
+function slowClaimStore(clock: { now: number }, slow: SlowClaim): MessageStore {
+    return {
+        ...store,
+        claimNext: async (...args) => {
+            const claimed = await store.claimNext(...args);
+
+            if (claimed !== null) {
+                clock.now += slow.ms;
+            }
+
+            return claimed;
+        },
+    };
+}
+
+type FinalColumns = { final_at: Date | null; report_due_at: Date | null };
+
+async function finalColumnsOf(requestId: string): Promise<FinalColumns> {
+    const [rows] = await pool.query(
+        'SELECT final_at, report_due_at FROM outbound_messages WHERE request_id = ?',
+        [requestId.toLowerCase()],
+    );
+    const [row] = rows as FinalColumns[];
+
+    assert.ok(row, `baris ${requestId} tidak ada`);
+
+    return row;
+}
+
+async function setUpSlowClaim(
+    options: { store?: (inner: MessageStore) => MessageStore } = {},
+): Promise<{
+    h: Harness;
+    checker: FakeChecker;
+    clock: { now: number };
+    slow: SlowClaim;
+    sender: string;
+    connection: FakeConnection;
+}> {
+    const clock = { now: T0 };
+    const checker = fakeChecker(clock);
+    const slow: SlowClaim = { ms: 0 };
+    const slowStore = slowClaimStore(clock, slow);
+    const h = startDispatcher({
+        clock,
+        checker,
+        store:
+            options.store === undefined ? slowStore : options.store(slowStore),
+    });
+    const sender = newSender();
+    const connection = fakeConnection();
+    h.connections.set(sender, connection);
+
+    return { h, checker, clock, slow, sender, connection };
+}
+
+/** Pengambilan sudah selesai (jam sudah bergeser) dan pesan tidak lagi attempted. */
+async function afterSlowClaim(
+    clock: { now: number },
+    atMs: number,
+    requestId: string,
+    label: string,
+): Promise<Row> {
+    await until(
+        async () =>
+            clock.now === atMs &&
+            (await rowOf(requestId)).state !== 'attempted',
+        label,
+    );
+
+    return rowOf(requestId);
+}
+
+void describe('G5-tutup A1, domains/12-whatsapp-service/spec.md §4.20: umur jawaban boleh diperiksa lagi sesudah pesan didapat', () => {
+    void test('pengambilan tertunda sampai jawaban berumur 5.001 md: tidak dikirim, kembali queued dengan attempt semula tanpa message.final, ditanyakan lagi, lalu boleh dan terkirim tepat sekali', async () => {
+        const { h, checker, clock, slow, sender, connection } =
+            await setUpSlowClaim();
+        const input = notification(sender);
+        slow.ms = 5_001;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            const returned = await afterSlowClaim(
+                clock,
+                T0 + 5_001,
+                input.requestId,
+                'pengambilan tertunda selesai',
+            );
+
+            assert.equal(connection.calls.length, 0, 'tidak ada sendText');
+            assert.equal(returned.state, 'queued');
+            assert.equal(returned.attempt, 0);
+            assert.equal(returned.error_code, null);
+
+            const columns = await finalColumnsOf(input.requestId);
+
+            assert.equal(columns.final_at, null);
+            assert.equal(columns.report_due_at, null);
+
+            slow.ms = 0;
+            clock.now = T0 + 5_001 + 1_000;
+            await stateBecomes(input.requestId, 'accepted_by_client');
+
+            assert.equal(checker.calls.length, 2);
+            assert.deepEqual(
+                checker.calls.map((call) => call.requestId),
+                [input.requestId.toLowerCase(), input.requestId.toLowerCase()],
+            );
+            assert.equal(connection.calls.length, 1);
+            assert.equal((await rowOf(input.requestId)).attempt, 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('jawaban basi lalu jawaban kedua appointment_changed: ditutup failed appointment_changed, percobaan 0, isi kosong, tidak pernah dikirim', async () => {
+        const { h, checker, clock, slow, sender, connection } =
+            await setUpSlowClaim();
+        const input = notification(sender);
+        checker.answer = () =>
+            checker.calls.length === 1
+                ? { result: 'send' }
+                : { result: 'reject', reason: 'appointment_changed' };
+        slow.ms = 5_001;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await afterSlowClaim(
+                clock,
+                T0 + 5_001,
+                input.requestId,
+                'pengambilan tertunda selesai',
+            );
+
+            assert.equal(connection.calls.length, 0, 'tidak ada sendText');
+
+            slow.ms = 0;
+            clock.now = T0 + 5_001 + 1_000;
+            const row = await stateBecomes(input.requestId, 'failed');
+            await pause(50);
+
+            assert.equal(row.error_code, 'appointment_changed');
+            assert.equal(row.attempt, 0);
+            assert.equal(row.body, null);
+            assert.equal(connection.calls.length, 0);
+            assert.equal(checker.calls.length, 2);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('penjaga batas: pengambilan tertunda sampai jawaban berumur tepat 5.000 md masih berlaku, terkirim satu kali tanpa bertanya lagi', async () => {
+        const { h, checker, slow, sender, connection } = await setUpSlowClaim();
+        const input = notification(sender);
+        slow.ms = 5_000;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await stateBecomes(input.requestId, 'accepted_by_client');
+            await pause(50);
+
+            assert.equal(connection.calls.length, 1);
+            assert.equal(checker.calls.length, 1);
+            assert.equal((await rowOf(input.requestId)).attempt, 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('penjaga OTP: pengambilan tertunda 30 dtk tidak menahan OTP dan pemeriksa tidak pernah dipanggil', async () => {
+        const { h, checker, slow, sender, connection } = await setUpSlowClaim();
+        const input = otp(sender);
+        slow.ms = 30 * SECOND;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await stateBecomes(input.requestId, 'accepted_by_client');
+
+            assert.equal(connection.calls.length, 1);
+            assert.equal(connection.calls[0]?.phone, OTP_PHONE);
+            assert.equal(checker.calls.length, 0);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('returnToQueue gagal karena database saat jawaban basi: tidak dikirim, baris tetap attempted selama galat, lalu queued dengan attempt semula setelah database pulih dan ditanyakan lagi', async () => {
+        let failures = 1;
+        const { h, checker, clock, slow, sender, connection } =
+            await setUpSlowClaim({
+                store: (inner) => ({
+                    ...inner,
+                    returnToQueue: (requestId, nowMs) => {
+                        if (failures > 0) {
+                            failures -= 1;
+
+                            return Promise.reject(
+                                Object.assign(new DatabaseDownError(), {
+                                    code: 'ECONNREFUSED',
+                                }),
+                            );
+                        }
+
+                        return store.returnToQueue(requestId, nowMs);
+                    },
+                }),
+            });
+        const input = notification(sender);
+        slow.ms = 5_001;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await until(
+                () =>
+                    connection.calls.length > 0 ||
+                    h.logs.some(
+                        (line) =>
+                            line.includes('queue_database_unavailable') &&
+                            line.includes('"error_code":"ECONNREFUSED"'),
+                    ),
+                'galat database tercatat atau pesan terkirim',
+            );
+
+            assert.equal(connection.calls.length, 0, 'tidak ada sendText');
+            assert.equal((await rowOf(input.requestId)).state, 'attempted');
+            assert.equal((await rowOf(input.requestId)).attempt, 1);
+
+            slow.ms = 0;
+            const row = await stateBecomes(input.requestId, 'queued', 5_000);
+
+            assert.equal(row.attempt, 0);
+            assert.equal(connection.calls.length, 0);
+
+            clock.now = T0 + 5_001 + 1_000;
+            await stateBecomes(input.requestId, 'accepted_by_client');
+
+            assert.equal(checker.calls.length, 2);
+            assert.equal(connection.calls.length, 1);
+        } finally {
+            await h.dispatcher.stop();
+        }
+    });
+
+    void test('returnToQueue gagal terus lalu stop(): tidak dikirim, baris tetap attempted dan menjadi send_interrupted saat dimulai ulang', async () => {
+        const { h, slow, sender, connection } = await setUpSlowClaim({
+            store: (inner) => ({
+                ...inner,
+                returnToQueue: () =>
+                    Promise.reject(
+                        Object.assign(new DatabaseDownError(), {
+                            code: 'ECONNREFUSED',
+                        }),
+                    ),
+            }),
+        });
+        const input = notification(sender);
+        slow.ms = 5_001;
+        let second: Harness | null = null;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+            await until(
+                () =>
+                    connection.calls.length > 0 ||
+                    h.logs.some((line) =>
+                        line.includes('queue_database_unavailable'),
+                    ),
+                'galat database tercatat atau pesan terkirim',
+            );
+            await h.dispatcher.stop();
+
+            assert.equal(connection.calls.length, 0);
+            assert.equal((await rowOf(input.requestId)).state, 'attempted');
+
+            const clock = { now: T0 + MINUTE };
+            second = startDispatcher({
+                clock,
+                prepare: async () => {
+                    await ensureSchema(pool);
+                    await store.failInterrupted(clock.now);
+                },
+            });
+            second.connections.set(sender, connection);
+            const row = await stateBecomes(input.requestId, 'failed');
+            await pause(50);
+
+            assert.equal(row.error_code, 'send_interrupted');
+            assert.equal(connection.calls.length, 0);
+        } finally {
+            await h.dispatcher.stop();
+            await second?.dispatcher.stop();
+        }
+    });
+
+    void test('database selalu lambat: tidak berputar, pesan yang sama tidak ditanyakan sebelum 1 dtk sesudah dikembalikan, dan tidak pernah dikirim', async () => {
+        const { h, checker, clock, slow, sender, connection } =
+            await setUpSlowClaim();
+        const input = notification(sender);
+        slow.ms = 5_001;
+
+        try {
+            await store.enqueue(input);
+            h.dispatcher.wake();
+
+            let returnedAt = T0 + 5_001;
+            await afterSlowClaim(
+                clock,
+                returnedAt,
+                input.requestId,
+                'pengambilan 1 selesai',
+            );
+            await pause(60);
+
+            assert.equal(checker.calls.length, 1, 'tidak berputar tanpa jeda');
+            assert.equal(connection.calls.length, 0);
+
+            for (let round = 2; round <= 4; round += 1) {
+                const askAt = returnedAt + 1_000;
+                clock.now = askAt - 1;
+                await pause(60);
+
+                assert.equal(
+                    checker.calls.length,
+                    round - 1,
+                    `belum 1 dtk sesudah pengembalian ${String(round - 1)}`,
+                );
+
+                clock.now = askAt;
+                returnedAt = askAt + 5_001;
+                const row = await afterSlowClaim(
+                    clock,
+                    returnedAt,
+                    input.requestId,
+                    `pengambilan ${String(round)} selesai`,
+                );
+
+                assert.equal(checker.calls.length, round);
+                assert.equal(checker.callTimes.at(-1), askAt);
+                assert.equal(row.state, 'queued');
+                assert.equal(row.attempt, 0);
+                assert.equal(connection.calls.length, 0);
+            }
+        } finally {
+            await h.dispatcher.stop();
         }
     });
 });

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Staff;
 
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
@@ -20,7 +21,13 @@ class RescheduleAppointmentRequest extends FormRequest
     public function rules(): array
     {
         // D-434: alasan wajib di semua jalur petugas; kosong atau spasi saja menjadi null oleh middleware trim dan ditolak `required`.
-        return ['appointment_session_id' => ['required', 'integer'], 'reason' => ['required', 'string', 'max:255']];
+        return ['appointment_session_id' => ['required', 'integer'], 'reason' => ['required', 'string', 'max:255'], ...WhatsappSendChoice::singleRules()];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return WhatsappSendChoice::messages();
     }
 
     protected function passedValidation(): void

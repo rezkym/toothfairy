@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Date;
@@ -45,7 +46,7 @@ Date::setTestNow(CarbonImmutable::parse(stream_get_contents(STDIN)));
 
 try {
     match ($mode) {
-        'cancel' => $app->make(UpdateSession::class)->handle(AppointmentSession::query()->findOrFail($targetId), ['state' => 'cancelled'], User::query()->findOrFail($personId)),
+        'cancel' => $app->make(UpdateSession::class)->handle(AppointmentSession::query()->findOrFail($targetId), ['state' => 'cancelled'], User::query()->findOrFail($personId), fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null)),
         'call' => $app->make(StartAppointmentService::class)->handle(Appointment::query()->findOrFail($targetId), User::query()->findOrFail($personId)),
         'book' => $app->make(CreateOnlineAppointment::class)->handle(
             Patient::query()->findOrFail($personId)->accountUser()->sole(), Patient::query()->findOrFail($personId), AppointmentSession::query()->findOrFail($targetId),

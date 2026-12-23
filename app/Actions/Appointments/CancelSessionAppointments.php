@@ -22,8 +22,8 @@ class CancelSessionAppointments
     /** Penanda jalur ini di audit `cancel_appointment`; daftar pasien terdampak mengenali "batal karena sesi" dari nilai ini. */
     public const string AUDIT_METHOD = 'session_cancelled';
 
-    /** Status yang masih berjalan. Sedang Diperiksa tidak termasuk karena menahan pembatalan sesi. */
-    private const array CANCELLED_STATUSES = [
+    /** Status yang masih berjalan. Sedang Diperiksa tidak termasuk karena menahan pembatalan sesi. Dipakai juga pratinjau penerima WhatsApp batal sesi (D-853). */
+    public const array CANCELLED_STATUSES = [
         AppointmentStatus::PendingApproval, AppointmentStatus::Registered, AppointmentStatus::Late, AppointmentStatus::Waiting,
     ];
 

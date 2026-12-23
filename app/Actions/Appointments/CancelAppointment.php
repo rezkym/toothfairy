@@ -4,16 +4,21 @@ namespace App\Actions\Appointments;
 
 use App\Actions\Queue\EndServedSessionDelay;
 use App\Actions\Queue\EnsureSessionAllowsQueueAction;
+use App\Actions\Whatsapp\QueueAppointmentWhatsapp;
 use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentWhatsappType;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\User;
 use App\Notifications\AppointmentCancelledByStaff;
+use App\Support\AppointmentWhatsappMessage;
 use App\Support\ClinicClock;
+use App\Support\WhatsappSendChoice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class CancelAppointment
 {
@@ -22,15 +27,26 @@ class CancelAppointment
         private readonly LockSessionPractices $lockSessionPractices,
         private readonly EnsureSessionAllowsQueueAction $sessionGuard,
         private readonly EndServedSessionDelay $endServedSessionDelay,
+        private readonly QueueAppointmentWhatsapp $queueWhatsapp,
+        private readonly AppointmentWhatsappMessage $whatsappMessage,
     ) {}
 
-    /** @param array{cancellation_reason: ?string, by_staff: bool} $data */
-    public function handle(Appointment $appointment, User $actor, array $data): Appointment
+    /**
+     * Pilihan WhatsApp hanya untuk jalur petugas (`by_staff`) dan wajib di sana; pembatalan oleh pasien tidak mengirim pesan dan tidak boleh membawa pilihan.
+     *
+     * @param  array{cancellation_reason: ?string, by_staff: bool}  $data
+     *
+     * @throws LogicException bila pilihan tidak sesuai dengan jalurnya (kesalahan program)
+     */
+    public function handle(Appointment $appointment, User $actor, array $data, ?WhatsappSendChoice $whatsapp = null): Appointment
     {
+        if ($data['by_staff'] !== ($whatsapp !== null)) {
+            throw new LogicException('Pilihan WhatsApp wajib pada pembatalan oleh petugas dan tidak dipakai pada pembatalan oleh pasien.');
+        }
         // D-691: dokter dan cabang sesi dikunci bersama sebelum sesi karena audit pembatalan meminta kunci itu lewat FK.
         $practices = $this->lockSessionPractices->read([$appointment->appointment_session_id]);
 
-        return DB::transaction(function () use ($appointment, $actor, $data, $practices): Appointment {
+        return DB::transaction(function () use ($appointment, $actor, $data, $whatsapp, $practices): Appointment {
             $this->lockSessionPractices->lock($practices);
             $session = AppointmentSession::query()->with(['doctor', 'branch'])
                 ->lockForUpdate()->findOrFail($appointment->appointment_session_id);
@@ -52,6 +68,9 @@ class CancelAppointment
             $this->recordAppointmentCancellation->handle($currentAppointment, $actor, $reason, $this->auditMethod($currentAppointment, $data['by_staff']));
             $this->endServedSessionDelay->handle($session);
             $session->increment('queue_version');
+            if ($whatsapp !== null) {
+                $whatsapp->queueFor($this->queueWhatsapp, $this->whatsappMessage, $currentAppointment, AppointmentWhatsappType::CancelledByStaff, $actor, $reason);
+            }
             if ($data['by_staff']) {
                 $this->notifyAccountUser($currentAppointment);
             }

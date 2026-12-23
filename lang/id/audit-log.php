@@ -113,6 +113,11 @@ return [
         'create_consent_text' => 'Simpan versi teks persetujuan',
         'publish_consent_text' => 'Aktifkan teks persetujuan',
         'reset_whatsapp_pairing' => 'Pasangkan ulang WhatsApp',
+        'connect_whatsapp_session' => 'Hubungkan WhatsApp cabang',
+        'delete_whatsapp_session' => 'Hapus sesi WhatsApp',
+        'open_whatsapp_qr' => 'Buka kode QR WhatsApp',
+        'send_whatsapp_message_now' => 'Kirim sekarang pesan WhatsApp',
+        'resend_whatsapp_message' => 'Kirim ulang pesan WhatsApp',
     ],
     'subject_other' => 'Objek lain',
     'subjects' => [

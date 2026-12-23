@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Simpan masa simpan satu kelompok catatan audit [D-602, D-603; domains/10-reports-audit/spec.md §4.4]. Hanya mencatat pengaturan;
- * penghapusan terjadi di pembersihan harian. `$years` null = Selamanya; memperpendek wajib `$confirmShorten`.
+ * Simpan masa simpan satu kelompok catatan audit atau catatan pengiriman WhatsApp (`whatsapp-deliveries`) [D-602, D-603, D-825;
+ * domains/10-reports-audit/spec.md §4.4]. Hanya mencatat pengaturan; penghapusan terjadi di pembersihan harian. `$years` null = Selamanya; memperpendek wajib `$confirmShorten`.
  */
 class UpdateAuditRetention
 {

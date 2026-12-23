@@ -10,6 +10,7 @@ import { ensureSchema } from '../src/database.ts';
 import { createFinalReporter } from '../src/final-reporter.ts';
 import type { ReportStore } from '../src/final-reporter.ts';
 import { createMessageStore } from '../src/message-store.ts';
+import { claimHead } from './support/claim-head.ts';
 import {
     deleteRowsOfSenders,
     holdFailInterruptedLock,
@@ -225,7 +226,7 @@ async function enqueue(
 async function accepted(sender = SENDER, at = T0): Promise<string> {
     const requestId = await enqueue({ sender, now: at });
     assert.equal(
-        (await store.claimNext(sender, true, at))?.requestId,
+        (await store.claimNext(sender, true, at, null))?.requestId,
         requestId,
     );
     await store.markAccepted(requestId, at);
@@ -254,9 +255,9 @@ void describe('D-748: isi dan tanda tangan message.final', () => {
     void test('gagal sekali lalu diterima: body persis, error_code null, tanda tangan atas byte yang dikirim', async (t) => {
         const receiver = await startReceiver(t);
         const requestId = await enqueue({ kind: 'notification' });
-        await store.claimNext(SENDER, true, T0);
+        await claimHead(store, SENDER, true, T0);
         await store.markRetry(requestId, T0 + 60 * SECOND, 'send_failed');
-        await store.claimNext(SENDER, true, T0 + 60 * SECOND);
+        await claimHead(store, SENDER, true, T0 + 60 * SECOND);
         await store.markAccepted(requestId, T0 + 61 * SECOND);
 
         startReporter(t, receiver.url, { now: T0 + 62 * SECOND });
@@ -314,7 +315,7 @@ void describe('D-748: isi dan tanda tangan message.final', () => {
             [3, 'connection_disconnected', 'disconnected'],
         ] as const) {
             const id = await enqueue({ sender: sender(index) });
-            await store.claimNext(sender(index), true, T0);
+            await store.claimNext(sender(index), true, T0, null);
             await store.markFinal(id, state, errorCode, T0);
             expected.set(id, [state, errorCode]);
         }
@@ -323,7 +324,7 @@ void describe('D-748: isi dan tanda tangan message.final', () => {
             sender: sender(4),
             now: T0 - 300 * SECOND,
         });
-        await store.claimNext(sender(4), true, T0);
+        await store.claimNext(sender(4), true, T0, null);
         expected.set(expired, ['failed', 'otp_expired']);
 
         const deleted = await enqueue({ sender: sender(5) });
@@ -331,7 +332,7 @@ void describe('D-748: isi dan tanda tangan message.final', () => {
         expected.set(deleted, ['failed', 'session_deleted']);
 
         const interrupted = await enqueue({ sender: sender(6) });
-        await store.claimNext(sender(6), true, T0);
+        await store.claimNext(sender(6), true, T0, null);
         await store.failInterrupted(T0);
         expected.set(interrupted, ['failed', 'send_interrupted']);
 
@@ -358,7 +359,7 @@ void describe('D-748: isi dan tanda tangan message.final', () => {
         const receiver = await startReceiver(t);
         await enqueue();
         await enqueue({ sender: `${prefix}-2` });
-        await store.claimNext(`${prefix}-2`, true, T0);
+        await store.claimNext(`${prefix}-2`, true, T0, null);
 
         startReporter(t, receiver.url);
         await quiet();
@@ -638,4 +639,59 @@ void describe('04-security-privacy.md §Privasi (WhatsApp): log final_report', (
             assert.equal(output.includes(secretText), false, secretText);
         }
     });
+});
+
+// G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 dan §4.14: pesan
+// yang ditutup karena aplikasi menjawab tidak boleh dikirim dilaporkan seperti
+// hasil akhir biasa.
+void describe('G5-periksa-kirim: laporan pesan yang ditutup karena jawaban tidak boleh', () => {
+    for (const attempts of [0, 1]) {
+        void test(`attempt ${String(attempts)}: satu laporan failed dengan attempts ${String(attempts)} dan kode alasan; tanpa isi pesan`, async (t) => {
+            const receiver = await startReceiver(t);
+            const requestId = await enqueue({ kind: 'notification' });
+
+            if (attempts === 1) {
+                await claimHead(store, SENDER, true, T0);
+                await store.markRetry(
+                    requestId,
+                    T0 + 60 * SECOND,
+                    'send_failed',
+                );
+            }
+
+            await store.closeUnsendable(
+                requestId,
+                'appointment_changed',
+                T0 + 61 * SECOND,
+            );
+
+            startReporter(t, receiver.url, { now: T0 + 62 * SECOND });
+            await waitUntil(() => receiver.received.length > 0, 'laporan');
+            await quiet();
+
+            assert.equal(receiver.received.length, 1);
+            assert.deepEqual(receiver.received[0]?.body, {
+                event: 'message.final',
+                request_id: requestId,
+                kind: 'notification',
+                sender: SENDER,
+                phone: PHONE,
+                state: 'failed',
+                attempts,
+                error_code: 'appointment_changed',
+                final_at: '2026-12-18T02:01:01.000Z',
+            });
+            assert.equal(
+                receiver.received[0]?.rawBody
+                    .toString('utf8')
+                    .includes(OTP_BODY),
+                false,
+                'isi pesan tidak ikut',
+            );
+            await waitUntil(
+                async () => (await rowOf(requestId)).reported_at !== null,
+                'laporan diterima aplikasi',
+            );
+        });
+    }
 });

@@ -18,6 +18,7 @@ import { useHeldTarget } from '@/components/assistant-calendar/use-held-target';
 import { useNowTime } from '@/components/assistant-calendar/use-now-time';
 import { usePendingCardFocus } from '@/components/assistant-calendar/use-pending-card-focus';
 import type { RejectTarget } from '@/components/appointments/reject-dialog';
+import type { ApproveTarget } from '@/components/assistant-calendar/panels/use-approve-appointment';
 import { Card } from '@/components/ui/card';
 import { useIsPhone } from '@/hooks/use-is-phone';
 import { cn } from '@/lib/utils';
@@ -44,8 +45,8 @@ type CalendarGridProps = {
     ) => void;
     /** Tolak cepat kotak menunggu: halaman membuka dialog alasan (D-315). */
     onReject: (target: RejectTarget, trigger: HTMLElement) => void;
-    /** Setujui cepat selesai: kalender dimuat ulang. */
-    onChanged: () => void;
+    /** Setujui cepat kotak menunggu: halaman membuka dialog setujui (Kirim WhatsApp, D-847). */
+    onApprove: (target: ApproveTarget, trigger: HTMLElement) => void;
     /** Kotak dilepas di tujuan sah: halaman membuka dialog Pindahkan (D-316 (5)). */
     onMoveRequest: (request: MoveDropRequest) => void;
     /** Drag aktif: halaman menjeda reload (D-316 (7)). */
@@ -72,7 +73,7 @@ export function CalendarGrid({
     onOpenWalkIn,
     onOpenSessionList,
     onReject,
-    onChanged,
+    onApprove,
     onMoveRequest,
     onDraggingChange,
     movingAppointmentId,
@@ -210,7 +211,7 @@ export function CalendarGrid({
                                 onOpenWalkIn,
                                 onOpenSessionList,
                                 onReject,
-                                onChanged,
+                                onApprove,
                             }}
                         />
                     ))}

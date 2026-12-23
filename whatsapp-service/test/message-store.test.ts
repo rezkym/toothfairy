@@ -9,6 +9,7 @@ import {
     MessageNotAttemptedError,
 } from '../src/message-store.ts';
 import type { EnqueueInput, MessageStore } from '../src/message-store.ts';
+import { claimHead } from './support/claim-head.ts';
 import {
     deleteRowsOfSenders,
     holdFailInterruptedLock,
@@ -186,12 +187,12 @@ void describe('OPS-03, domains/12-whatsapp-service/spec.md §4.13: idempotensi r
         const input = otp(sender, T0);
 
         await store.enqueue(input);
-        await store.claimNext(sender, true, T0);
+        await store.claimNext(sender, true, T0, null);
         await store.markRetry(input.requestId, T0 + 5 * SECOND, 'send_failed');
 
         assert.equal(await store.enqueue({ ...input, nowMs: T0 + SECOND }), T0);
 
-        await store.claimNext(sender, true, T0 + 5 * SECOND);
+        await store.claimNext(sender, true, T0 + 5 * SECOND, null);
         await store.markFinal(
             input.requestId,
             'failed',
@@ -228,7 +229,7 @@ void describe('D-731, domains/12-whatsapp-service/spec.md §4.12: jadwal antre p
         const waiting = notification(sender, T0);
 
         await store.enqueue(waiting);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markRetry(
             waiting.requestId,
             T0 + 5 * MINUTE,
@@ -251,14 +252,14 @@ void describe('D-731, domains/12-whatsapp-service/spec.md §4.12: jadwal antre p
             await store.enqueue(input);
         }
 
-        const sent = await store.claimNext(sender, true, T0);
+        const sent = await claimHead(store, sender, true, T0);
         const code = otp(sender, T0 + SECOND);
         const scheduled = await store.enqueue(code);
 
         assert.equal(sent?.requestId, waiting[0]?.requestId);
         assert.equal(scheduled, T0 + 4 * SECOND);
 
-        const next = await store.claimNext(sender, true, T0 + 4 * SECOND);
+        const next = await claimHead(store, sender, true, T0 + 4 * SECOND);
 
         assert.equal(next?.requestId, code.requestId.toLowerCase());
         assert.equal(next?.kind, 'otp');
@@ -271,11 +272,14 @@ void describe('D-731, domains/12-whatsapp-service/spec.md §4.12: jadwal antre p
 
         await store.enqueue(first);
         await store.enqueue(second);
-        await store.claimNext(sender, true, T0);
+        await store.claimNext(sender, true, T0, null);
 
-        assert.equal(await store.claimNext(sender, true, T0 + 3_999), null);
         assert.equal(
-            (await store.claimNext(sender, true, T0 + 4_000))?.requestId,
+            await store.claimNext(sender, true, T0 + 3_999, null),
+            null,
+        );
+        assert.equal(
+            (await store.claimNext(sender, true, T0 + 4_000, null))?.requestId,
             second.requestId.toLowerCase(),
         );
     });
@@ -287,7 +291,7 @@ void describe('OPS-03, domains/12-whatsapp-service/data.md: ambil pesan berikutn
         const input = otp(sender, T0);
 
         await store.enqueue(input);
-        const claimed = await store.claimNext(sender, true, T0);
+        const claimed = await store.claimNext(sender, true, T0, null);
         const row = await rowOf(input.requestId);
 
         assert.deepEqual(claimed, {
@@ -307,14 +311,17 @@ void describe('OPS-03, domains/12-whatsapp-service/data.md: ambil pesan berikutn
         const input = notification(sender, T0);
 
         await store.enqueue(input);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markRetry(input.requestId, T0 + MINUTE, 'send_failed');
 
         assert.equal(
-            await store.claimNext(sender, true, T0 + MINUTE - 1),
+            await claimHead(store, sender, true, T0 + MINUTE - 1),
             null,
         );
-        assert.notEqual(await store.claimNext(sender, true, T0 + MINUTE), null);
+        assert.notEqual(
+            await claimHead(store, sender, true, T0 + MINUTE),
+            null,
+        );
     });
 
     void test('dua claimNext bersamaan untuk satu nomor: hanya satu yang mendapat pesan', async () => {
@@ -325,8 +332,8 @@ void describe('OPS-03, domains/12-whatsapp-service/data.md: ambil pesan berikutn
         try {
             await store.enqueue(notification(sender, T0));
             const results = await Promise.all([
-                store.claimNext(sender, true, T0),
-                otherStore.claimNext(sender, true, T0),
+                claimHead(store, sender, true, T0),
+                claimHead(otherStore, sender, true, T0),
             ]);
 
             assert.equal(results.filter((item) => item !== null).length, 1);
@@ -354,7 +361,7 @@ void describe('OPS-03, domains/12-whatsapp-service/data.md: ambil pesan berikutn
 
             let timer: NodeJS.Timeout | undefined;
             const claimed = await Promise.race([
-                store.claimNext(senderB, true, T0),
+                claimHead(store, senderB, true, T0),
                 new Promise<'menunggu'>((resolve) => {
                     timer = setTimeout(() => {
                         resolve('menunggu');
@@ -412,7 +419,7 @@ void describe('OPS-03, domains/12-whatsapp-service/data.md: ambil pesan berikutn
         for (let round = 0; round < CONCURRENT_ROUNDS; round += 1) {
             const [enqueued, claim] = await Promise.allSettled([
                 store.enqueue(notification(senderB, T0)),
-                store.claimNext(senderA, true, T0 + round * 4 * SECOND),
+                claimHead(store, senderA, true, T0 + round * 4 * SECOND),
             ]);
             failures.push(...failureCodes([enqueued, claim]));
 
@@ -431,14 +438,14 @@ void describe('OPS-03, domains/12-whatsapp-service/data.md: ambil pesan berikutn
         const code = otp(sender, T0);
 
         await store.enqueue(waiting);
-        const first = await store.claimNext(sender, false, T0);
+        const first = await claimHead(store, sender, false, T0);
 
         assert.equal(first, null);
         assert.equal((await rowOf(waiting.requestId)).attempt, 0);
         assert.equal((await rowOf(waiting.requestId)).state, 'queued');
 
         await store.enqueue(code);
-        const claimed = await store.claimNext(sender, false, T0);
+        const claimed = await claimHead(store, sender, false, T0);
 
         assert.equal(claimed?.requestId, code.requestId.toLowerCase());
         assert.equal((await rowOf(waiting.requestId)).attempt, 0);
@@ -451,10 +458,10 @@ void describe('OPS-03, domains/12-whatsapp-service/data.md: ambil pesan berikutn
 
         await store.enqueue(first);
         await store.enqueue(second);
-        await store.claimNext(sender, false, T0);
+        await store.claimNext(sender, false, T0, null);
 
         assert.equal(
-            (await store.claimNext(sender, false, T0))?.requestId,
+            (await store.claimNext(sender, false, T0, null))?.requestId,
             second.requestId.toLowerCase(),
         );
     });
@@ -466,7 +473,7 @@ void describe('domains/12-whatsapp-service/spec.md §4.13: isi pesan dikosongkan
         const input = otp(sender, T0);
 
         await store.enqueue(input);
-        await store.claimNext(sender, true, T0);
+        await store.claimNext(sender, true, T0, null);
         await store.markAccepted(input.requestId, T0 + SECOND);
         const row = await rowOf(input.requestId);
 
@@ -480,7 +487,7 @@ void describe('domains/12-whatsapp-service/spec.md §4.13: isi pesan dikosongkan
         const input = notification(sender, T0);
 
         await store.enqueue(input);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markRetry(input.requestId, T0 + MINUTE, 'send_failed');
         const waiting = await rowOf(input.requestId);
 
@@ -491,7 +498,7 @@ void describe('domains/12-whatsapp-service/spec.md §4.13: isi pesan dikosongkan
         assert.equal(waiting.first_scheduled_at.getTime(), T0);
         assert.equal(waiting.final_at, null);
 
-        await store.claimNext(sender, true, T0 + MINUTE);
+        await claimHead(store, sender, true, T0 + MINUTE);
         await store.markFinal(
             input.requestId,
             'failed',
@@ -513,12 +520,16 @@ void describe('domains/12-whatsapp-service/spec.md §4.13: isi pesan dikosongkan
 
         await store.enqueue(fresh);
         assert.equal(
-            (await store.claimNext(sender, false, T0 + 299_999))?.requestId,
+            (await store.claimNext(sender, false, T0 + 299_999, null))
+                ?.requestId,
             fresh.requestId.toLowerCase(),
         );
 
         await store.enqueue(old);
-        assert.equal(await store.claimNext(sender, false, T0 + 300_000), null);
+        assert.equal(
+            await store.claimNext(sender, false, T0 + 300_000, null),
+            null,
+        );
 
         const row = await rowOf(old.requestId);
 
@@ -537,7 +548,7 @@ void describe('D-733: hasil kiriman yang tidak diketahui setelah service mati', 
 
         await store.enqueue(sent);
         await store.enqueue(waiting);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
 
         const closed = await store.failInterrupted(T0 + 2 * MINUTE);
         const sentRow = await rowOf(sent.requestId);
@@ -559,7 +570,7 @@ void describe('domains/12-whatsapp-service/spec.md §4.10: kembali ke antrean', 
         const input = notification(sender, T0);
 
         await store.enqueue(input);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.returnToQueue(input.requestId, T0 + 3 * SECOND);
         const row = await rowOf(input.requestId);
 
@@ -577,7 +588,7 @@ void describe('domains/12-whatsapp-service/data.md: penanda hasil hanya untuk ba
         const finished = otp(sender, T0);
 
         await store.enqueue(finished);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markAccepted(finished.requestId, T0 + SECOND);
         await store.enqueue(queued);
 
@@ -620,7 +631,7 @@ void describe('OPS-03: nomor yang punya pesan menunggu', () => {
 
         await store.enqueue(notification(waitingSender, T0));
         await store.enqueue(done);
-        await store.claimNext(doneSender, true, T0);
+        await claimHead(store, doneSender, true, T0);
         await store.markAccepted(done.requestId, T0 + SECOND);
 
         const senders = await store.sendersWithQueued();
@@ -647,10 +658,10 @@ void describe('D-743, Contoh D: pesan menunggu ditutup saat sesi dihapus', () =>
         }
 
         // retrying menunggu coba ulang (attempt 1); OTP fourth sedang dikirim (attempted).
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markRetry(retrying.requestId, T0 + MINUTE, 'send_failed');
         await store.enqueue(fourth);
-        const claimed = await store.claimNext(sender, true, T0 + 4 * SECOND);
+        const claimed = await claimHead(store, sender, true, T0 + 4 * SECOND);
 
         assert.equal(claimed?.requestId, fourth.requestId.toLowerCase());
 
@@ -764,7 +775,7 @@ void describe('D-746, Contoh C: kirim sekarang', () => {
     void test('pesan ke-15 dari 20 dikirim pada giliran berikutnya, tetap setelah jeda 4 dtk; attempt tidak berubah', async () => {
         const sender = newSender();
         const inputs = await enqueueMany(sender, 20);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         const target = inputs[14];
 
         assert.deepEqual(await store.promote(idOf(target), T0 + SECOND), {
@@ -782,13 +793,13 @@ void describe('D-746, Contoh C: kirim sekarang', () => {
             T0 + 14 * 4 * SECOND,
             'jawaban pertama tidak berubah',
         );
-        assert.equal(await store.claimNext(sender, true, T0 + 3_999), null);
+        assert.equal(await claimHead(store, sender, true, T0 + 3_999), null);
         assert.equal(
-            (await store.claimNext(sender, true, T0 + 4_000))?.requestId,
+            (await claimHead(store, sender, true, T0 + 4_000))?.requestId,
             idOf(target),
         );
         assert.equal(
-            (await store.claimNext(sender, true, T0 + 8_000))?.requestId,
+            (await claimHead(store, sender, true, T0 + 8_000))?.requestId,
             idOf(inputs[1]),
             'sesudahnya kembali ke urutan biasa',
         );
@@ -797,7 +808,7 @@ void describe('D-746, Contoh C: kirim sekarang', () => {
     void test('pesan ke-15 ditekan lebih dulu lalu pesan ke-10: ke-15 terkirim lebih dulu, juga bila ditekan ulang', async () => {
         const sender = newSender();
         const inputs = await enqueueMany(sender, 20);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
 
         await store.promote(idOf(inputs[14]), T0 + SECOND);
         await store.promote(idOf(inputs[9]), T0 + 2 * SECOND);
@@ -809,11 +820,11 @@ void describe('D-746, Contoh C: kirim sekarang', () => {
             'ditekan ulang tidak mengubah giliran',
         );
         assert.equal(
-            (await store.claimNext(sender, true, T0 + 4 * SECOND))?.requestId,
+            (await claimHead(store, sender, true, T0 + 4 * SECOND))?.requestId,
             idOf(inputs[14]),
         );
         assert.equal(
-            (await store.claimNext(sender, true, T0 + 8 * SECOND))?.requestId,
+            (await claimHead(store, sender, true, T0 + 8 * SECOND))?.requestId,
             idOf(inputs[9]),
         );
     });
@@ -821,7 +832,7 @@ void describe('D-746, Contoh C: kirim sekarang', () => {
     void test('OTP tetap mendahului pesan yang dimajukan; OTP yang dimajukan tetap peringkat 2', async () => {
         const sender = newSender();
         const [, second] = await enqueueMany(sender, 2);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.promote(idOf(second), T0 + SECOND);
         const code = otp(sender, T0 + 2 * SECOND);
         await store.enqueue(code);
@@ -832,11 +843,11 @@ void describe('D-746, Contoh C: kirim sekarang', () => {
         assert.equal(row.priority_rank, 2);
         assert.equal(row.promoted_at, null);
         assert.equal(
-            (await store.claimNext(sender, true, T0 + 4 * SECOND))?.requestId,
+            (await claimHead(store, sender, true, T0 + 4 * SECOND))?.requestId,
             code.requestId.toLowerCase(),
         );
         assert.equal(
-            (await store.claimNext(sender, true, T0 + 8 * SECOND))?.requestId,
+            (await claimHead(store, sender, true, T0 + 8 * SECOND))?.requestId,
             idOf(second),
         );
     });
@@ -844,7 +855,7 @@ void describe('D-746, Contoh C: kirim sekarang', () => {
     void test('pesan yang menunggu coba ulang dimajukan ke sekarang tanpa mengubah attempt', async () => {
         const sender = newSender();
         const [input] = await enqueueMany(sender, 1);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markRetry(idOf(input), T0 + 5 * MINUTE, 'send_failed');
 
         assert.deepEqual(await store.promote(idOf(input), T0 + MINUTE), {
@@ -857,7 +868,7 @@ void describe('D-746, Contoh C: kirim sekarang', () => {
     void test('pesan attempted, final, dan tidak dikenal tidak dimajukan', async () => {
         const sender = newSender();
         const [input] = await enqueueMany(sender, 1);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
 
         assert.deepEqual(await store.promote(idOf(input), T0 + SECOND), {
             status: 'not_waiting',
@@ -914,7 +925,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: status dan daftar ant
             errorCode: null,
         });
 
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markRetry(input.requestId, T0 + MINUTE, 'send_failed');
 
         assert.deepEqual(await store.statusOf(input.requestId), {
@@ -930,9 +941,9 @@ void describe('domains/12-whatsapp-service/backend.md §1: status dan daftar ant
         const sender = newSender();
         const input = notification(sender, T0);
         await store.enqueue(input);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markRetry(input.requestId, T0 + MINUTE, 'send_failed');
-        await store.claimNext(sender, true, T0 + MINUTE);
+        await claimHead(store, sender, true, T0 + MINUTE);
         await store.markAccepted(input.requestId, T0 + MINUTE + SECOND);
 
         assert.deepEqual(await store.statusOf(input.requestId), {
@@ -952,10 +963,10 @@ void describe('domains/12-whatsapp-service/backend.md §1: status dan daftar ant
         const done = otp(sender, T0);
 
         await store.enqueue(done);
-        await store.claimNext(sender, true, T0);
+        await claimHead(store, sender, true, T0);
         await store.markAccepted(done.requestId, T0);
         await store.enqueue(retrying);
-        await store.claimNext(sender, true, T0 + 4 * SECOND);
+        await claimHead(store, sender, true, T0 + 4 * SECOND);
         await store.markRetry(
             retrying.requestId,
             T0 + 30 * SECOND,
@@ -967,7 +978,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: status dan daftar ant
         }
 
         await store.enqueue(notification(newSender(), T0));
-        const claimed = await store.claimNext(sender, true, T0 + 8 * SECOND);
+        const claimed = await claimHead(store, sender, true, T0 + 8 * SECOND);
         assert.equal(claimed?.requestId, sending.requestId);
         await store.promote(promoted.requestId, T0 + 9 * SECOND);
 
@@ -998,7 +1009,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: status dan daftar ant
 
         for (const seconds of [12, 16, 30]) {
             order.push(
-                (await store.claimNext(sender, true, T0 + seconds * SECOND))
+                (await claimHead(store, sender, true, T0 + seconds * SECOND))
                     ?.requestId,
             );
         }
@@ -1040,13 +1051,13 @@ void describe('D-747: tiap jalan menuju final membuat satu laporan jatuh tempo',
     void test('markAccepted, markFinal, failInterrupted, failWaiting, dan OTP kedaluwarsa', async () => {
         const accepted = otp(newSender(), T0);
         await store.enqueue(accepted);
-        await store.claimNext(accepted.sender, true, T0);
+        await claimHead(store, accepted.sender, true, T0);
         await store.markAccepted(accepted.requestId, T0 + SECOND);
         await assertDue(accepted, T0 + SECOND);
 
         const failed = otp(newSender(), T0);
         await store.enqueue(failed);
-        await store.claimNext(failed.sender, true, T0);
+        await claimHead(store, failed.sender, true, T0);
         await store.markFinal(
             failed.requestId,
             'failed',
@@ -1057,7 +1068,7 @@ void describe('D-747: tiap jalan menuju final membuat satu laporan jatuh tempo',
 
         const interrupted = otp(newSender(), T0);
         await store.enqueue(interrupted);
-        await store.claimNext(interrupted.sender, true, T0);
+        await claimHead(store, interrupted.sender, true, T0);
         await store.failInterrupted(T0 + 3 * SECOND);
         await assertDue(interrupted, T0 + 3 * SECOND);
 
@@ -1068,16 +1079,458 @@ void describe('D-747: tiap jalan menuju final membuat satu laporan jatuh tempo',
 
         const expired = otp(newSender(), T0);
         await store.enqueue(expired);
-        await store.claimNext(expired.sender, true, T0 + 5 * MINUTE);
+        await claimHead(store, expired.sender, true, T0 + 5 * MINUTE);
         await assertDue(expired, T0 + 5 * MINUTE);
     });
 
     void test('pesan yang belum final tidak punya laporan', async () => {
         const input = notification(newSender(), T0);
         await store.enqueue(input);
-        await store.claimNext(input.sender, true, T0);
+        await claimHead(store, input.sender, true, T0);
         await store.markRetry(input.requestId, T0 + MINUTE, 'send_failed');
 
         assert.equal((await rowOf(input.requestId)).report_due_at, null);
+    });
+});
+
+// G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20 dan domains/12-whatsapp-service/data.md §2 dan
+// §3: pemberitahuan hanya diambil bila sudah dijawab boleh; pesan yang dijawab
+// tidak boleh ditutup tanpa dikirim.
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20: pengambilan hanya untuk pemberitahuan yang dijawab boleh', () => {
+    void test('claimNext dengan null tidak mengambil pemberitahuan yang jadwalnya tiba, tetapi mengambil OTP nomor itu', async () => {
+        const sender = newSender();
+        const waiting = notification(sender, T0);
+        const code = otp(sender, T0);
+
+        await store.enqueue(waiting);
+        await store.enqueue(code);
+        const before = await rowOf(waiting.requestId);
+
+        const claimed = await store.claimNext(sender, true, T0, null);
+        const after = await rowOf(waiting.requestId);
+
+        assert.equal(claimed?.requestId, code.requestId.toLowerCase());
+        assert.equal(after.state, 'queued');
+        assert.equal(after.attempt, 0);
+        assert.equal(
+            after.scheduled_at.getTime(),
+            before.scheduled_at.getTime(),
+        );
+        assert.equal(
+            await store.claimNext(sender, true, T0 + 4 * SECOND, null),
+            null,
+            'tanpa jawaban boleh pemberitahuan tidak pernah diambil',
+        );
+        assert.equal((await rowOf(waiting.requestId)).state, 'queued');
+    });
+
+    void test('claimNext dengan request_id pemberitahuan A mengambil A dan tidak mengambil B yang lebih dulu antre', async () => {
+        const sender = newSender();
+        const first = notification(sender, T0);
+        const second = notification(sender, T0);
+
+        await store.enqueue(first);
+        await store.enqueue(second);
+
+        const claimed = await store.claimNext(
+            sender,
+            true,
+            T0 + 4 * SECOND,
+            second.requestId,
+        );
+
+        assert.equal(claimed?.requestId, second.requestId.toLowerCase());
+        assert.equal(claimed?.attempt, 1);
+        assert.equal((await rowOf(first.requestId)).state, 'queued');
+        assert.equal((await rowOf(first.requestId)).attempt, 0);
+        assert.equal((await rowOf(second.requestId)).state, 'attempted');
+    });
+
+    void test('OTP yang jadwalnya tiba diambil lebih dulu daripada pemberitahuan yang dijawab boleh; pemberitahuan lain yang belum dijawab tidak pernah diambil walau di depan', async () => {
+        const sender = newSender();
+        const unanswered = notification(sender, T0);
+        const answered = notification(sender, T0);
+        const code = otp(sender, T0 + SECOND);
+
+        await store.enqueue(unanswered);
+        await store.enqueue(answered);
+        await store.enqueue(code);
+
+        assert.equal(
+            (
+                await store.claimNext(
+                    sender,
+                    true,
+                    T0 + 5 * SECOND,
+                    answered.requestId,
+                )
+            )?.requestId,
+            code.requestId.toLowerCase(),
+        );
+        assert.equal(
+            (
+                await store.claimNext(
+                    sender,
+                    true,
+                    T0 + 9 * SECOND,
+                    answered.requestId,
+                )
+            )?.requestId,
+            answered.requestId.toLowerCase(),
+        );
+        assert.equal(
+            await store.claimNext(sender, true, T0 + 13 * SECOND, null),
+            null,
+        );
+        assert.equal((await rowOf(unanswered.requestId)).state, 'queued');
+        assert.equal((await rowOf(unanswered.requestId)).attempt, 0);
+    });
+
+    void test('jawaban boleh untuk pesan yang sudah bukan queued tidak mengambil apa pun', async () => {
+        const sender = newSender();
+        const input = notification(sender, T0);
+
+        await store.enqueue(input);
+        await store.claimNext(sender, true, T0, input.requestId);
+        await store.markAccepted(input.requestId, T0 + SECOND);
+
+        assert.equal(
+            await store.claimNext(
+                sender,
+                true,
+                T0 + 8 * SECOND,
+                input.requestId,
+            ),
+            null,
+        );
+        assert.equal(
+            (await rowOf(input.requestId)).state,
+            'accepted_by_client',
+        );
+    });
+});
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/spec.md §4.20: nextNotificationToCheck membaca tanpa mengubah', () => {
+    async function snapshot(sender: string): Promise<unknown> {
+        const [rows] = await pool.query(
+            'SELECT * FROM outbound_messages WHERE sender = ? ORDER BY id',
+            [sender],
+        );
+        const [slots] = await pool.query(
+            'SELECT * FROM sender_slots WHERE sender = ?',
+            [sender],
+        );
+
+        return [rows, slots];
+    }
+
+    void test('pemberitahuan terdepan menurut urutan giliran: ke-15 lalu ke-10 dari 20 yang dimajukan "Kirim sekarang"', async () => {
+        const sender = newSender();
+        const inputs: EnqueueInput[] = [];
+
+        for (let index = 0; index < 20; index += 1) {
+            const input = notification(sender, T0);
+            inputs.push(input);
+            await store.enqueue(input);
+        }
+
+        await store.claimNext(sender, true, T0, inputs[0]?.requestId ?? null);
+        await store.promote(inputs[14]?.requestId ?? '', T0 + SECOND);
+        await store.promote(inputs[9]?.requestId ?? '', T0 + 2 * SECOND);
+
+        assert.equal(
+            (await store.nextNotificationToCheck(sender, T0 + 4 * SECOND, []))
+                ?.requestId,
+            inputs[14]?.requestId.toLowerCase(),
+        );
+        assert.equal(
+            (
+                await store.nextNotificationToCheck(sender, T0 + 4 * SECOND, [
+                    inputs[14]?.requestId.toLowerCase() ?? '',
+                ])
+            )?.requestId,
+            inputs[9]?.requestId.toLowerCase(),
+            'yang dilewati tidak menahan yang berikutnya',
+        );
+        assert.equal(
+            (
+                await store.nextNotificationToCheck(sender, T0 + 4 * SECOND, [
+                    inputs[14]?.requestId.toLowerCase() ?? '',
+                    inputs[9]?.requestId.toLowerCase() ?? '',
+                ])
+            )?.requestId,
+            inputs[1]?.requestId.toLowerCase(),
+            'sesudahnya kembali ke urutan biasa',
+        );
+    });
+
+    void test('memberi request_id dan nomor tujuan pemberitahuan terdepan, bukan OTP', async () => {
+        const sender = newSender();
+        const waiting = notification(sender, T0);
+
+        await store.enqueue(otp(sender, T0));
+        await store.enqueue(waiting);
+
+        assert.deepEqual(
+            await store.nextNotificationToCheck(sender, T0 + 4 * SECOND, []),
+            {
+                requestId: waiting.requestId.toLowerCase(),
+                phone: '6285711112222',
+            },
+        );
+    });
+
+    void test('null sebelum next_send_at nomor itu, sebelum jadwal pesan tiba, dan bila semua yang tiba dilewati', async () => {
+        const sender = newSender();
+        const first = notification(sender, T0);
+        const second = notification(sender, T0);
+
+        await store.enqueue(first);
+        await store.enqueue(second);
+        await store.claimNext(sender, true, T0, first.requestId);
+
+        // Giliran nomor baru tiba pada T0 + 4 dtk.
+        assert.equal(
+            await store.nextNotificationToCheck(sender, T0 + 3_999, []),
+            null,
+        );
+        // Jadwal pesan kedua T0 + 4 dtk.
+        assert.equal(
+            (await store.nextNotificationToCheck(sender, T0 + 4_000, []))
+                ?.requestId,
+            second.requestId.toLowerCase(),
+        );
+        assert.equal(
+            await store.nextNotificationToCheck(sender, T0 + 4_000, [
+                second.requestId.toLowerCase(),
+            ]),
+            null,
+        );
+
+        const later = newSender();
+        await store.enqueue(notification(later, T0 + 10 * SECOND));
+        await store.enqueue(notification(later, T0 + 10 * SECOND));
+
+        assert.equal(
+            await store.nextNotificationToCheck(later, T0 + 9 * SECOND, []),
+            null,
+            'jadwal pesan belum tiba',
+        );
+    });
+
+    void test('tidak mengubah baris atau giliran nomor itu', async () => {
+        const sender = newSender();
+
+        await store.enqueue(notification(sender, T0));
+        await store.enqueue(otp(sender, T0 + SECOND));
+        const before = await snapshot(sender);
+
+        await store.nextNotificationToCheck(sender, T0 + 8 * SECOND, []);
+
+        assert.deepEqual(await snapshot(sender), before);
+    });
+
+    void test('pemberitahuan yang menunggu coba ulang dan jadwalnya belum tiba tidak ditanyakan', async () => {
+        const sender = newSender();
+        const input = notification(sender, T0);
+
+        await store.enqueue(input);
+        await store.claimNext(sender, true, T0, input.requestId);
+        await store.markRetry(input.requestId, T0 + MINUTE, 'send_failed');
+
+        assert.equal(
+            await store.nextNotificationToCheck(sender, T0 + MINUTE - 1, []),
+            null,
+        );
+        assert.equal(
+            (await store.nextNotificationToCheck(sender, T0 + MINUTE, []))
+                ?.requestId,
+            input.requestId.toLowerCase(),
+        );
+    });
+});
+
+void describe('G5-periksa-kirim, domains/12-whatsapp-service/data.md §2 dan §3: closeUnsendable', () => {
+    for (const attempt of [0, 1]) {
+        void test(`pesan queued dengan attempt ${String(attempt)}: failed dengan kode alasan, isi kosong, laporan jatuh tempo, attempt dan jadwal tidak berubah`, async () => {
+            const sender = newSender();
+            const input = notification(sender, T0);
+
+            await store.enqueue(input);
+
+            if (attempt === 1) {
+                await store.claimNext(sender, true, T0, input.requestId);
+                await store.markRetry(
+                    input.requestId,
+                    T0 + MINUTE,
+                    'send_failed',
+                );
+            }
+
+            const before = await rowOf(input.requestId);
+            const [slotBefore] = (
+                await pool.query(
+                    'SELECT next_send_at FROM sender_slots WHERE sender = ?',
+                    [sender],
+                )
+            )[0] as { next_send_at: Date }[];
+            const closedAt = T0 + 2 * MINUTE;
+
+            const closed = await store.closeUnsendable(
+                input.requestId,
+                'delay_changed',
+                closedAt,
+            );
+            const row = await rowOf(input.requestId);
+            const [slotAfter] = (
+                await pool.query(
+                    'SELECT next_send_at FROM sender_slots WHERE sender = ?',
+                    [sender],
+                )
+            )[0] as { next_send_at: Date }[];
+
+            assert.deepEqual(closed, {
+                requestId: input.requestId.toLowerCase(),
+                sender,
+                kind: 'notification',
+                phone: '6285711112222',
+                attempt,
+            });
+            assert.equal(row.state, 'failed');
+            assert.equal(row.error_code, 'delay_changed');
+            assert.equal(row.body, null);
+            assert.equal(row.attempt, attempt);
+            assert.equal(row.final_at?.getTime(), closedAt);
+            assert.equal(row.report_due_at?.getTime(), closedAt);
+            assert.equal(row.reported_at, null);
+            assert.equal(
+                row.scheduled_at.getTime(),
+                before.scheduled_at.getTime(),
+            );
+            assert.equal(
+                slotAfter?.next_send_at.getTime(),
+                slotBefore?.next_send_at.getTime(),
+            );
+            assert.deepEqual(await store.statusOf(input.requestId), {
+                requestId: input.requestId.toLowerCase(),
+                state: 'failed',
+                attempt,
+                errorCode: 'delay_changed',
+            });
+        });
+    }
+
+    void test('pesan attempted, accepted_by_client, failed, dan request_id tak dikenal tidak diubah dan hasilnya null', async () => {
+        const sender = newSender();
+        const attempted = notification(sender, T0);
+        const accepted = notification(sender, T0);
+        const failed = notification(sender, T0);
+
+        for (const input of [attempted, accepted, failed]) {
+            await store.enqueue(input);
+        }
+
+        await store.claimNext(sender, true, T0, attempted.requestId);
+        await store.claimNext(
+            sender,
+            true,
+            T0 + 4 * SECOND,
+            accepted.requestId,
+        );
+        await store.markAccepted(accepted.requestId, T0 + 5 * SECOND);
+        await store.claimNext(sender, true, T0 + 8 * SECOND, failed.requestId);
+        await store.markFinal(
+            failed.requestId,
+            'failed',
+            'send_failed',
+            T0 + 9 * SECOND,
+        );
+
+        for (const input of [attempted, accepted, failed]) {
+            const before = await rowOf(input.requestId);
+
+            assert.equal(
+                await store.closeUnsendable(
+                    input.requestId,
+                    'superseded',
+                    T0 + MINUTE,
+                ),
+                null,
+            );
+            assert.deepEqual(await rowOf(input.requestId), before);
+        }
+
+        assert.equal(
+            await store.closeUnsendable(
+                randomUUID(),
+                'superseded',
+                T0 + MINUTE,
+            ),
+            null,
+        );
+    });
+
+    void test('closeUnsendable menunggu kunci sender_slots nomor itu', async () => {
+        const sender = newSender();
+        const input = notification(sender, T0);
+
+        await store.enqueue(input);
+
+        const blocker = await pool.getConnection();
+        let settled = false;
+        let pending: Promise<unknown> = Promise.resolve();
+
+        try {
+            await blocker.beginTransaction();
+            await blocker.query(
+                'SELECT next_send_at FROM sender_slots WHERE sender = ? FOR UPDATE',
+                [sender],
+            );
+
+            pending = store
+                .closeUnsendable(
+                    input.requestId,
+                    'recipient_changed',
+                    T0 + SECOND,
+                )
+                .finally(() => {
+                    settled = true;
+                });
+            await new Promise((resolve) => setTimeout(resolve, 200));
+
+            assert.equal(settled, false, 'menunggu kunci');
+            assert.equal((await rowOf(input.requestId)).state, 'queued');
+        } finally {
+            await blocker.rollback();
+            blocker.release();
+        }
+
+        await pending;
+        assert.equal(
+            (await rowOf(input.requestId)).error_code,
+            'recipient_changed',
+        );
+    });
+
+    void test('closeUnsendable dan claimNext serentak untuk nomor yang sama berurutan lewat kunci: pesan diambil atau ditutup, tidak keduanya', async () => {
+        for (let round = 0; round < 5; round += 1) {
+            const sender = newSender();
+            const input = notification(sender, T0);
+
+            await store.enqueue(input);
+
+            const [claimed, closed] = await Promise.all([
+                store.claimNext(sender, true, T0, input.requestId),
+                store.closeUnsendable(input.requestId, 'superseded', T0),
+            ]);
+            const row = await rowOf(input.requestId);
+
+            assert.equal(
+                (claimed === null) !== (closed === null),
+                true,
+                'tepat satu yang berhasil',
+            );
+            assert.equal(row.state, claimed === null ? 'failed' : 'attempted');
+        }
     });
 });

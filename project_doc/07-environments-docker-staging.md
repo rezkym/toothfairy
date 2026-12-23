@@ -20,7 +20,7 @@ Satu grup Compose `toothfairy_staging` (`name: toothfairy_staging`, `docker-comp
 | `mysql` | `mysql:8.4`, `utf8mb4`, volume `toothfairy_staging-mysql-data`; kredensial dari `DB_*` di `.env.staging` yang dipetakan ke `MYSQL_*` oleh entrypoint compose (`:21–26`) | `127.0.0.1:3307` |
 | `app` | PHP-FPM (`php:8.5-fpm`), berjalan sebagai `www-data`; menunggu MySQL sehat, lalu entrypoint menjalankan `migrate --force`, `config:cache`, `route:cache`, `view:cache`; sehat setelah selesai dan PHP-FPM menerima koneksi di port 9000 | tidak dibuka |
 | `web` | nginx 1.29-alpine; melayani `public/` dan meneruskan PHP ke `app:9000`; healthcheck `GET /up` | `127.0.0.1:8080` |
-| `queue` | image `app`; `php artisan queue:work --queue=otp,default` | tidak dibuka |
+| `queue` | image `app`; `php artisan queue:work --queue=default` | tidak dibuka |
 | `scheduler` | image `app`; `php artisan schedule:work` | tidak dibuka |
 | `whatsapp` | `node:24-slim`; `npm ci --omit=dev --ignore-scripts`; env dari `whatsapp-service/.env.staging` (bukan `.env.staging`), `HOST` dan `PORT` di compose; menunggu `mysql` sehat; volume sesi; healthcheck koneksi TCP ke port service | tidak dibuka |
 
@@ -78,10 +78,10 @@ docker compose -f docker-compose.staging.yml exec app php artisan db:seed --clas
 
 ### Beda staging dan production
 
-Penjaga perilaku di `AppServiceProvider.php:96–103`:
+Penjaga perilaku di `AppServiceProvider.php:103–110`:
 - `DB::prohibitDestructiveCommands` aktif hanya di production; di staging (dan lokal) data demo boleh dikosongkan dan diisi ulang.
 - `Model::preventLazyLoading` aktif di semua mode selain production, jadi menyala di staging dan lokal.
-- Aturan kata sandi sama di semua mode (`AppServiceProvider.php:103`); isinya: [04-security-privacy.md](04-security-privacy.md) §Auth.
+- Aturan kata sandi sama di semua mode (`AppServiceProvider.php:110`); isinya: [04-security-privacy.md](04-security-privacy.md) §Auth.
 - Seeder demo berjalan di staging, tidak di production ([07-environments.md](07-environments.md) §Lokal, "Seeder per lingkungan").
 
 ### Variabel `.env.staging`

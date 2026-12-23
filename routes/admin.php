@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ToothConditionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordResetController;
 use App\Http\Controllers\Admin\WhatsappConnectionController;
+use App\Http\Controllers\Admin\WhatsappQueueController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
@@ -62,5 +63,14 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
 
     Route::get('whatsapp', [WhatsappConnectionController::class, 'show'])->name('whatsapp.show');
-    Route::post('whatsapp/pairing-reset', [WhatsappConnectionController::class, 'resetPairing'])->name('whatsapp.pairing-reset');
+    Route::get('whatsapp/main/qr', [WhatsappConnectionController::class, 'qr'])->name('whatsapp.main.qr');
+    Route::post('whatsapp/main/reset', [WhatsappConnectionController::class, 'reset'])->name('whatsapp.main.reset');
+    Route::delete('whatsapp/main', [WhatsappConnectionController::class, 'destroy'])->name('whatsapp.main.destroy');
+    Route::get('whatsapp/branches/{branch}/qr', [WhatsappConnectionController::class, 'qr'])->name('whatsapp.branches.qr');
+    Route::post('whatsapp/branches/{branch}/connect', [WhatsappConnectionController::class, 'connect'])->name('whatsapp.branches.connect');
+    Route::post('whatsapp/branches/{branch}/reset', [WhatsappConnectionController::class, 'reset'])->name('whatsapp.branches.reset');
+    Route::delete('whatsapp/branches/{branch}', [WhatsappConnectionController::class, 'destroy'])->name('whatsapp.branches.destroy');
+    Route::get('whatsapp/queue', [WhatsappQueueController::class, 'show'])->name('whatsapp.queue');
+    Route::post('whatsapp/queue/{message:request_id}/send-now', [WhatsappQueueController::class, 'sendNow'])->name('whatsapp.queue.send-now');
+    Route::post('whatsapp/queue/{message:request_id}/resend', [WhatsappQueueController::class, 'resend'])->name('whatsapp.queue.resend');
 });

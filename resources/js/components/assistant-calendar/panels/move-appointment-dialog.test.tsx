@@ -22,6 +22,11 @@ import {
     moveSessionFixture,
     targetSessionsFixture,
 } from '@/components/assistant-calendar/panels/panel-fixtures';
+import {
+    recipientsHookControl,
+    recipientsState,
+    resetRecipientsHook,
+} from '@/components/whatsapp/whatsapp-test-fixtures';
 import type {
     CalendarSession,
     MoveAppointmentDialogProps,
@@ -48,6 +53,12 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 vi.mock('sonner', () => ({ toast }));
+vi.mock(
+    '@/hooks/use-whatsapp-recipients',
+    async () =>
+        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+            .recipientsHookMock,
+);
 
 // Harapan dari domains/08-assistant-calendar/ui-calendar-grid.md §3.7 dan §3.6 (D-316), domains/08-assistant-calendar/backend.md §1 (urut ulang = `router.post`
 // seluruh id yang bisa diurutkan + `reason`; pindah = `postJson` 201 `{booking}` / 422 + `alternativeSessions`), domains/08-assistant-calendar/ui.md
@@ -71,6 +82,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    resetRecipientsHook();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
 });
@@ -282,9 +294,11 @@ describe('MoveAppointmentDialog: pindah sesi dari drag (D-316 (b))', () => {
         expect((init.headers as Record<string, string>).Accept).toBe(
             'application/json',
         );
+        // D-856: pilihan Kirim ikut terkirim pada pindah sesi (D-847).
         expect(JSON.parse(init.body as string)).toEqual({
             appointment_session_id: 11,
             reason: 'Dokter berhalangan',
+            whatsapp_send: true,
         });
         expect(router.post).not.toHaveBeenCalled();
         expect(toast.success).toHaveBeenCalledWith(
@@ -347,7 +361,11 @@ describe('MoveAppointmentDialog: pindah sesi dari drag (D-316 (b))', () => {
                 (fetchMock.mock.calls[1] as [string, RequestInit])[1]
                     .body as string,
             ),
-        ).toEqual({ appointment_session_id: 21, reason: 'Dokter berhalangan' });
+        ).toEqual({
+            appointment_session_id: 21,
+            reason: 'Dokter berhalangan',
+            whatsapp_send: true,
+        });
     });
 
     it('422 validasi: galat alasan di bawah field, galat lain sebagai Alert', async () => {
@@ -644,5 +662,107 @@ describe('MoveAppointmentDialog: putaran perbaikan (R2 + V5)', () => {
         );
         expect(onClose).not.toHaveBeenCalled();
         expect(onMoved).not.toHaveBeenCalled();
+    });
+});
+
+// Sumber: domains/09-notifications/spec.md §4.4 butir 3 dan §4.6 butir 3, domains/09-notifications/ui.md §3.3 dan §4 (D-845, D-847),
+// jawaban mandor P6 (ubah urutan tidak memicu pesan, jadi pilihan Kirim tidak tampil di sana).
+describe('MoveAppointmentDialog: pop-up Kirim WhatsApp (D-845, D-847)', () => {
+    const WHATSAPP_HINT =
+        'Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis.';
+    const reschedule = { kind: 'reschedule' as const, target_session_id: 11 };
+
+    it('pindah sesi: pilihan Kirim tampil dan petunjuk WhatsApp terhubung ke kolom alasan', () => {
+        renderDialog({ source: 'drag', initialIntent: reschedule });
+
+        expect(recipientsHookControl.calls[0]).toEqual([[1], 'reschedule']);
+        expect(
+            within(dialog()).getByRole('group', {
+                name: 'Pesan WhatsApp ke pasien',
+            }),
+        ).not.toBeNull();
+        expect(
+            within(dialog())
+                .getByLabelText('Alasan pindah jadwal')
+                .getAttribute('aria-describedby'),
+        ).toBe('reason-whatsapp-hint');
+        expect(within(dialog()).getByText(WHATSAPP_HINT)).not.toBeNull();
+    });
+
+    it('ubah urutan: tanpa pilihan Kirim dan tanpa petunjuk WhatsApp', () => {
+        renderDialog({
+            source: 'drag',
+            initialIntent: {
+                kind: 'reorder',
+                session_id: 10,
+                ordered_appointment_ids: [2, 1, 4],
+            },
+        });
+
+        expect(
+            within(dialog()).queryByRole('group', {
+                name: 'Pesan WhatsApp ke pasien',
+            }),
+        ).toBeNull();
+        expect(within(dialog()).queryByText(WHATSAPP_HINT)).toBeNull();
+    });
+
+    it('"Jangan kirim": body pindah sesi `whatsapp_send=false`', async () => {
+        fetchMock.mockResolvedValueOnce(jsonResponse({}, 500));
+        renderDialog({ source: 'drag', initialIntent: reschedule });
+        fireEvent.click(
+            within(dialog()).getByRole('radio', { name: 'Jangan kirim' }),
+        );
+
+        expect(within(dialog()).queryByText(WHATSAPP_HINT)).toBeNull();
+
+        typeReason('Alasan pindah jadwal', 'Dokter berhalangan');
+        fireEvent.click(submitButton('Pindahkan'));
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(
+            JSON.parse(
+                (fetchMock.mock.calls[0] as [string, RequestInit])[1]
+                    .body as string,
+            ),
+        ).toEqual({
+            appointment_session_id: 11,
+            reason: 'Dokter berhalangan',
+            whatsapp_send: false,
+        });
+    });
+
+    it('pratinjau memuat dengan Kirim: "Pindahkan" nonaktif walau alasan terisi', () => {
+        recipientsHookControl.state = recipientsState('loading');
+        renderDialog({ source: 'drag', initialIntent: reschedule });
+        typeReason('Alasan pindah jadwal', 'Dokter berhalangan');
+
+        expect(submitButton('Pindahkan')).toHaveProperty('disabled', true);
+    });
+
+    it('galat 422 `whatsapp_recipient`: alert danger di dalam dialog', async () => {
+        fetchMock.mockResolvedValueOnce(
+            jsonResponse(
+                {
+                    message:
+                        'Pilih penerima pesan WhatsApp untuk Budi Santoso.',
+                    errors: {
+                        whatsapp_recipient: [
+                            'Pilih penerima pesan WhatsApp untuk Budi Santoso.',
+                        ],
+                    },
+                },
+                422,
+            ),
+        );
+        renderDialog({ source: 'drag', initialIntent: reschedule });
+        typeReason('Alasan pindah jadwal', 'Dokter berhalangan');
+        fireEvent.click(submitButton('Pindahkan'));
+
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-test="move-error"]')?.textContent,
+            ).toContain('Pilih penerima pesan WhatsApp untuk Budi Santoso.'),
+        );
     });
 });

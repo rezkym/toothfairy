@@ -14,6 +14,7 @@ import {
     startRouteServer,
 } from './support/http-client.ts';
 import type { CallResult, TestServer } from './support/http-client.ts';
+import { claimHead } from './support/claim-head.ts';
 import {
     deleteRowsOfSenders,
     holdFailInterruptedLock,
@@ -115,7 +116,82 @@ async function countRows(): Promise<number> {
     return (rows as { total: number }[])[0]?.total ?? -1;
 }
 
+void test('D-816: jalur send-otp hanya cocok dengan pola status, tanpa pengiriman', async (t) => {
+    const h = await start(t);
+    const path = '/internal/messages/send-otp';
+    const body = JSON.stringify({
+        request_id: uuid(9),
+        phone: PHONE,
+        message: OTP_BODY,
+    });
+
+    for (const options of [
+        { body, signedAs: 'legacy' },
+        { body },
+        { body, signed: false },
+    ] as const) {
+        const result = await call(h.server, 'POST', path, options);
+
+        assert.deepEqual(
+            [result.status, result.text, result.headers.get('allow')],
+            [405, '{"error_code":"method_not_allowed"}', 'GET'],
+        );
+    }
+
+    const status = await call(h.server, 'GET', path);
+    const rejected = await call(h.server, 'GET', path, { signedAs: 'legacy' });
+
+    assert.deepEqual(
+        [status.status, status.text],
+        [404, '{"error_code":"message_not_found"}'],
+    );
+    assert.deepEqual(
+        [rejected.status, rejected.text],
+        [401, '{"error_code":"invalid_signature"}'],
+    );
+    assert.equal(await countRows(), 0);
+    assert.deepEqual(h.wakes, []);
+});
+
 void describe('D-745: POST /internal/messages', () => {
+    void test('OTP menerima 62 diikuti 8 sampai 13 digit dan menolak UUID terpotong', async (t) => {
+        const h = await start(t);
+        const otp = { sender: 'main', kind: 'otp', message: OTP_BODY };
+        const invalidId = await enqueue(h, {
+            ...otp,
+            request_id: uuid(1).slice(0, -1),
+        });
+
+        assert.equal(invalidId.status, 422);
+        assert.deepEqual(json(invalidId), { error_code: 'invalid_request_id' });
+
+        for (const phone of [
+            '62 812 3456 7890',
+            '628123456789012345',
+            'abc',
+            '',
+            '62' + '1'.repeat(7),
+            '62' + '1'.repeat(14),
+        ]) {
+            const response = await enqueue(h, { ...otp, phone });
+
+            assert.equal(response.status, 422);
+            assert.deepEqual(json(response), { error_code: 'invalid_phone' });
+        }
+
+        assert.equal(await countRows(), 0);
+        for (const length of [8, 13]) {
+            const response = await enqueue(h, {
+                ...otp,
+                request_id: uuid(length),
+                phone: '62' + '1'.repeat(length),
+            });
+
+            assert.equal(response.status, 202);
+        }
+        assert.equal(await countRows(), 2);
+    });
+
     void test('diterima: 202 queued dengan jadwal ISO UTC, tersimpan, dispatcher dibangunkan', async (t) => {
         const h = await start(t);
 
@@ -130,7 +206,7 @@ void describe('D-745: POST /internal/messages', () => {
         assert.equal(response.headers.get('cache-control'), 'no-store');
         assert.equal(h.wakes.length, 1);
 
-        const claimed = await store.claimNext(BRANCH, true, T0);
+        const claimed = await claimHead(store, BRANCH, true, T0);
 
         assert.equal(claimed?.phone, PHONE);
         assert.equal(claimed?.body, NOTIFICATION_BODY);
@@ -160,7 +236,7 @@ void describe('D-745: POST /internal/messages', () => {
     void test('jawaban tetap sama setelah pesan terkirim, store dibuat ulang, dan sesinya tidak ada lagi', async (t) => {
         const h = await start(t);
         const first = await enqueue(h);
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         await store.markAccepted(uuid(1), T0 + SECOND);
 
         const otherPool = openTestPool();
@@ -280,7 +356,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: GET /internal/message
             body('queued', 0, null),
         );
 
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         assert.deepEqual(
             json(await status(h, uuid(1))),
             body('attempted', 1, null),
@@ -292,7 +368,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: GET /internal/message
             body('queued', 1, 'send_failed'),
         );
 
-        await store.claimNext(BRANCH, true, T0 + 60 * SECOND);
+        await claimHead(store, BRANCH, true, T0 + 60 * SECOND);
         await store.markAccepted(uuid(1), T0 + 61 * SECOND);
         assert.deepEqual(
             json(await status(h, uuid(1))),
@@ -307,7 +383,7 @@ void describe('domains/12-whatsapp-service/backend.md §1: GET /internal/message
             const at = T0 + (70 + index * 10) * SECOND;
             h.server.clock.now = at;
             await enqueue(h, { request_id: id });
-            await store.claimNext(BRANCH, true, at);
+            await claimHead(store, BRANCH, true, at);
             await store.markFinal(
                 id,
                 state as 'failed' | 'connection_disconnected',
@@ -347,7 +423,7 @@ void describe('D-571: GET /internal/queue', () => {
         }
 
         await enqueue(h, { request_id: uuid(4), sender: OTHER_BRANCH });
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         await call(h.server, 'POST', `/internal/messages/${uuid(3)}/send-now`);
 
         const response = await queue(h, `?sender=${BRANCH}`);
@@ -417,7 +493,7 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
             await enqueue(h, { request_id: uuid(index) });
         }
 
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         h.server.clock.now = T0 + SECOND;
         const wakesBefore = h.wakes.length;
         const first = await sendNow(h, uuid(15));
@@ -431,13 +507,13 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
             scheduled_at: '2026-12-18T02:00:04.000Z',
         });
         assert.equal(h.wakes.length, wakesBefore + 2);
-        assert.equal(await store.claimNext(BRANCH, true, T0 + 3_999), null);
+        assert.equal(await claimHead(store, BRANCH, true, T0 + 3_999), null);
 
         const order: (string | undefined)[] = [];
 
         for (const seconds of [4, 8, 12]) {
             order.push(
-                (await store.claimNext(BRANCH, true, T0 + seconds * SECOND))
+                (await claimHead(store, BRANCH, true, T0 + seconds * SECOND))
                     ?.requestId,
             );
         }
@@ -452,7 +528,7 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
             await enqueue(h, { request_id: uuid(index), sender: 'main' });
         }
 
-        await store.claimNext('main', true, T0);
+        await claimHead(store, 'main', true, T0);
         await sendNow(h, uuid(2));
         await enqueue(h, {
             request_id: uuid(3),
@@ -462,11 +538,11 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
         });
 
         assert.equal(
-            (await store.claimNext('main', true, T0 + 4 * SECOND))?.requestId,
+            (await claimHead(store, 'main', true, T0 + 4 * SECOND))?.requestId,
             uuid(3),
         );
         assert.equal(
-            (await store.claimNext('main', true, T0 + 8 * SECOND))?.requestId,
+            (await claimHead(store, 'main', true, T0 + 8 * SECOND))?.requestId,
             uuid(2),
         );
     });
@@ -474,7 +550,7 @@ void describe('D-746: POST /internal/messages/{request_id}/send-now', () => {
     void test('pesan attempted dan final: 409 message_not_waiting; tidak dikenal atau bukan UUID: 404', async (t) => {
         const h = await start(t);
         await enqueue(h);
-        await store.claimNext(BRANCH, true, T0);
+        await claimHead(store, BRANCH, true, T0);
         const attempted = await sendNow(h, uuid(1));
         await store.markAccepted(uuid(1), T0 + SECOND);
         const final = await sendNow(h, uuid(1));
@@ -522,8 +598,8 @@ void describe('D-752: log galat database memuat kodenya', () => {
     });
 });
 
-void describe('D-740, Contoh D: database antrean mati', () => {
-    void test('semua rute antrean 503 queue_unavailable tanpa membangunkan dispatcher; OTP jalur lama tetap terkirim', async (t) => {
+void describe('Contoh D: database antrean mati', () => {
+    void test('semua rute antrean termasuk OTP menjawab 503 queue_unavailable tanpa membangunkan dispatcher', async (t) => {
         const deadPool = createDatabasePool({
             host: '127.0.0.1',
             port: 1,
@@ -536,6 +612,11 @@ void describe('D-740, Contoh D: database antrean mati', () => {
 
         for (const response of [
             await enqueue(h),
+            await enqueue(h, {
+                sender: 'main',
+                kind: 'otp',
+                message: OTP_BODY,
+            }),
             await call(h.server, 'GET', `/internal/messages/${uuid(1)}`),
             await call(h.server, 'GET', `/internal/queue?sender=${BRANCH}`),
             await call(
@@ -553,25 +634,8 @@ void describe('D-740, Contoh D: database antrean mati', () => {
             h.server.logs.filter((line) =>
                 line.includes('queue_database_unavailable'),
             ).length,
-            4,
+            5,
         );
-
-        const otp = await call(
-            h.server,
-            'POST',
-            '/internal/messages/send-otp',
-            {
-                body: JSON.stringify({
-                    request_id: uuid(9),
-                    phone: PHONE,
-                    message: OTP_BODY,
-                }),
-                signedAs: 'legacy',
-            },
-        );
-
-        assert.equal(otp.status, 200);
-        assert.deepEqual(h.server.sent, [{ phone: PHONE, message: OTP_BODY }]);
     });
 });
 
@@ -584,7 +648,7 @@ void describe('D-751: tanda tangan rute antrean terikat metode dan jalur', () =>
         );
     };
 
-    void test('tanda tangan GET /internal/health dan bentuk lama ditolak di keempat rute antrean; antrean tidak berubah', async (t) => {
+    void test('tanda tangan status pesan lain dan bentuk lama ditolak di keempat rute antrean; antrean tidak berubah', async (t) => {
         const h = await start(t);
         await enqueue(h);
         await enqueue(h, { request_id: uuid(2) });
@@ -592,18 +656,22 @@ void describe('D-751: tanda tangan rute antrean terikat metode dan jalur', () =>
             await call(h.server, 'GET', `/internal/queue?sender=${BRANCH}`)
         ).text;
         const timestamp = String(Math.floor(T0 / 1000));
-        const health = {
+        const path = `/internal/messages/${uuid(2)}`;
+        const stolen = {
             timestamp,
-            signature: signRequest(timestamp, Buffer.alloc(0), 'legacy'),
+            signature: signRequest(timestamp, Buffer.alloc(0), {
+                method: 'GET',
+                path,
+            }),
         };
 
         assert.equal(
-            (await call(h.server, 'GET', '/internal/health', health)).status,
+            (await call(h.server, 'GET', path, stolen)).status,
             200,
-            'pembanding: sah di rute health',
+            'pembanding: sah untuk pesan kedua',
         );
 
-        for (const options of [health, { signedAs: 'legacy' as const }]) {
+        for (const options of [stolen, { signedAs: 'legacy' as const }]) {
             rejected(
                 await call(
                     h.server,
@@ -631,15 +699,14 @@ void describe('D-751: tanda tangan rute antrean terikat metode dan jalur', () =>
                 ),
                 'kirim sekarang',
             );
+            rejected(
+                await call(h.server, 'POST', '/internal/messages', {
+                    body: payload({ request_id: uuid(3) }),
+                    ...options,
+                }),
+                'titip',
+            );
         }
-
-        rejected(
-            await call(h.server, 'POST', '/internal/messages', {
-                body: payload({ request_id: uuid(3) }),
-                signedAs: 'legacy',
-            }),
-            'titip',
-        );
 
         assert.equal(await countRows(), 2);
         assert.equal(h.wakes.length, 2, 'dispatcher tidak dibangunkan lagi');

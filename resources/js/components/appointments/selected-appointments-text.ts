@@ -1,3 +1,5 @@
+import type { WhatsappRecipientAction } from '@/hooks/use-whatsapp-recipients';
+
 export const SELECTED_BAR_LABEL = 'Aksi untuk baris yang dipilih';
 
 export const selectedCountText = (count: number): string => `${count} dipilih`;
@@ -10,4 +12,6 @@ export type SelectedAction = {
     confirmLabel: string;
     confirmVariant: 'default' | 'destructive';
     url: string;
+    /** Aksi pratinjau penerima WhatsApp (D-847): pop-up mode banyak di dialog konfirmasi. */
+    whatsappAction: WhatsappRecipientAction;
 };

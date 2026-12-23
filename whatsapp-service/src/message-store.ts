@@ -10,6 +10,7 @@ import type {
     AttemptErrorCode,
     FinalFailureState,
     MessageKind,
+    UnsendableReason,
 } from './message-policy.ts';
 
 // Antrean pesan di database service: domains/12-whatsapp-service/data.md (tabel,
@@ -40,6 +41,7 @@ export type MessageState =
 
 export type FinalErrorCode =
     | AttemptErrorCode
+    | UnsendableReason
     | 'otp_expired'
     | 'session_deleted';
 
@@ -64,7 +66,7 @@ export type ClaimedMessage = {
     attempt: number;
 };
 
-/** Pesan yang ditutup tanpa dikirim (otp_expired, session_deleted); isinya sudah dikosongkan. */
+/** Pesan yang ditutup tanpa dikirim (otp_expired, session_deleted, tidak boleh dikirim); isinya sudah dikosongkan. */
 export type ExpiredMessage = Omit<ClaimedMessage, 'body'>;
 
 export type MessageStatus = {
@@ -95,6 +97,9 @@ export type DueReport = MessageStatus & {
     reportAttempts: number;
 };
 
+/** Pemberitahuan terdepan yang perlu ditanyakan ke aplikasi (domains/12-whatsapp-service/spec.md §4.20). */
+export type NotificationToCheck = { requestId: string; phone: string };
+
 export type PromoteResult =
     | { status: 'promoted'; scheduledAtMs: number }
     | { status: 'not_found' }
@@ -110,13 +115,39 @@ export interface MessageStore {
     listWaiting(sender: string, nowMs: number): Promise<WaitingMessage[]>;
     /** "Kirim sekarang" (D-746): hanya pesan queued, tetap lewat jeda nomor itu. */
     promote(requestId: string, nowMs: number): Promise<PromoteResult>;
-    /** `onExpired` dipanggil per OTP yang ditutup otp_expired, setelah tersimpan. */
+    /**
+     * Mengambil yang terdepan menurut urutan giliran di antara OTP dan
+     * pemberitahuan ber-request_id `answeredRequestId` (yang sudah dijawab boleh
+     * oleh aplikasi, domains/12-whatsapp-service/spec.md §4.20); `null` = tidak ada. Pemberitahuan lain tidak
+     * pernah diambil. `onExpired` dipanggil per OTP yang ditutup otp_expired,
+     * setelah tersimpan.
+     */
     claimNext(
         sender: string,
         connected: boolean,
         nowMs: number,
+        answeredRequestId: string | null,
         onExpired?: (message: ExpiredMessage) => void,
     ): Promise<ClaimedMessage | null>;
+    /**
+     * Pemberitahuan queued terdepan yang jadwal dan giliran nomornya sudah tiba,
+     * tanpa `skipRequestIds`; dibaca tanpa kunci dan tidak mengubah apa pun.
+     */
+    nextNotificationToCheck(
+        sender: string,
+        nowMs: number,
+        skipRequestIds: readonly string[],
+    ): Promise<NotificationToCheck | null>;
+    /**
+     * Jawaban aplikasi "tidak boleh dikirim": menutup pesan yang masih queued
+     * menjadi failed dengan kode alasan, tanpa mengubah attempt, jadwal, atau
+     * giliran nomor itu; null bila pesan tidak ada atau sudah bukan queued.
+     */
+    closeUnsendable(
+        requestId: string,
+        reason: UnsendableReason,
+        nowMs: number,
+    ): Promise<ExpiredMessage | null>;
     markAccepted(requestId: string, nowMs: number): Promise<void>;
     markRetry(
         requestId: string,
@@ -356,19 +387,93 @@ async function pickNext(
     sender: string,
     connected: boolean,
     nowMs: number,
+    answeredRequestId: string | null,
 ): Promise<RowDataPacket | null> {
     // Tidak tersambung: hanya OTP yang dihitung sebagai percobaan
-    // (domains/12-whatsapp-service/spec.md §4.10, §4.11).
+    // (domains/12-whatsapp-service/spec.md §4.10, §4.11). Pemberitahuan hanya
+    // yang dijawab boleh oleh aplikasi (domains/12-whatsapp-service/spec.md §4.20); request_id NULL tidak
+    // cocok dengan baris mana pun.
     const kindFilter = connected ? '' : "AND kind = 'otp'";
     const [rows] = await connection.query<RowDataPacket[]>(
         `SELECT id, request_id, kind, phone, body, attempt FROM outbound_messages
-          WHERE sender = ? AND state = 'queued' AND scheduled_at <= ? ${kindFilter}
+          WHERE sender = ? AND state = 'queued' AND scheduled_at <= ?
+            AND (kind = 'otp' OR request_id = ?) ${kindFilter}
           ORDER BY ${TURN_ORDER}
           LIMIT 1 FOR UPDATE`,
-        [sender, new Date(nowMs)],
+        [sender, new Date(nowMs), answeredRequestId],
     );
 
     return rows[0] ?? null;
+}
+
+async function closeUnsendableLocked(
+    connection: PoolConnection,
+    sender: string,
+    requestId: string,
+    reason: UnsendableReason,
+    nowMs: number,
+): Promise<ExpiredMessage | null> {
+    // Hanya mengunci giliran nomor itu agar berurutan dengan claimNext; tidak menulisnya.
+    await lockSenderSlot(connection, sender, nowMs);
+    const [rows] = await connection.query<RowDataPacket[]>(
+        `SELECT id, kind, phone, attempt FROM outbound_messages
+          WHERE request_id = ? AND state = 'queued' FOR UPDATE`,
+        [requestId],
+    );
+    const row = rows[0];
+
+    if (row === undefined) {
+        return null;
+    }
+
+    await connection.query(
+        `UPDATE outbound_messages
+            SET state = 'failed', error_code = ?, ${CLOSE_MESSAGE} WHERE id = ?`,
+        [reason, ...closedAt(nowMs), row.id],
+    );
+
+    return {
+        requestId,
+        sender,
+        kind: row.kind as MessageKind,
+        phone: row.phone as string,
+        attempt: row.attempt as number,
+    };
+}
+
+async function nextNotificationToCheckOf(
+    pool: DatabasePool,
+    sender: string,
+    nowMs: number,
+    skipRequestIds: readonly string[],
+): Promise<NotificationToCheck | null> {
+    const [slots] = await pool.query<RowDataPacket[]>(
+        'SELECT next_send_at FROM sender_slots WHERE sender = ?',
+        [sender],
+    );
+    const nextSendAt = slots[0]?.next_send_at as Date | undefined;
+
+    if (nextSendAt !== undefined && nowMs < nextSendAt.getTime()) {
+        return null;
+    }
+
+    const skipFilter =
+        skipRequestIds.length === 0 ? '' : 'AND request_id NOT IN (?)';
+    const [rows] = await pool.query<RowDataPacket[]>(
+        `SELECT request_id, phone FROM outbound_messages
+          WHERE sender = ? AND state = 'queued' AND kind = 'notification'
+            AND scheduled_at <= ? ${skipFilter}
+          ORDER BY ${TURN_ORDER}
+          LIMIT 1`,
+        skipRequestIds.length === 0
+            ? [sender, new Date(nowMs)]
+            : [sender, new Date(nowMs), skipRequestIds],
+    );
+    const row = rows[0];
+
+    return row === undefined
+        ? null
+        : { requestId: row.request_id as string, phone: row.phone as string };
 }
 
 async function failWaitingLocked(
@@ -525,6 +630,7 @@ async function claimLocked(
     sender: string,
     connected: boolean,
     nowMs: number,
+    answeredRequestId: string | null,
 ): Promise<ClaimResult> {
     const nextSendAtMs = await lockSenderSlot(connection, sender, nowMs);
 
@@ -533,7 +639,13 @@ async function claimLocked(
     }
 
     const expired = await expireOldOtps(connection, sender, nowMs);
-    const row = await pickNext(connection, sender, connected, nowMs);
+    const row = await pickNext(
+        connection,
+        sender,
+        connected,
+        nowMs,
+        answeredRequestId,
+    );
 
     if (row === null) {
         return { claimed: null, expired };
@@ -638,11 +750,23 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
                       promoteLocked(connection, sender, id, nowMs),
                   );
         },
-        claimNext: async (sender, connected, nowMs, onExpired) => {
+        claimNext: async (
+            sender,
+            connected,
+            nowMs,
+            answeredRequestId,
+            onExpired,
+        ) => {
             const { claimed, expired } = await inTransaction(
                 pool,
                 (connection) =>
-                    claimLocked(connection, sender, connected, nowMs),
+                    claimLocked(
+                        connection,
+                        sender,
+                        connected,
+                        nowMs,
+                        answeredRequestId,
+                    ),
             );
 
             for (const message of expired) {
@@ -650,6 +774,29 @@ export function createMessageStore(pool: DatabasePool): MessageStore {
             }
 
             return claimed;
+        },
+        nextNotificationToCheck: (sender, nowMs, skipRequestIds) =>
+            nextNotificationToCheckOf(pool, sender, nowMs, skipRequestIds),
+        closeUnsendable: async (requestId, reason, nowMs) => {
+            const id = requestId.toLowerCase();
+            // sender tidak pernah berubah, jadi aman dibaca sebelum kuncinya diambil.
+            const [rows] = await pool.query<RowDataPacket[]>(
+                'SELECT sender FROM outbound_messages WHERE request_id = ?',
+                [id],
+            );
+            const sender = rows[0]?.sender as string | undefined;
+
+            return sender === undefined
+                ? null
+                : inTransaction(pool, (connection) =>
+                      closeUnsendableLocked(
+                          connection,
+                          sender,
+                          id,
+                          reason,
+                          nowMs,
+                      ),
+                  );
         },
         markAccepted: (requestId, nowMs) =>
             updateAttempted(
