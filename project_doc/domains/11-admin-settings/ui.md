@@ -126,7 +126,7 @@ Teks baku umum (tombol, galat umum, kolom cari, paginasi, pemilih tanggal) ada d
 |---|---|
 | Judul seksi | Masa simpan catatan aktivitas |
 | Deskripsi seksi | Catatan aktivitas yang lebih lama dari masa simpannya dihapus setiap hari pukul 03.00. Empat kelompok disimpan selamanya dan tidak dapat diubah. |
-| Label baris | dari server apa adanya (label kelompok: `lang/id/audit-log.php:32-47`; label "Pengiriman WhatsApp": `lang/id/system-settings.php`, `whatsapp_deliveries_label`; daftar dan urutan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §6.1; aturan terkunci dan bawaan di berkas itu §4.4) |
+| Label baris | dari server apa adanya (label kelompok: `lang/id/audit-log.php:33-50`; label "Pengiriman WhatsApp": `lang/id/system-settings.php`, `whatsapp_deliveries_label`; daftar dan urutan di [10-reports-audit/spec.md](../10-reports-audit/spec.md) §6.1; aturan terkunci dan bawaan di berkas itu §4.4) |
 | Kelompok terkunci | Selamanya + badge netral Terkunci |
 | Pilihan | 1 tahun, 2 tahun, 3 tahun, 5 tahun, 10 tahun, Selamanya (tanpa angka bebas) |
 | Nama aksesibel pilihan | Masa simpan {label baris} |

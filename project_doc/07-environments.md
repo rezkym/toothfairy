@@ -133,8 +133,8 @@ Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona apl
 
 | Seeder | Lokal | Testing | Docker staging | Produksi |
 |---|---|---|---|---|
-| Inti (`DatabaseSeeder`: `RoleAndPermissionSeeder`, `ClinicSeeder`, `ToothConditionSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`; `DatabaseSeeder.php:14–20`) | berjalan | berjalan | berjalan | berjalan |
-| `DemoDataSeeder` (akun dan pasien fiktif; dipanggil `DatabaseSeeder.php:22–24`) | berjalan | berjalan | berjalan | tidak berjalan; langsung kembali tanpa query dan tanpa keluaran (`DemoDataSeeder.php:37–38`) |
+| Inti (`DatabaseSeeder`: `RoleAndPermissionSeeder`, `ClinicSeeder`, `ToothConditionSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`; `DatabaseSeeder.php:14–21`) | berjalan | berjalan | berjalan | berjalan |
+| `DemoDataSeeder` (akun dan pasien fiktif; dipanggil `DatabaseSeeder.php:23–25`) | berjalan | berjalan | berjalan | tidak berjalan; langsung kembali tanpa query dan tanpa keluaran (`DemoDataSeeder.php:37–38`) |
 | `NearNowScheduleSeeder` (jadwal dan sesi uji dekat jam sekarang; manual, tidak dipanggil `DatabaseSeeder`) | berjalan | berjalan | berjalan | tanpa query; satu peringatan lalu kembali (`NearNowScheduleSeeder.php:41–44`) |
 
 - `NearNowScheduleSeeder` dijalankan manual: `php artisan db:seed --class=NearNowScheduleSeeder`. Isi seeder dan tabel yang dibuatnya: [domains/03-schedule-sessions/data.md](domains/03-schedule-sessions/data.md) §5 Seeder/factory terkait; akun demo: [domains/02-access-organization/data.md](domains/02-access-organization/data.md) §5 dan [domains/01-auth-account/data.md](domains/01-auth-account/data.md) §5.
@@ -235,7 +235,7 @@ Cadangan (backup) wajib diatur saat produksi. Keadaan: di staging folder ini ada
 
 ### Teks persetujuan data versi 1
 
-Seeder inti membuat teks persetujuan versi 1 langsung aktif di semua lingkungan, termasuk produksi (`ConsentTextSeeder.php:13,30`, `is_active` true; dipanggil tanpa batas lingkungan oleh `DatabaseSeeder.php:14–20`). Butir kontak memuat tempat kosong "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Penggantian teks adalah syarat sebelum data nyata; caranya masih terbuka dan dimiliki [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka ([OQ-138](09-open-items.md#oq-138)), disertai telaah hukum ([OQ-18](09-open-items.md#oq-18)). Teks diganti Superadmin lewat aplikasi: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md); persetujuan saat daftar: [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md).
+Seeder inti membuat teks persetujuan versi 1 langsung aktif di semua lingkungan, termasuk produksi (`ConsentTextSeeder.php:13,30`, `is_active` true; dipanggil tanpa batas lingkungan oleh `DatabaseSeeder.php:14–21`). Butir kontak memuat tempat kosong "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Penggantian teks adalah syarat sebelum data nyata; caranya masih terbuka dan dimiliki [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka ([OQ-138](09-open-items.md#oq-138)), disertai telaah hukum ([OQ-18](09-open-items.md#oq-18)). Teks diganti Superadmin lewat aplikasi: [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md); persetujuan saat daftar: [domains/01-auth-account/spec.md](domains/01-auth-account/spec.md).
 
 ### Hal lain sebelum data nyata
 

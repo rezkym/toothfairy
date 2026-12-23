@@ -112,7 +112,7 @@ Jawaban yang dikenal (hanya ini; contoh persisnya di `whatsapp-service/test/fixt
 
 | Nama | Metode, URL | Gerbang | Pemilik isi |
 |---|---|---|---|
-| `admin.whatsapp.show` | `GET /admin/whatsapp` | FormRequest `ShowWhatsappConnectionRequest` → ability `view-whatsapp` (`routes/admin.php:64`) | [11-admin-settings](../11-admin-settings/backend.md) |
+| `admin.whatsapp.show` | `GET /admin/whatsapp` | FormRequest `ShowWhatsappConnectionRequest` → ability `view-whatsapp` (`routes/admin.php:70`) | [11-admin-settings](../11-admin-settings/backend.md) |
 | `admin.whatsapp.main.qr` | `GET /admin/whatsapp/main/qr` | FormRequest `ManageWhatsappSessionRequest` → ability `manage-whatsapp-main` (`:65`) | halaman `admin/whatsapp` dengan prop `pairing` (§5 A) |
 | `admin.whatsapp.main.reset` | `POST /admin/whatsapp/main/reset` | idem (`:66`) | sambung ulang nomor utama; redirect ke `admin.whatsapp.main.qr` (sukses) atau `admin.whatsapp.show` (gagal) |
 | `admin.whatsapp.main.destroy` | `DELETE /admin/whatsapp/main` | idem (`:67`) | hapus sesi nomor utama; redirect ke `admin.whatsapp.main.qr` (sukses) atau `admin.whatsapp.show` (gagal) |
@@ -121,7 +121,7 @@ Jawaban yang dikenal (hanya ini; contoh persisnya di `whatsapp-service/test/fixt
 | `admin.whatsapp.branches.reset` | `POST /admin/whatsapp/branches/{branch}/reset` | idem (`:70`) | sambung ulang nomor cabang; redirect seperti reset nomor utama |
 | `admin.whatsapp.branches.destroy` | `DELETE /admin/whatsapp/branches/{branch}` | idem (`:71`) | hapus sesi cabang; redirect ke `admin.whatsapp.show` |
 | `password.request`, `password.otp.request`, `password.otp.verify` | `GET/POST /forgot-password`, `GET /verify-otp` (`routes/web.php:25-30`) | `guest`; POST permintaan `throttle:otp-request` | [01-auth-account](../01-auth-account/backend.md) |
-| `admin.whatsapp.queue` | `GET /admin/whatsapp/queue` | FormRequest `ShowWhatsappQueueRequest` → ability `view-whatsapp` (`routes/admin.php:73`) | halaman `admin/whatsapp-queue`; parameter `page` dan `per_page` untuk daftar gagal (pilihan `ListPagination::PER_PAGE_OPTIONS`, bawaan 10; §5 A) |
+| `admin.whatsapp.queue` | `GET /admin/whatsapp/queue` | FormRequest `ShowWhatsappQueueRequest` → ability `view-whatsapp` (`routes/admin.php:78`) | halaman `admin/whatsapp-queue`; parameter `page` dan `per_page` untuk daftar gagal (pilihan `ListPagination::PER_PAGE_OPTIONS`, bawaan 10; §5 A) |
 | `admin.whatsapp.queue.send-now` | `POST /admin/whatsapp/queue/{message}/send-now` | FormRequest `ManageWhatsappMessageRequest` → ability `manage-whatsapp-branch` atas cabang sesi potret pesan (`:74`) | "Kirim sekarang"; redirect ke `admin.whatsapp.queue` dengan toast |
 | `admin.whatsapp.queue.resend` | `POST /admin/whatsapp/queue/{message}/resend` | idem (`:75`) | "Kirim ulang"; redirect ke `admin.whatsapp.queue` dengan toast |
 | `internal.whatsapp.events` | `POST /internal/whatsapp/events` (`routes/internal.php`) | middleware `VerifyWhatsappServiceSignature` (tanda tangan HMAC); tanpa login | `WhatsappEventController@store` |
@@ -636,7 +636,7 @@ Arsip sesi versi lama (`storage/auth-logged-out-<waktu>/`, di luar `storage/auth
 |---|---|
 | `app/Integrations/WhatsappServiceClient.php` | klien HTTP + HMAC |
 | `app/Integrations/WhatsappServiceStatus.php`, `WhatsappAccount.php`, `WhatsappMessageStatus.php`, `WhatsappQueuedMessage.php`, `WhatsappServiceUnavailable.php` | hasil dan exception |
-| `app/Http/Controllers/Admin/WhatsappQueueController.php`, `app/Http/Requests/Admin/{ShowWhatsappQueueRequest,ManageWhatsappMessageRequest}.php`, `app/Http/Resources/WhatsappFailedMessageResource.php`, `routes/admin.php:73-75` | halaman dan aksi Antrean pesan |
+| `app/Http/Controllers/Admin/WhatsappQueueController.php`, `app/Http/Requests/Admin/{ShowWhatsappQueueRequest,ManageWhatsappMessageRequest}.php`, `app/Http/Resources/WhatsappFailedMessageResource.php`, `routes/admin.php:78-80` | halaman dan aksi Antrean pesan |
 | `app/Actions/Admin/ListWhatsappQueue.php`, `ListFailedWhatsappMessages.php`, `SendWhatsappMessageNow.php`, `ResendAppointmentWhatsapp.php`, `AuditWhatsappMessage.php` | Action Antrean pesan |
 | `app/Console/Commands/WhatsappSetupCommand.php` | `app:whatsapp-setup` |
 | `app/Actions/Otp/` | `RequestPasswordResetOtp`, `CheckPasswordResetOtpDelivery`, `VerifyPasswordResetOtp`, `ResetPasswordWithToken` (dimiliki [01-auth-account](../01-auth-account/backend.md)) |

@@ -17,7 +17,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 |---|---|---|---|---|
 | `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:41`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:95`) |
 | `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:96`) |
-| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:20`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:62`) |
+| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:22`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:68`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
 - Ekspor memakai GET: respons berupa berkas (`attachment`), tautan unduh biasa, bukan kunjungan Inertia. Tidak ada tabel `export_jobs` dan tidak ada antrean ekspor.
@@ -60,7 +60,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 - Urutan bawaan (tanpa `sort`): `created_at` menurun lalu `id` menurun (`:54–56`). Dengan `sort`, urutan bawaan menjadi pemutus seri.
 - `causer` pada urut = nama akun pelaku lewat subquery; catatan tanpa pelaku (tamu) kosong: paling awal saat menaik, paling akhir saat menurun (`:44–52`).
-- Nama atribut galat: `lang/id/audit-log.php:25–31` (jenis log, pengguna, tanggal mulai, tanggal akhir, halaman).
+- Nama atribut galat: `lang/id/audit-log.php:26–32` (jenis log, pengguna, tanggal mulai, tanggal akhir, halaman).
 
 ## 3. Action
 
@@ -110,7 +110,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 ### 3.4 Pembersihan (`CleanAuditLogs`)
 
-- **Keadaan kode sekarang:** `execute($maxAgeInDays, $logName)` menghapus per kelompok. `RETAINED_LOG_NAMES` (= `AuditRetention::LOCKED`: `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`) tidak pernah dihapus. Tiap kelompok yang dapat diatur (`AuditRetention::CONFIGURABLE`, sebelas) dihapus bila `created_at` lebih tua dari N × 365 hari menurut masa simpannya di baris `system_settings` `audit_retention` (kelompok atau baris tak ada = 1 tahun; `null` = Selamanya, tidak dihapus). `$maxAgeInDays` (`--days` atau `clean_after_days = 365` di `config/activitylog.php`) hanya berlaku untuk `log_name` kosong atau tak dikenal (`NULL` ikut). Argumen `log` membatasi ke satu kelompok dengan aturan yang sama. Keluaran perintah bawaan menyebut jumlah total yang dihapus.
+- **Keadaan kode sekarang:** `execute($maxAgeInDays, $logName)` menghapus per kelompok. `RETAINED_LOG_NAMES` (= `AuditRetention::LOCKED`: `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`) tidak pernah dihapus. Tiap kelompok yang dapat diatur (`AuditRetention::CONFIGURABLE`, dua belas) dihapus bila `created_at` lebih tua dari N × 365 hari menurut masa simpannya di baris `system_settings` `audit_retention` (kelompok atau baris tak ada = 1 tahun; `null` = Selamanya, tidak dihapus). `$maxAgeInDays` (`--days` atau `clean_after_days = 365` di `config/activitylog.php`) hanya berlaku untuk `log_name` kosong atau tak dikenal (`NULL` ikut). Argumen `log` membatasi ke satu kelompok dengan aturan yang sama. Keluaran perintah bawaan menyebut jumlah total yang dihapus.
 - Bentuk simpan, daftar kelompok, dan simpan masa simpan: [spec.md](spec.md) §4.4 "Keadaan kode sekarang"; pembaca peta ada di `app/Support/Audit/AuditRetention.php`, penyimpan di `app/Actions/Admin/UpdateAuditRetention.php` ([11-admin-settings/backend.md](../11-admin-settings/backend.md) §2.B).
 - **Baris "Pengiriman WhatsApp":** membersihkan catatan pengiriman (`whatsapp_delivery_attempts`), bukan `activity_log`, lewat perintah terpisah `app:clean-whatsapp-delivery-attempts`; `CleanAuditLogs` dan `activitylog:clean` tidak membacanya dan tidak berubah ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A).
 
@@ -200,7 +200,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | `scope` | `all`, `branches`, `practice`, `branches_practice` |
 | `practice_roles` | subset `['doctor', 'assistant']` |
 | `can_view_medical_logs` | `true` untuk lingkup `all` atau dokter berprofil |
-| `property_labels` | kamus label properti dari `lang/id/audit-log.php:142–226` |
+| `property_labels` | kamus label properti dari `lang/id/audit-log.php:149–233` |
 
 **`AuditLogResource`** (`app/Http/Resources/AuditLogResource.php`), satu baris:
 
@@ -257,7 +257,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:95–96`, `routes/admin.php:62`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
+| Route | `routes/staff.php:95–96`, `routes/admin.php:68`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |

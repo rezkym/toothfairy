@@ -94,7 +94,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.A.3 Teks persetujuan berversi (OPS-09).**
 - Saat ini hanya satu jenis: `privacy_notice` ("Pemberitahuan Privasi dan Persetujuan Penggunaan Data Pribadi", §6).
-- **Simpan = versi baru.** Setiap penyimpanan membuat versi baru dengan nomor versi terbesar jenis itu + 1, nonaktif, tanpa penerbit dan waktu terbit. Versi yang sudah tersimpan tidak pernah diubah atau dihapus; tidak ada route ubah, hapus, atau nonaktifkan (`CreateConsentTextVersion.php:16-37`; `routes/admin.php:31-34`).
+- **Simpan = versi baru.** Setiap penyimpanan membuat versi baru dengan nomor versi terbesar jenis itu + 1, nonaktif, tanpa penerbit dan waktu terbit. Versi yang sudah tersimpan tidak pernah diubah atau dihapus; tidak ada route ubah, hapus, atau nonaktifkan (`CreateConsentTextVersion.php:16-37`; `routes/admin.php:37-40`).
 - **Aktifkan.** Mengaktifkan satu versi menonaktifkan versi aktif lain pada jenis itu; `published_by_user_id` dan `published_at` diisi (ditimpa pada aktivasi ulang; riwayatnya di audit). Versi yang sudah menjadi satu-satunya aktif: tanpa tulis dan tanpa audit (`PublishConsentText.php:16-37`).
 - **Rollback.** Mengaktifkan kembali versi lama boleh (keputusan user). Tidak ada cara menonaktifkan tanpa pengganti; tanpa versi aktif, halaman persetujuan dan gerbang menjawab 404 (`EnsureConsentIsCurrent.php:24-26`).
 - **Aktivasi bekerja pada versi yang tersimpan**, bukan isi editor: bila judul atau isi di editor diubah dan belum disimpan, tombol Aktifkan nonaktif (`consent-text-activate.tsx:151-158`).
@@ -106,7 +106,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 - **Daftar.** Urut jenis lalu versi terbesar dulu; kata cari mencocokkan judul, dan kata cari berisi angka saja juga mencocokkan nomor versi persis; tombol "Buat versi baru" menuju versi aktif (bila tidak ada, versi pertama daftar; bila daftar kosong, tombol tidak tampil) (`ListConsentTexts.php:19-34`).
 
 **4.A.4 Teks versi 1 yang aktif ([OQ-18](../../09-open-items.md#oq-18)).**
-- Seeder membuat versi 1 jenis `privacy_notice` dengan `is_active = true` di **semua lingkungan**, termasuk production (`ConsentTextSeeder.php:13-32`; `DatabaseSeeder.php:14-20`).
+- Seeder membuat versi 1 jenis `privacy_notice` dengan `is_active = true` di **semua lingkungan**, termasuk production (`ConsentTextSeeder.php:13-32`; `DatabaseSeeder.php:14-21`).
 - Butir 7 teks memuat penanda yang belum diganti: "[alamat klinik]" dan "[nomor kontak klinik]" (`ConsentTextSeeder.php:28`). Teks lengkap: [ui.md](ui.md) §4.
 - Teks ini adalah draf. Teks resmi dimasukkan Superadmin lewat `admin/consent-texts` (simpan versi baru lalu aktifkan). Seed ulang tidak menimpa teks dan versi aktif pilihan admin (`tests/Feature/Database/ConsentTextSeederTest.php:45`).
 - **Aturan disetujui:** mengganti teks versi 1 adalah **syarat sebelum data nyata dipakai**. Cara penggantian (mis. nonaktif atau khusus server uji, atau mengisi data klinik) diputuskan sebelum data nyata. Telaah hukum teks resmi masih terbuka ([OQ-18](../../09-open-items.md#oq-18)). Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../../09-open-items.md) ([OQ-18](../../09-open-items.md#oq-18)).
