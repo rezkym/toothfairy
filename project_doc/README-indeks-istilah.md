@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 310.
+Jumlah baris: 319.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
@@ -222,6 +222,7 @@ Jumlah baris: 310.
 | `patients.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | `patients.move-account` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | Pemberitahuan WhatsApp | istilah | [09-notifications/spec 6. Istilah & enum](domains/09-notifications/spec.md#6-istilah--enum) |
+| Pemeriksaan sebelum kirim | istilah | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | Pemicu Select membungkus | istilah komponen | [design/04/01-buttons-forms 4. Select](design/04-components/01-buttons-forms.md#4-select) |
 | Pemilih tanggal | istilah komponen | [design/04/04-data-table Pemilih tanggal](design/04-components/04-data-table.md#pemilih-tanggal) |
 | Pemilik akun atau akun induk | istilah | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
@@ -310,6 +311,7 @@ Jumlah baris: 310.
 | Tanpa akun | istilah | [04-booking/spec 6. Istilah & enum](domains/04-booking/spec.md#6-istilah--enum) |
 | Teks persetujuan | istilah | [11-admin-settings/spec 6. Istilah & enum](domains/11-admin-settings/spec.md#6-istilah--enum) |
 | `temporary_filling` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
+| Tidak dikirim | istilah | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | Tidak tersedia / Cuti | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Toleransi pasien terlambat (pengaturan dokter) | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Tombol pembuka submenu | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
@@ -330,4 +332,5 @@ Jumlah baris: 310.
 | `whatsapp.manage` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | `WhatsappConnectionState` | enum | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | `WhatsappDeliveryState` | enum | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
+| `WhatsappNotSentReason` | enum | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | Wizard pemeriksaan | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |

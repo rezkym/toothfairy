@@ -60,7 +60,7 @@ Aturan tambahan:
 
 - Sebutan untuk pasien di layar, di pesan, dan di teks gagal adalah **"Kode OTP"** (keputusan user: "OTP" sudah menjadi bahasa yang dipahami pengguna). Contoh benar: label isian "Kode OTP" (`resources/js/pages/auth/verify-otp.tsx:247`), diuji `resources/js/pages/auth/verify-otp.test.tsx:459`.
 - "Kode verifikasi" tidak dipakai.
-- “Gagal kirim 24 jam” pada [tabel nomor](../domains/12-whatsapp-service/ui.md) mencakup semua jenis pesan per pengirim. [Pengiriman terakhir](../domains/11-admin-settings/ui.md) hanya memuat pengiriman kode OTP.
+- “Gagal kirim 24 jam” pada [tabel nomor](../domains/12-whatsapp-service/ui.md) mencakup semua jenis pesan per pengirim, kecuali pesan pemberitahuan yang ditutup karena aplikasi menjawab "tidak boleh" (bukan masalah nomor pengirim). [Pengiriman terakhir](../domains/11-admin-settings/ui.md) hanya memuat pengiriman kode OTP.
 - Layar dan test memakai "Kode OTP" sekarang; tidak ada pekerjaan kode terkait.
 
 ### 3.3 Teks netral untuk pemulihan lewat WhatsApp

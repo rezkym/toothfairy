@@ -113,7 +113,7 @@ Catatan ID: OPS-06 dihapus. Kasus uji TC-32 (Baileys disconnected) dan TC-53 (Su
 
 **4.A.5 Halaman status WhatsApp (`admin/whatsapp`).**
 - Halaman membaca `sessions()` tanpa cache setiap kali dibuka, dicari atau dimuat ulang. Tidak ada polling. Hanya rute QR yang meminta gambar untuk sesi berstatus `needs_pairing`. Respons memakai `Cache-Control: no-store` ([backend.md](backend.md) §5).
-- Status, nomor tersamar, nama akun, waktu sambungan dan jumlah kegagalan per pengirim mengikuti [tabel nomor](../12-whatsapp-service/ui.md) §2.
+- Status, nomor tersamar, nama akun, waktu sambungan dan jumlah kegagalan per pengirim mengikuti [tabel nomor](../12-whatsapp-service/ui.md) §2. "Gagal kirim 24 jam" mencakup semua jenis pesan per pengirim, kecuali pesan pemberitahuan yang ditutup karena aplikasi menjawab "tidak boleh" ([12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4.20).
 - **Tabel "Pengiriman terakhir"**: khusus Superadmin, pengiriman kode OTP, terbaru lebih dulu (waktu sama diurut id turun); berpaginasi di server dan dapat dicari menurut kode galat dan label status; nomor tujuan tidak dapat dicari (`ListWhatsappDeliveries.php:22-32`).
 - Gangguan layanan menggantikan tabel nomor dengan alert. Pengiriman OTP tetap tersedia bagi Superadmin karena dibaca dari database.
 - **Pasien melihat hasil kirim** di Verifikasi kode, termasuk kegagalan setelah pemeriksaan awal layanan lolos, dengan teks gagal dan kontak bantuan (aturan dimiliki [01-auth-account](../01-auth-account/spec.md) dan [12-whatsapp-service](../12-whatsapp-service/spec.md)). Petugas tetap melihat kegagalan di halaman ini (keterangan 24 jam).

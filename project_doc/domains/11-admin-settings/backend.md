@@ -237,7 +237,7 @@ Label aksi dan kelompok audit di layar Audit log (`lang/id/audit-log.php`): kelo
 | `app/Actions/Consents/{CreateConsentTextVersion,ResolveNextConsentTextVersion,PublishConsentText}.php` | versi teks persetujuan (`AcceptConsent.php` milik 01) |
 | `app/Policies/{SystemSettingPolicy,ConsentTextPolicy}.php` | otorisasi |
 | `app/Http/Resources/{BranchSessionQuotaResource,ConsentTextResource,ConsentTextDetailResource,EnumOptionResource,WhatsappDeliveryAttemptResource}.php` | bentuk props |
-| `app/Support/{WhatsappStatusData,WhatsappNumberRows}.php` | kegagalan per pengirim dalam 24 jam dan baris tabel nomor |
+| `app/Support/{WhatsappStatusData,WhatsappNumberRows}.php` | kegagalan per pengirim dalam 24 jam (tanpa pesan yang ditutup karena jawaban "tidak boleh", [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §4.20) dan baris tabel nomor |
 | `app/Support/BranchSessionQuotas.php` | satu-satunya pembaca kuota per cabang (D-624); juga dipakai FormRequest staf dan prop `branchQuotas` ([03-schedule-sessions/backend.md](../03-schedule-sessions/backend.md)) |
 | `app/Models/{SystemSetting,BranchSessionQuota,ConsentText}.php`, `app/Enums/{SystemSettingKey,ConsentType,WhatsappConnectionState,WhatsappDeliveryState}.php` | model dan enum |
 | `lang/id/{system-settings,consent-texts,whatsapp}.php` | teks galat dan toast |

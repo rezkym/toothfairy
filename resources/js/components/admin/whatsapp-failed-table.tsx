@@ -22,18 +22,29 @@ export type WhatsappFailedMessage = WhatsappMessageRow & {
     state: 'failed' | 'connection_disconnected';
     failed_at: string;
     can_resend: boolean;
+    not_sent_reason: string | null;
     resend_blocked_reason: string | null;
 };
 
 const ClinicTimezone = createContext('');
 
-function FailedTime({ iso }: { iso: string }) {
+function FailedTime({ row }: { row: WhatsappFailedMessage }) {
     const clinicTimezone = useContext(ClinicTimezone);
     return (
-        <WhatsappMessageValue
-            label="Gagal pada:"
-            value={formatDateTimeWithZone(iso, clinicTimezone)}
-        />
+        <>
+            <WhatsappMessageValue
+                label="Gagal pada:"
+                value={formatDateTimeWithZone(row.failed_at, clinicTimezone)}
+            />
+            {row.not_sent_reason && (
+                <p className="md:hidden">
+                    <WhatsappMessageValue
+                        label="Alasan:"
+                        value={row.not_sent_reason}
+                    />
+                </p>
+            )}
+        </>
     );
 }
 
@@ -56,7 +67,7 @@ function ResendCell({ row }: { row: WhatsappFailedMessage }) {
                 </Button>
             ) : (
                 <span className="text-muted-foreground">
-                    {row.resend_blocked_reason}
+                    {row.resend_blocked_reason ?? '—'}
                 </span>
             )}
             {trigger && (
@@ -76,7 +87,7 @@ const columns = column.columns([
     ...whatsappMessageColumns<WhatsappFailedMessage>(),
     column.accessor('failed_at', {
         header: 'Gagal pada',
-        cell: ({ row }) => <FailedTime iso={row.original.failed_at} />,
+        cell: ({ row }) => <FailedTime row={row.original} />,
         meta: {
             head: COLUMN_PADDING,
             cell: `${COLUMN_PADDING} col-span-full row-start-4 tabular-nums`,

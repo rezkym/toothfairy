@@ -158,7 +158,7 @@ it('D-901: hak Kirim ulang dan keterangan sesuai potret', function (string $case
         default => null,
     };
     $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertInertia(fn (Assert $p) => $p->where('failed.data.0', [
-        'request_id' => $link->request_id, 'kind_label' => 'Ditolak', 'patient_name' => 'Budi Santoso', 'phone_masked' => '0812••••7890', 'branch_name' => 'Cabang Padang', 'state' => 'connection_disconnected', 'state_label' => 'WhatsApp terputus', 'attempt' => 3, 'failed_at' => '2036-11-10T10:00:00.000000Z', 'can_resend' => $reason === null, 'resend_blocked_reason' => $reason]));
+        'request_id' => $link->request_id, 'kind_label' => 'Ditolak', 'patient_name' => 'Budi Santoso', 'phone_masked' => '0812••••7890', 'branch_name' => 'Cabang Padang', 'state' => 'connection_disconnected', 'state_label' => 'WhatsApp terputus', 'attempt' => 3, 'failed_at' => '2036-11-10T10:00:00.000000Z', 'can_resend' => $reason === null, 'resend_blocked_reason' => $reason, 'not_sent_reason' => null]));
 })->with([['normal', null], ['newer', 'Sudah ada pesan yang lebih baru'], ['missing', 'Nomor tujuan sudah tidak ada'], ['status', 'Pendaftaran sudah berubah'], ['session', 'Pendaftaran sudah berubah'], ['start', 'Pendaftaran sudah berubah'], ['end', 'Pendaftaran sudah berubah']]);
 
 it('D-902: halaman ditolak tanpa memanggil layanan', function (string $role) {
@@ -194,7 +194,7 @@ it('D-936: menampilkan label Jadwal mundur pada baris menunggu dan gagal', funct
 it('menilai pesan gagal per kelompok dan riwayat', function (string $type, ?string $next, ?string $blocked) {
     wqpFake();
     $s = $this->scenario;
-    $s->session->update(['ends_at' => '2036-11-10 05:00']);
+    $s->session->update(['ends_at' => '2036-11-10 12:00']);
     $history = ResendDelay::save($s, $this->admin);
     $link = ResendDelay::failed($s, $history, $type);
     if ($next === 'change' || $next === 'new') {
@@ -220,7 +220,7 @@ it('menutup hanya tombol kelompok yang sudah dikirim ulang', function (bool $del
     wqpFake();
     Queue::fake();
     $s = $this->scenario;
-    $s->session->update(['ends_at' => '2036-11-10 05:00']);
+    $s->session->update(['ends_at' => '2036-11-10 12:00']);
     $history = ResendDelay::save($s, $this->admin);
     $approved = ResendDelay::failed($s, $history, 'approved');
     $delay = ResendDelay::failed($s, $history);
@@ -269,4 +269,121 @@ it('menjaga jumlah query daftar gagal untuk satu dan sepuluh sesi mundur', funct
         $add($i);
     }
     expect($measure(10))->toBe($one);
+});
+
+/** Pesan yang ditutup layanan karena jawaban "tidak boleh": catatan gagal terakhir berkode alasan. */
+function wqpClosed(WhatsappScenario $s, string $code, string $type = 'approved', array $link = []): AppointmentWhatsappMessage
+{
+    $link = $s->link(['type' => $type, 'sender' => 'main', ...$link]);
+    WhatsappDeliveryAttempt::factory()->create(['kind' => 'notification', 'otp_challenge_id' => null, 'request_id' => $link->request_id, 'attempt_number' => 0, 'delivery_state' => 'failed', 'error_code' => $code, 'created_at' => now()->subSeconds(5)]);
+
+    return $link;
+}
+
+it('D-969: pesan yang ditutup karena jawaban tidak boleh tampil "Tidak dikirim" dengan teks alasan, tanpa error_code mentah', function (string $code, string $type, string $text) {
+    wqpFake();
+    $s = $this->scenario;
+    $s->session->update(['ends_at' => '2036-11-10 12:00']);
+    $link = wqpClosed($s, $code, $type);
+    if ($code === 'recipient_missing') {
+        $s->patient->update(['phone' => null]);
+    }
+    if ($code === 'appointment_changed') {
+        $s->appointment->update(['status' => 'cancelled']);
+    }
+
+    $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertInertia(fn (Assert $p) => $p
+        ->where('failed.data.0.request_id', $link->request_id)->where('failed.data.0.state_label', 'Tidak dikirim')->where('failed.data.0.not_sent_reason', $text)
+        ->where('failed.data.0.state', 'failed')->missing('failed.data.0.error_code'));
+})->with([
+    'digantikan' => ['superseded', 'approved', 'Sudah ada pesan yang lebih baru'],
+    'pendaftaran berubah' => ['appointment_changed', 'approved', 'Pendaftaran sudah berubah'],
+    'sesi lewat' => ['session_passed', 'approved', 'Sesi sudah lewat'],
+    'jadwal mundur berubah' => ['delay_changed', 'session_delayed', 'Jadwal mundur sudah berubah'],
+    'nomor kosong' => ['recipient_missing', 'approved', 'Nomor tujuan sudah tidak ada'],
+    'nomor berganti' => ['recipient_changed', 'approved', 'Nomor tujuan sudah berubah'],
+]);
+
+it('D-969: gagal kirim biasa atau tanpa kode tetap memakai label status dan not_sent_reason null', function (?string $code, string $label) {
+    wqpFake();
+    $link = $this->scenario->link(['sender' => 'main']);
+    WhatsappDeliveryAttempt::factory()->create(['kind' => 'notification', 'otp_challenge_id' => null, 'request_id' => $link->request_id, 'attempt_number' => 3, 'delivery_state' => 'failed', 'error_code' => $code]);
+
+    $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertInertia(fn (Assert $p) => $p
+        ->where('failed.data.0.state_label', $label)->where('failed.data.0.not_sent_reason', null));
+})->with([['send_failed', 'Gagal'], [null, 'Gagal']]);
+
+it('D-969: kolom Aksi kosong (alasan tidak ditulis dua kali) bila Kirim ulang ditolak dengan kode yang sama; kode lain tetap ditulis', function (string $closed, string $change, ?string $blocked) {
+    wqpFake();
+    $s = $this->scenario;
+    $s->session->update(['ends_at' => '2036-11-10 12:00']);
+    $link = wqpClosed($s, $closed);
+    match ($change) {
+        'status' => $s->appointment->update(['status' => 'cancelled']),
+        'newer' => $s->link(['type' => 'rejected']),
+        'phone' => $s->patient->update(['phone' => null]),
+        default => null,
+    };
+
+    $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertInertia(fn (Assert $p) => $p
+        ->where('failed.data.0.request_id', $link->request_id)->where('failed.data.0.can_resend', false)->where('failed.data.0.resend_blocked_reason', $blocked));
+})->with([
+    'kode sama: pendaftaran berubah' => ['appointment_changed', 'status', null],
+    'kode sama: digantikan' => ['superseded', 'newer', null],
+    'kode sama: nomor kosong' => ['recipient_missing', 'phone', null],
+    'kode lain: ditutup nomor kosong tetapi pendaftaran berubah' => ['recipient_missing', 'status', 'Pendaftaran sudah berubah'],
+]);
+
+it('D-966, D-969: DISETUJUI yang ditutup session_passed tampil Tidak dikirim, Kirim ulang tertutup tanpa teks ganda', function () {
+    wqpFake();
+    $s = $this->scenario;
+    $s->session->update(['ends_at' => '2036-11-10 09:00']);
+    $link = wqpClosed($s, 'session_passed');
+
+    $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertInertia(fn (Assert $p) => $p
+        ->where('failed.data.0.request_id', $link->request_id)->where('failed.data.0.can_resend', false)
+        ->where('failed.data.0.resend_blocked_reason', null)->where('failed.data.0.not_sent_reason', 'Sesi sudah lewat'));
+});
+
+it('D-967: ditutup recipient_changed, nomor sekarang ada dan sama dengan nomor peran: Kirim ulang masih boleh (ke nomor sekarang)', function () {
+    wqpFake();
+    $s = $this->scenario;
+    $s->session->update(['ends_at' => '2036-11-10 12:00']);
+    $link = wqpClosed($s, 'recipient_changed');
+
+    $this->actingAs($this->actor)->get(route('admin.whatsapp.queue'))->assertInertia(fn (Assert $p) => $p
+        ->where('failed.data.0.request_id', $link->request_id)->where('failed.data.0.can_resend', true)->where('failed.data.0.resend_blocked_reason', null)
+        ->where('failed.data.0.state_label', 'Tidak dikirim'));
+});
+
+it('D-969: jumlah query halaman sama untuk satu baris dan banyak baris, termasuk baris Tidak dikirim', function () {
+    wqpFake();
+    $this->actingAs($this->actor);
+    $s = $this->scenario;
+    $s->session->update(['ends_at' => '2036-11-10 12:00']);
+    $index = 0;
+    $add = function (string $code) use ($s, &$index) {
+        $session = AppointmentSession::factory()->create(['branch_id' => $s->branch->id, 'doctor_id' => $s->doctor->id, 'starts_at' => Carbon::parse('2036-11-10 14:00 UTC')->addHours($index), 'ends_at' => Carbon::parse('2036-11-10 15:00 UTC')->addHours($index)]);
+        $index++;
+        $appointment = Appointment::factory()->registered()->create(['patient_id' => $s->patient->id, 'appointment_session_id' => $session->id]);
+        $row = new WhatsappScenario($s->branch, $s->doctor, $s->assistant, $session, $s->account, $s->patient, $appointment);
+        wqpClosed($row, $code);
+    };
+    $measure = function (int $count) {
+        $url = route('admin.whatsapp.queue');
+        $this->get($url)->assertOk();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->has('failed.data', $count));
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $queries;
+    };
+    $add('superseded');
+    $one = $measure(1);
+    foreach (['appointment_changed', 'session_passed', 'recipient_missing', 'recipient_changed'] as $code) {
+        $add($code);
+    }
+    expect($measure(5))->toBe($one);
 });

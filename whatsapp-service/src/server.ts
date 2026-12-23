@@ -14,6 +14,7 @@ import {
 import { createFinalReporter } from './final-reporter.ts';
 import { errorClass, findRoute } from './http-routes.ts';
 import type { Route } from './http-routes.ts';
+import { createMessageChecker } from './message-check.ts';
 import { createMessageDispatcher } from './message-dispatcher.ts';
 import { createMessageStore } from './message-store.ts';
 import { createQueueRoutes } from './queue-routes.ts';
@@ -335,6 +336,13 @@ async function main(): Promise<void> {
             await ensureSchema(pool);
             await store.failInterrupted(Date.now());
         },
+        // Pertanyaan ke aplikasi tepat sebelum kirim pemberitahuan: alamat dan
+        // kunci yang sama dengan laporan (domains/12-whatsapp-service/spec.md §4.20).
+        checker: createMessageChecker({
+            url: callbackConfig.url,
+            secret: config.secret,
+            nowMs: () => Date.now(),
+        }),
         // Daftar sesi sudah dimuat (registry.start di atas) sebelum dispatcher
         // menyala: pesan cabang yang sesinya tersimpan tidak ditutup (D-743).
         getConnection: (sender) => registry.get(sender),

@@ -1,6 +1,11 @@
 import { databaseErrorFields, errorClass } from './http-routes.ts';
 import { maskPhone } from './mask-phone.ts';
-import { decideAfterFailure } from './message-policy.ts';
+import type { CheckOutcome, MessageChecker } from './message-check.ts';
+import {
+    CHECK_ANSWER_VALID_MS,
+    checkRetryDelayMs,
+    decideAfterFailure,
+} from './message-policy.ts';
 import type { AttemptErrorCode, FinalFailureState } from './message-policy.ts';
 import { MessageNotAttemptedError } from './message-store.ts';
 import type {
@@ -9,10 +14,12 @@ import type {
     FinalErrorCode,
     MessageState,
     MessageStore,
+    NotificationToCheck,
 } from './message-store.ts';
 import type { Log, WhatsappConnection } from './whatsapp-connection.ts';
 
-// Pengirim antrean: domains/12-whatsapp-service/spec.md §4.10–§4.13 dan §4.16.
+// Pengirim antrean: domains/12-whatsapp-service/spec.md §4.10–§4.13, §4.16, dan
+// §4.20 (pertanyaan ke aplikasi tepat sebelum kirim pemberitahuan).
 // Hasil kiriman yang tidak diketahui tidak pernah dikirim ulang (D-733); batas
 // kirim OTP D-734.
 const SEND_TIMEOUT_MS = 20_000;
@@ -30,6 +37,8 @@ export type DispatcherDeps = {
     store: MessageStore;
     /** ensureSchema lalu failInterrupted; wajib berhasil sekali sebelum mengambil pesan. */
     prepare: () => Promise<void>;
+    /** Pertanyaan message.check ke aplikasi; hanya untuk pemberitahuan, tidak pernah OTP. */
+    checker: MessageChecker;
     /**
      * null = nomor itu tidak punya sesi (sesi cabang dihapus atau folder sesinya
      * hilang): pesan menunggunya ditutup failed session_deleted (D-743).
@@ -74,6 +83,7 @@ export function createMessageDispatcher(
     const {
         store,
         prepare,
+        checker,
         getConnection,
         nowMs,
         log,
@@ -91,6 +101,21 @@ export function createMessageDispatcher(
     let tickAgain = false;
     let pollTimer: NodeJS.Timeout | undefined;
     const busySenders = new Set<string>();
+    // Nomor yang pertanyaannya sedang berjalan; terpisah dari busySenders agar
+    // OTP nomor itu tidak menunggu jawaban aplikasi (D-964).
+    const checkingSenders = new Set<string>();
+    // Jawaban boleh yang belum dipakai: satu per nomor, berumur paling lama
+    // CHECK_ANSWER_VALID_MS, dipakai sekali oleh pengambilan pesannya.
+    const answers = new Map<
+        string,
+        { requestId: string; answeredAtMs: number }
+    >();
+    // Pesan yang tidak terjawab menunggu jeda tanya ulang; hilang saat mulai ulang.
+    const retries = new Map<
+        string,
+        { failures: number; nextAskAtMs: number }
+    >();
+    const checkAbort = new AbortController();
     const running = new Set<Promise<void>>();
     const sleepers = new Set<{ timer: NodeJS.Timeout; resolve: () => void }>();
     const sendTimers = new Set<NodeJS.Timeout>();
@@ -245,6 +270,7 @@ export function createMessageDispatcher(
         }
 
         for (const message of closed) {
+            retries.delete(message.requestId);
             logAttempt(message, 'failed', 'session_deleted');
         }
     };
@@ -409,6 +435,170 @@ export function createMessageDispatcher(
         await applyFailure(message, 'send_failed');
     };
 
+    /** request_id yang dijawab boleh dan masih berlaku untuk nomor itu; yang basi dibuang. */
+    const validAnswer = (sender: string): string | null => {
+        const answer = answers.get(sender);
+
+        if (answer === undefined) {
+            return null;
+        }
+
+        if (nowMs() - answer.answeredAtMs > CHECK_ANSWER_VALID_MS) {
+            answers.delete(sender);
+
+            return null;
+        }
+
+        return answer.requestId;
+    };
+
+    const logCheck = (
+        sender: string,
+        requestId: string,
+        outcome: CheckOutcome,
+        retryInMs: number | null,
+    ): void => {
+        // Tanpa nomor (lengkap maupun tersamar) dan tanpa isi pesan.
+        const base = { sender, request_id: requestId, result: outcome.result };
+
+        if (outcome.result === 'reject') {
+            log('info', 'message_check', { ...base, reason: outcome.reason });
+        } else if (outcome.result === 'send') {
+            log('info', 'message_check', base);
+        } else {
+            log('warn', 'message_check', {
+                ...base,
+                ...('httpStatus' in outcome
+                    ? { http_status: outcome.httpStatus }
+                    : { error_class: outcome.errorClass }),
+                retry_in_ms: retryInMs,
+            });
+        }
+    };
+
+    /** Jeda tanya ulang request_id yang belum waktunya ditanyakan lagi. */
+    const waitingToAsk = (): string[] => {
+        const now = nowMs();
+
+        return [...retries]
+            .filter(([, retry]) => retry.nextAskAtMs > now)
+            .map(([requestId]) => requestId);
+    };
+
+    /** Hasilnya true bila ada jawaban yang mengubah antrean (boleh atau ditutup). */
+    const askAboutNext = async (sender: string): Promise<boolean> => {
+        let next: NotificationToCheck | null;
+
+        try {
+            next = await store.nextNotificationToCheck(
+                sender,
+                nowMs(),
+                waitingToAsk(),
+            );
+        } catch (error) {
+            logDatabaseError(error);
+
+            return false;
+        }
+
+        if (next === null) {
+            return false;
+        }
+
+        const outcome = await checker.check(
+            next.requestId,
+            next.phone,
+            checkAbort.signal,
+        );
+
+        if (stopping) {
+            return false;
+        }
+
+        if (outcome.result === 'send') {
+            retries.delete(next.requestId);
+            answers.set(sender, {
+                requestId: next.requestId,
+                answeredAtMs: nowMs(),
+            });
+            logCheck(sender, next.requestId, outcome, null);
+
+            return true;
+        }
+
+        if (outcome.result === 'reject') {
+            retries.delete(next.requestId);
+            logCheck(sender, next.requestId, outcome, null);
+
+            try {
+                const closed = await store.closeUnsendable(
+                    next.requestId,
+                    outcome.reason,
+                    nowMs(),
+                );
+
+                if (closed !== null) {
+                    logAttempt(closed, 'failed', outcome.reason);
+                }
+            } catch (error) {
+                logDatabaseError(error);
+
+                return false;
+            }
+
+            return true;
+        }
+
+        const failures = (retries.get(next.requestId)?.failures ?? 0) + 1;
+        const delayMs = checkRetryDelayMs(failures);
+        retries.set(next.requestId, {
+            failures,
+            nextAskAtMs: nowMs() + delayMs,
+        });
+        logCheck(sender, next.requestId, outcome, delayMs);
+
+        return false;
+    };
+
+    const launchCheck = (sender: string): void => {
+        checkingSenders.add(sender);
+        const run: Promise<void> = askAboutNext(sender)
+            .catch((error: unknown) => {
+                log('error', 'dispatch_failed', {
+                    error_class: errorClass(error),
+                });
+
+                return false;
+            })
+            .then((changed) => {
+                checkingSenders.delete(sender);
+                running.delete(run);
+
+                if (changed && !stopping) {
+                    wake();
+                }
+            });
+        running.add(run);
+    };
+
+    /** Pertanyaan hanya untuk nomor yang tersambung, tidak sedang mengirim, dan belum punya jawaban boleh. */
+    const maybeAsk = (sender: string): void => {
+        const connection = getConnection(sender);
+
+        if (
+            stopping ||
+            checkingSenders.has(sender) ||
+            busySenders.has(sender) ||
+            connection === null ||
+            connection.getState() !== 'connected' ||
+            validAnswer(sender) !== null
+        ) {
+            return;
+        }
+
+        launchCheck(sender);
+    };
+
     const processSender = async (sender: string): Promise<void> => {
         const connection = getConnection(sender);
 
@@ -426,6 +616,7 @@ export function createMessageDispatcher(
                 sender,
                 state === 'connected',
                 nowMs(),
+                validAnswer(sender),
                 (expired) => {
                     logAttempt(expired, 'failed', 'otp_expired');
                 },
@@ -438,6 +629,11 @@ export function createMessageDispatcher(
 
         if (message === null) {
             return;
+        }
+
+        // Jawaban boleh dipakai sekali, oleh pengambilan pesannya.
+        if (answers.get(sender)?.requestId === message.requestId) {
+            answers.delete(sender);
         }
 
         // Hanya OTP yang diambil saat tidak tersambung; dihitung satu percobaan gagal.
@@ -480,6 +676,9 @@ export function createMessageDispatcher(
         }
 
         for (const sender of senders) {
+            // Bertanya lebih dulu: launch() menandai nomor itu sibuk.
+            maybeAsk(sender);
+
             if (!stopping && !busySenders.has(sender)) {
                 launch(sender);
             }
@@ -505,6 +704,10 @@ export function createMessageDispatcher(
         } while (tickAgain && !stopping);
 
         ticking = false;
+    };
+
+    const wake = (): void => {
+        void runTick();
     };
 
     const schedulePoll = (): void => {
@@ -547,12 +750,12 @@ export function createMessageDispatcher(
                 }
             });
         },
-        wake: () => {
-            void runTick();
-        },
+        wake,
         stop: async () => {
             stopping = true;
             clearTimeout(pollTimer);
+            // Pertanyaan yang berjalan dibatalkan; pesannya tetap queued.
+            checkAbort.abort();
             wakeSleepers();
 
             let timer: NodeJS.Timeout | undefined;

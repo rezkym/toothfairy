@@ -27,6 +27,7 @@ const FAILED: Row = {
     attempt: 3,
     failed_at: '2036-11-10T09:55:00Z',
     can_resend: true,
+    not_sent_reason: null,
     resend_blocked_reason: null,
 };
 
@@ -117,4 +118,106 @@ it('D-914: di ponsel label nomor dipendekkan menjadi "Nomor:" seperti halaman Wh
     expect(within(table).queryByText('Nomor tujuan:')).toBeNull();
     expect(within(table).getAllByText('0812••••7890')).toHaveLength(1);
     expect(label.closest('p')?.textContent).toBe('Nomor: 0812••••7890');
+});
+
+const NOT_SENT: Row = {
+    ...FAILED,
+    state_label: 'Tidak dikirim',
+    attempt: 0,
+    not_sent_reason: 'Jadwal mundur sudah berubah',
+    can_resend: false,
+    resend_blocked_reason: null,
+};
+
+function bodyRow(table: HTMLElement, index: number) {
+    return within(within(table).getAllByRole('row')[index + 1]);
+}
+
+it('D-969, D-972: "Tidak dikirim" berbadge neutral dengan alasan di bawah badge mulai md sebagai pengganti "percobaan ke-n"', () => {
+    const table = show([NOT_SENT]);
+    const badge = within(table).getByText('Tidak dikirim');
+    expect(badge.dataset.tone).toBe('neutral');
+    const status = bodyRow(table, 0).getAllByRole('cell')[3];
+    const note = within(status).getByText('Jadwal mundur sudah berubah');
+    expect(note.tagName).toBe('P');
+    expect(note.classList.contains('text-xs')).toBe(true);
+    expect(note.classList.contains('text-muted-foreground')).toBe(true);
+    expect(note.classList.contains('max-md:hidden')).toBe(true);
+    expect(within(status).queryByText('Alasan:')).toBeNull();
+    expect(within(table).queryByText(/percobaan/i)).toBeNull();
+    expect(within(table).queryByText(/ke-\d/)).toBeNull();
+});
+
+it('D-973: di ponsel alasan menjadi baris rincian berlabel "Alasan:" di sel Gagal pada, bukan di sel Status', () => {
+    const table = show([NOT_SENT]);
+    const label = within(table).getByText('Alasan:');
+    expect(label.classList.contains('md:hidden')).toBe(true);
+    const line = label.closest('p');
+    expect(line?.textContent).toBe('Alasan: Jadwal mundur sudah berubah');
+    expect(line?.classList.contains('md:hidden')).toBe(true);
+    const cells = bodyRow(table, 0).getAllByRole('cell');
+    expect(cells[4].contains(label)).toBe(true);
+    expect(cells[3].contains(label)).toBe(false);
+});
+
+it('D-969: alasan sama dengan penolakan Kirim ulang membuat kolom Aksi "—" tanpa tombol', () => {
+    const table = show([NOT_SENT]);
+    const action = bodyRow(table, 0).getAllByRole('cell')[5];
+    expect(action.textContent).toBe('—');
+    expect(within(action).queryByRole('button')).toBeNull();
+});
+
+it('D-969: alasan beda dengan penolakan Kirim ulang menampilkan teks penolakan di kolom Aksi', () => {
+    const table = show([
+        {
+            ...NOT_SENT,
+            not_sent_reason: 'Nomor tujuan sudah berubah',
+            resend_blocked_reason: 'Pendaftaran sudah berubah',
+        },
+    ]);
+    const action = bodyRow(table, 0).getAllByRole('cell')[5];
+    expect(action.textContent).toBe('Pendaftaran sudah berubah');
+    expect(within(action).queryByRole('button')).toBeNull();
+    expect(
+        within(table).getAllByText('Nomor tujuan sudah berubah'),
+    ).toHaveLength(2);
+});
+
+it('D-969: nomor berubah dengan can_resend benar tetap menawarkan Kirim ulang dengan nama aksesibel yang sama', () => {
+    const table = show([
+        {
+            ...NOT_SENT,
+            not_sent_reason: 'Nomor tujuan sudah berubah',
+            can_resend: true,
+        },
+    ]);
+    expect(
+        within(table).getByRole('button', {
+            name: 'Kirim ulang pesan Budi Santoso',
+        }),
+    ).toBeTruthy();
+    expect(within(table).getByText('Tidak dikirim').dataset.tone).toBe(
+        'neutral',
+    );
+});
+
+it('D-972: baris Gagal dan WhatsApp terputus biasa tetap danger dengan "percobaan ke-n" tanpa "Alasan:"', () => {
+    const table = show([
+        FAILED,
+        {
+            ...FAILED,
+            request_id: 'f1000000-0000-4000-8000-000000000005',
+            state: 'connection_disconnected',
+            state_label: 'WhatsApp terputus',
+            attempt: 2,
+        },
+    ]);
+    expect(within(table).getByText('Gagal').dataset.tone).toBe('danger');
+    expect(within(table).getByText('WhatsApp terputus').dataset.tone).toBe(
+        'danger',
+    );
+    expect(within(table).getByText('ke-3')).toBeTruthy();
+    expect(within(table).getByText('ke-2')).toBeTruthy();
+    expect(within(table).getAllByText('Percobaan:')).toHaveLength(2);
+    expect(within(table).queryByText('Alasan:')).toBeNull();
 });
