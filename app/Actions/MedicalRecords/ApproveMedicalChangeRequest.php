@@ -35,7 +35,7 @@ class ApproveMedicalChangeRequest
                 throw ValidationException::withMessages(['change_request' => trans('medical-records.change_request_already_reviewed')]);
             }
 
-            // D-178: odontogram tanpa version, sehingga konflik juga bila entri kunjungan berbeda dari snapshot pengajuan.
+            // D-554: odontogram dibandingkan isinya, bukan versinya; konflik juga bila entri kunjungan berbeda dari snapshot pengajuan.
             $odontogramConflict = array_key_exists(SaveOdontogram::FIELD, $current->proposed_values)
                 && OdontogramEntries::forVisit($visit->id) !== OdontogramEntries::canonical($current->before_values[SaveOdontogram::FIELD] ?? []);
             $status = $record->version === $current->base_version && ! $odontogramConflict ? ChangeRequestStatus::Approved : ChangeRequestStatus::Conflict;
