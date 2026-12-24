@@ -7,6 +7,7 @@ import { usePanelJson } from '@/components/assistant-calendar/panels/use-panel-j
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TreatmentSummary } from '@/components/treatment-summary';
 import { sessionLocalDate } from '@/components/sessions/session-options';
 import {
     formatDayOfMonth,
@@ -158,7 +159,10 @@ function HistoryEntry({ visit }: { visit: CalendarVisitHistoryItem }) {
 
 function RecordSections({ record }: { record: CalendarMedicalRecord | null }) {
     const filled = RECORD_ORDER.filter(
-        (field) => record !== null && (record[field] ?? '') !== '',
+        (field) =>
+            record !== null &&
+            ((record[field] ?? '') !== '' ||
+                (field === 'treatment' && record.treatment_choices.length > 0)),
     );
 
     if (record === null || filled.length === 0) {
@@ -177,7 +181,24 @@ function RecordSections({ record }: { record: CalendarMedicalRecord | null }) {
                         {PANEL_TEXT.recordFields[field]}
                     </dt>
                     <dd>
-                        <ExpandableText>{record[field] ?? ''}</ExpandableText>
+                        {field === 'treatment' ? (
+                            <TreatmentSummary
+                                names={record.treatment_choices.map(
+                                    (choice) => choice.name,
+                                )}
+                                note={
+                                    record.treatment ? (
+                                        <ExpandableText>
+                                            {record.treatment}
+                                        </ExpandableText>
+                                    ) : null
+                                }
+                            />
+                        ) : (
+                            <ExpandableText>
+                                {record[field] ?? ''}
+                            </ExpandableText>
+                        )}
                     </dd>
                 </div>
             ))}

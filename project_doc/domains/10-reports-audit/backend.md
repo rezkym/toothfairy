@@ -15,9 +15,9 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 | Nama | Metode | URL | Middleware | Controller |
 |---|---|---|---|---|
-| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:41`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:95`) |
-| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:96`) |
-| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:20`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:62`) |
+| `staff.reports.index` | GET | `/staff/reports` | `auth` (grup `routes/staff.php:42`); izin `reports.view` diperiksa `ReportIndexRequest::authorize()` | `ReportController@index` (`routes/staff.php:97`) |
+| `staff.reports.export` | GET | `/staff/reports/export` | `auth`; izin `reports.view` dan `reports.export` diperiksa `ReportExportRequest::authorize()` | `ReportController@export` (`routes/staff.php:98`) |
+| `admin.audit-log.index` | GET | `/admin/audit-log` | `auth` (grup `routes/admin.php:22`); ability `view-audit-log` (`AuditLogPolicy`, D-584) dipanggil `IndexAuditLogRequest::authorize()` | `AuditLogController@index` (`routes/admin.php:68`) |
 
 - Tidak memakai middleware `can:` pada route-nya; pemeriksaan izin ada di FormRequest (§2).
 - Ekspor memakai GET: respons berupa berkas (`attachment`), tautan unduh biasa, bukan kunjungan Inertia. Tidak ada tabel `export_jobs` dan tidak ada antrean ekspor.
@@ -60,7 +60,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 - Urutan bawaan (tanpa `sort`): `created_at` menurun lalu `id` menurun (`:54–56`). Dengan `sort`, urutan bawaan menjadi pemutus seri.
 - `causer` pada urut = nama akun pelaku lewat subquery; catatan tanpa pelaku (tamu) kosong: paling awal saat menaik, paling akhir saat menurun (`:44–52`).
-- Nama atribut galat: `lang/id/audit-log.php:25–31` (jenis log, pengguna, tanggal mulai, tanggal akhir, halaman).
+- Nama atribut galat: `lang/id/audit-log.php:26–32` (jenis log, pengguna, tanggal mulai, tanggal akhir, halaman).
 
 ## 3. Action
 
@@ -77,15 +77,15 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 ### 3.1 `BuildOperationalReport`
 
-- Urutan kerja (`:37–59`): izin → rentang UTC dari zona klinik (`:40–42`) → kueri pendaftaran terfilter (`:65–74`) → kunjungan selesai (`:164–168`) → angka.
-- Kueri pendaftaran: `Appointment::operableBy($actor, 'reports.view')` digabung `appointment_sessions` (`:67–69`); filter `branch_id`/`doctor_id` ke kolom sesi, `status`/`source` ke kolom pendaftaran (`:70–73`).
-- Tujuh angka: `registered`, `completed`, `cancelled`, `ever_late`, `no_show` dari satu kueri agregat (`:85–90`); `new_patients` dan `returning_patients` dari `patientCounts` (`:174–187`). `ever_late` memakai subkueri `EXISTS` pada `appointment_events.to_status = 'late'` dan tetap seperti itu.
+- Urutan kerja (`:41–64`): izin → rentang UTC dari zona klinik (`:44–46`) → kueri pendaftaran terfilter (`:70–79`) → kunjungan selesai (`:169–173`) → angka.
+- Kueri pendaftaran: `Appointment::operableBy($actor, 'reports.view')` digabung `appointment_sessions` (`:72–74`); filter `branch_id`/`doctor_id` ke kolom sesi, `status`/`source` ke kolom pendaftaran (`:75–78`).
+- Tujuh angka: `registered`, `completed`, `cancelled`, `ever_late`, `no_show` dari satu kueri agregat (`:90–95`); `new_patients` dan `returning_patients` dari `patientCounts` (`:179–192`). `ever_late` memakai subkueri `EXISTS` pada `appointment_events.to_status = 'late'` dan tetap seperti itu.
 - `practice_time` (`practiceTime`, [spec.md](spec.md) §4.1): satu kueri agregat atas pendaftaran terfilter yang digabung `INNER JOIN visits ON visits.appointment_id = appointments.id` (`visits.appointment_id` unik, jadi baris tidak berlipat). `average_exam_minutes` = `AVG(CASE WHEN appointments.status = ? AND visits.finished_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, visits.started_at, visits.finished_at) END)` dengan status terikat sebagai parameter, dibagi `SECONDS_PER_MINUTE` (60) dan dibulatkan setengah ke atas menjadi `int`, `null` bila tidak ada kunjungan selesai. `after_hours_exams` = `COUNT(CASE WHEN visits.started_at > appointment_sessions.ends_at THEN 1 END)` untuk status apa pun. Hasil: `practice_time` tepat sesudah `counts`, bentuk `ReportPracticeTime` `{average_exam_minutes: int|null, after_hours_exams: int}`; tidak ada pembulatan di layar atau ekspor.
 - `session_delays` (`sessionDelays`, [spec.md](spec.md) §4.1): satu kueri agregat atas riwayat jadwal mundur milik domain 03 (`session_delay_histories`, [03-schedule-sessions/data.md](../03-schedule-sessions/data.md)). Subkueri `SessionDelayHistory` dikelompokkan per `appointment_session_id` dengan `MAX(new_minutes)` (`whereNotNull('new_minutes')`, jadi baris hapus tanpa angka tidak ikut) dan dibatasi `whereIn('appointment_session_id', <pendaftaran terfilter>.select('appointments.appointment_session_id'))`, sehingga rentang tanggal sesi, filter cabang, dokter, status, sumber, dan lingkup `operableBy` sama dengan angka lain. Kueri luar (`fromSub`) menghitung `COUNT(*)` dan `AVG(largest_minutes)`; rata-rata dibulatkan setengah ke atas menjadi `int` oleh pembantu `roundHalfUp` yang sama dengan rata-rata lama pemeriksaan, `null` bila tidak ada sesi bertanda. Hasil: `session_delays` tepat sesudah `practice_time`, bentuk `ReportSessionDelays` `{marked_sessions: int, average_minutes: int|null}`. Kolom alasan, catatan, pelaku, dan `applied_to_following_sessions` tidak dibaca; Resource tidak punya kunci untuknya.
-- `status_counts`: sembilan slot menurut `AppointmentStatus::cases()` dengan label dari server (`:147–158`).
-- `visits_by_doctor`, `visits_by_branch`: `COUNT(*)` kunjungan selesai per dokter atau cabang, urut jumlah menurun lalu ID (`:193–213`).
-- `top_treatments`: hanya bila `$actor->mayViewClinicalRecords()` (`:45,56`); `REGEXP_REPLACE` memangkas spasi tepi, `COLLATE utf8mb4_bin`, isian kosong dibuang, batas `TOP_TREATMENTS_LIMIT = 10` (`:29,219–229`). Angka ini **dari teks bebas**; penandaan "dari teks bebas, belum sah" **Disetujui, belum di kode** ([spec.md](spec.md) §4.1).
-- Tidak ada penulisan data; metode baca-saja. Jumlah query tetap saat data bertambah (delapan `SELECT` agregat; [tests.md](tests.md) §3).
+- `status_counts`: sembilan slot menurut `AppointmentStatus::cases()` dengan label dari server (`:152–163`).
+- `visits_by_doctor`, `visits_by_branch`: `COUNT(*)` kunjungan selesai per dokter atau cabang, urut jumlah menurun lalu ID (`:198–218`).
+- `top_treatments` dan `free_text_treatment_visits` (aturan hitung: [spec.md](spec.md) §4.1): hanya bila `$actor->mayViewClinicalRecords()` (`:49,60–61`), selain itu `[]` dan `0` tanpa menjalankan querynya. Keduanya berangkat dari `clinicalRecords` (`clinicallyViewableBy` digabung `medical_records`; `:265–269`). `topTreatments` satu query (`:227–243`): pilihan berlaku (`medical_record_treatments.superseded_at` kosong) digabung `treatments`, dikelompokkan per `treatments.name` dengan `MIN(treatments.id)` dan `COUNT(DISTINCT visit_id)`, lalu digabung kembali ke `treatments` untuk nama yang ditampilkan; batas `TOP_TREATMENTS_LIMIT = 10` (`:33`). `freeTextTreatmentVisits` satu `COUNT` (`:250–258`): rekam medis tanpa pilihan berlaku yang `treatment`-nya masih berisi sesudah `REGEXP_REPLACE` memangkas spasi tepi. Bentuk baris tetap `{treatment, visit_count}`.
+- Tidak ada penulisan data; metode baca-saja. Jumlah query tetap saat data bertambah (sembilan `SELECT` agregat; [tests.md](tests.md) §3).
 - Jenis hasil bertipe: `@phpstan-type ReportFilters`, `ReportCounts`, `ReportPracticeTime`, `ReportSessionDelays`, `ReportResult`.
 
 ### 3.2 `ExportOperationalReport`
@@ -95,11 +95,11 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 - Render: PDF `Pdf::loadView('pdf.operational-report', ...)->setPaper('a4')` (dompdf, `barryvdh/laravel-dompdf`); XLSX dan CSV `Excel::raw` (`maatwebsite/excel`).
 - Log ditulis **setelah** berkas jadi, dalam `DB::transaction` (`:54–58`): gagal render = tidak ada log palsu; gagal tulis log = permintaan gagal tanpa berkas. Properti log: `filters`, `format`, `includes_treatments` (`:55–57`), tanpa subjek dan tanpa isi laporan.
 - Bagian Ringkasan berkas ekspor memuat sebelas baris: tujuh kartu, dua angka waktu praktik, lalu dua angka jadwal mundur, semuanya dengan angka yang sama dengan layar. "Rata-rata lama pemeriksaan" berteks `":count menit"` (`lang/id/reports.php` `minutes`; menit dengan pemisah ribuan titik, mis. "1.234 menit") atau "—" (`empty_value`) bila `null`; "Diperiksa setelah jam praktik" bilangan bulat; "Sesi jadwal mundur" bilangan bulat dan "Rata-rata jadwal mundur" berteks `":count menit"` atau "—" bila `null` (satu pembantu `minutesText` untuk kedua teks menit). Bagian Ringkasan membawa penanda `numeric` agar nilai teks seperti "24 menit" dan "—" juga rata kanan di PDF (kelas `number`).
-- `OperationalReportExport` (`app/Exports/OperationalReportExport.php`): satu sumber `sections()` untuk ketiga format; bagian Filter, Ringkasan, Kunjungan per dokter, Kunjungan per cabang, dan Tindakan terbanyak (hanya bila `can_view_treatments`; `:35–49`).
-  - Tabel datar kolom Bagian, Keterangan, Nilai (`headings()`, `:52–55`).
-  - CSV berpemisah `;` dengan BOM UTF-8 (`getCsvSettings()`, `:71–75`).
+- `OperationalReportExport` (`app/Exports/OperationalReportExport.php`): satu sumber `sections()` untuk ketiga format; bagian Filter, Ringkasan, Kunjungan per dokter, Kunjungan per cabang, dan Tindakan terbanyak (hanya bila `can_view_treatments`; `:35–53`). Bagian Tindakan terbanyak memuat baris tindakan, lalu baris "Ditulis bebas" (`lang/id/reports.php` `free_text_treatments`) bila `free_text_treatment_visits` lebih dari nol; "Tidak ada data" hanya bila keduanya kosong.
+  - Tabel datar kolom Bagian, Keterangan, Nilai (`headings()`, `:56–59`).
+  - CSV berpemisah `;` dengan BOM UTF-8 (`getCsvSettings()`, `:75–79`).
   - `WithStrictNullComparison` agar angka 0 tertulis "0" (`:23`).
-  - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:137–140`).
+  - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:141–144`).
 - Tampilan PDF: `resources/views/pdf/operational-report.blade.php`; teks dari `lang/id/reports.php`. Warna dan ukuran cetak: kontrak cetak netral di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §15 Kontrak cetak PDF.
 
 ### 3.3 `ListAuditLogs`
@@ -110,7 +110,7 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 
 ### 3.4 Pembersihan (`CleanAuditLogs`)
 
-- **Keadaan kode sekarang:** `execute($maxAgeInDays, $logName)` menghapus per kelompok. `RETAINED_LOG_NAMES` (= `AuditRetention::LOCKED`: `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`) tidak pernah dihapus. Tiap kelompok yang dapat diatur (`AuditRetention::CONFIGURABLE`, sebelas) dihapus bila `created_at` lebih tua dari N × 365 hari menurut masa simpannya di baris `system_settings` `audit_retention` (kelompok atau baris tak ada = 1 tahun; `null` = Selamanya, tidak dihapus). `$maxAgeInDays` (`--days` atau `clean_after_days = 365` di `config/activitylog.php`) hanya berlaku untuk `log_name` kosong atau tak dikenal (`NULL` ikut). Argumen `log` membatasi ke satu kelompok dengan aturan yang sama. Keluaran perintah bawaan menyebut jumlah total yang dihapus.
+- **Keadaan kode sekarang:** `execute($maxAgeInDays, $logName)` menghapus per kelompok. `RETAINED_LOG_NAMES` (= `AuditRetention::LOCKED`: `medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`) tidak pernah dihapus. Tiap kelompok yang dapat diatur (`AuditRetention::CONFIGURABLE`, dua belas) dihapus bila `created_at` lebih tua dari N × 365 hari menurut masa simpannya di baris `system_settings` `audit_retention` (kelompok atau baris tak ada = 1 tahun; `null` = Selamanya, tidak dihapus). `$maxAgeInDays` (`--days` atau `clean_after_days = 365` di `config/activitylog.php`) hanya berlaku untuk `log_name` kosong atau tak dikenal (`NULL` ikut). Argumen `log` membatasi ke satu kelompok dengan aturan yang sama. Keluaran perintah bawaan menyebut jumlah total yang dihapus.
 - Bentuk simpan, daftar kelompok, dan simpan masa simpan: [spec.md](spec.md) §4.4 "Keadaan kode sekarang"; pembaca peta ada di `app/Support/Audit/AuditRetention.php`, penyimpan di `app/Actions/Admin/UpdateAuditRetention.php` ([11-admin-settings/backend.md](../11-admin-settings/backend.md) §2.B).
 - **Baris "Pengiriman WhatsApp":** membersihkan catatan pengiriman (`whatsapp_delivery_attempts`), bukan `activity_log`, lewat perintah terpisah `app:clean-whatsapp-delivery-attempts`; `CleanAuditLogs` dan `activitylog:clean` tidak membacanya dan tidak berubah ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A).
 
@@ -123,10 +123,10 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 | Gerbang pusat | Admin tanpa cabang ditolak untuk semua kemampuan, sebelum izin lain diperiksa | `app/Providers/AppServiceProvider.php:89–94`; `User::isAdminWithoutBranch()` (`app/Models/User.php:100`) |
 | Izin halaman | `reports.view`, `reports.export`, `audit-log.view`; keempat peran petugas memilikinya (asisten, dokter, admin, superadmin), pasien tidak | `database/seeders/RoleAndPermissionSeeder.php:32,33,38` |
 | FormRequest | `Gate::authorize(...)` → 403 bila tanpa izin | §2 |
-| Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:39` dan `ExportOperationalReport:37` | §3 |
+| Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:43` dan `ExportOperationalReport:37` | §3 |
 | Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:122–139`, `app/Models/DoctorBranch.php:21–51` |
 | Lingkup audit | `AuditLogViewerScope` (menentukan peran), `BranchAuditScope`, `PracticeAuditScope` | §4.2 |
-| Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:111–114` |
+| Hak baca klinis | `User::mayViewClinicalRecords()` (Superadmin, atau role dokter atau asisten, dengan `medical-records.view`) | `app/Models/User.php:111–124` |
 
 ### 4.1 Lingkup laporan
 
@@ -165,7 +165,7 @@ Kelompok `medical-edit-rights` (lima aksi delegasi edit; D-600): hak lihat sama 
 
 ### 4.3 Superadmin dan rekam medis
 
-Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa, ID objek); ia tidak memegang akses rekam medis (`User::mayViewClinicalRecords()`). Pembatasan isi ada di `AuditLogResource` (§5.3) dan berlaku sama untuk semua pemegang izin.
+Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa, ID objek), walau ia membaca rekam medis di halaman klinis (`User::readsAllClinicalRecords()`). Catatan `view_medical_records` bersubjek kunjungan juga tampil bagi dokter kunjungan itu; yang bersubjek pasien atau tanpa subjek hanya tampil bagi lingkup `all`. Pembatasan isi ada di `AuditLogResource` (§5.3) dan berlaku sama untuk semua pemegang izin.
 
 ## 5. Resource & props Inertia
 
@@ -174,7 +174,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | Prop | Resource | Isi |
 |---|---|---|
 | `filters` | `ReportFiltersResource` (`app/Http/Resources/ReportFiltersResource.php`) | `period`, `date_from`, `date_to`, `branch_id`, `doctor_id`, `status`, `source` (nilai terpakai, bukan nilai mentah query) |
-| `report` | `OperationalReportResource` (`app/Http/Resources/OperationalReportResource.php`) | `timezone`, `counts` (tujuh angka), `practice_time` (`average_exam_minutes` bilangan bulat atau `null`, `after_hours_exams` bilangan bulat), `session_delays` (`marked_sessions` bilangan bulat, `average_minutes` bilangan bulat atau `null`), `status_counts`, `visits_by_doctor`, `visits_by_branch`, `top_treatments`, `can_view_treatments`; `filters` dikirim terpisah |
+| `report` | `OperationalReportResource` (`app/Http/Resources/OperationalReportResource.php`) | `timezone`, `counts` (tujuh angka), `practice_time` (`average_exam_minutes` bilangan bulat atau `null`, `after_hours_exams` bilangan bulat), `session_delays` (`marked_sessions` bilangan bulat, `average_minutes` bilangan bulat atau `null`), `status_counts`, `visits_by_doctor`, `visits_by_branch`, `top_treatments`, `free_text_treatment_visits` (bilangan bulat), `can_view_treatments`; `filters` dikirim terpisah |
 | `options` | `BranchOptionResource`, `ReportDoctorOptionResource`, `EnumOptionResource` | `branches` (`id`, `name`; urut `name`, lalu `id`), `doctors` (`id`, `display_name`; urut `display_name`, lalu `id`), `statuses` (`value`, `label`), `sources` (`value`, `label`); cabang dan dokter hanya dalam lingkup (§4.1) |
 
 - Tidak ada prop `can`. Menu "Ekspor" mengikuti `auth.user.permissions` yang memuat `reports.export`.
@@ -200,7 +200,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 | `scope` | `all`, `branches`, `practice`, `branches_practice` |
 | `practice_roles` | subset `['doctor', 'assistant']` |
 | `can_view_medical_logs` | `true` untuk lingkup `all` atau dokter berprofil |
-| `property_labels` | kamus label properti dari `lang/id/audit-log.php:142–226` |
+| `property_labels` | kamus label properti dari `lang/id/audit-log.php:150–236` |
 
 **`AuditLogResource`** (`app/Http/Resources/AuditLogResource.php`), satu baris:
 
@@ -213,7 +213,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 
 Aturan `detail` (whitelist, tolak secara bawaan):
 - `RULES` per `log_name` dan per `description` (kunci `*` = aksi lain di kelompok itu); entri: `restricted`, `info` (kunci properti tingkat atas yang boleh tampil), `diff` (boleh menampilkan `before`/`after`), `fields` (kunci properti yang **nama**-nya, bukan nilainya, tampil sebagai `changed_fields`).
-- `medical-records` memuat aturan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil) dan `update_branch_session_quota` (`info` `branch_id`, `diff` tampil; `AuditLogResource::RULES`; kelompok `system-settings` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES`, jadi hanya Superadmin yang melihatnya, D-625); `medical-edit-rights` memakai aturan yang sama dengan `access`; `info` `keys` (`system-settings`, selain `update_audit_retention`) dan `contact_phone_changed` (`branches`) tampil tanpa nomor telepon (D-617, D-612).
+- `medical-records` memuat aturan `view_medical_records` (terbatas, `info` `source`, `patient_id`, `visit_ids`) dan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil) dan `update_branch_session_quota` (`info` `branch_id`, `diff` tampil; `AuditLogResource::RULES`; kelompok `system-settings` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES`, jadi hanya Superadmin yang melihatnya, D-625); `medical-edit-rights` memakai aturan yang sama dengan `access`; `info` `keys` (`system-settings`, selain `update_audit_retention`) dan `contact_phone_changed` (`branches`) tampil tanpa nomor telepon (D-617, D-612).
 - Kelompok atau aksi tak terdaftar: `DENY_ALL` (`:26`): `restricted = true`, tanpa properti.
 - Kunci yang namanya memuat `password`, `otp`, `token`, `secret`, atau `hash` (tanpa membedakan huruf) dibuang di kedalaman berapa pun (`SECRET_KEY_PATTERN`, `:23`; `sweep`, `:188–199`).
 - `before`/`after` hanya bila `diff` benar, selain itu `null`. Nama field diurutkan agar hasil stabil (`sortedNames`, `:171–177`).
@@ -257,7 +257,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:95–96`, `routes/admin.php:62`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
+| Route | `routes/staff.php:97–98`, `routes/admin.php:68`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |

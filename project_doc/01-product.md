@@ -107,7 +107,7 @@ Rincian role, permission, dan matriks hak akses: [domains/02-access-organization
 | Asisten | Hanya untuk pasangan dokter dan cabang dari undangan yang diterima: mendaftarkan pasien, jadwal, persetujuan, antrean, laporan, lampiran, mengajukan edit klinis. | Kalender asisten |
 | Dokter | Jadwal sendiri, mengundang asisten, antrean pasien sendiri, mengisi dan mengedit data medis, memutuskan delegasi dan permintaan perubahan. | Dashboard petugas |
 | Admin cabang | Pengelolaan operasional cabang yang ditetapkan Superadmin; tanpa akses rekam medis. | Dashboard petugas |
-| Superadmin | Mengelola sistem, pengguna, role, klinik dan cabang, konfigurasi, audit; tanpa akses rekam medis. | Dashboard petugas |
+| Superadmin | Mengelola sistem, pengguna, role, klinik dan cabang, konfigurasi, audit; membaca rekam medis tanpa mengubahnya. | Dashboard petugas |
 
 **Halaman pertama berbeda per peran: dokter dan admin = kartu angka + daftar sesi; asisten = kalender, rekap N janji temu.** Pemetaan lengkap kebutuhan `REPORT-01` per peran: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md) §3; dashboard petugas: [domains/04-booking/spec.md](domains/04-booking/spec.md) §4.13; kalender: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md).
 
@@ -115,7 +115,7 @@ Aturan peran yang berlaku di seluruh produk:
 
 - **Hak hanya dari role** (ditambah cabang Admin, profil dokter, dan penugasan asisten). Izin langsung per akun tidak ada.
 - **Dokter tanpa asisten** memegang seluruh kemampuan operasional asisten untuk praktiknya sendiri, sehingga sistem tetap berjalan bila dokter belum mengundang asisten. Pengecualian: pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf dijalankan asisten atau admin, bukan dokter murni. Akun yang juga berperan asisten, admin, atau Superadmin tetap memegang tugas peran itu.
-- **Superadmin tidak mengakses rekam medis.** Hak klinis hanya dari role dokter dan penugasan asisten ([domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md)).
+- Superadmin boleh membaca semua data, termasuk rekam medis, tetapi tidak mengisi atau mengubahnya. Setiap pembukaan data medis dicatat. Rinciannya di [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md).
 - **Admin cabang** bertugas di cabang yang ditetapkan; Admin tanpa cabang tidak berwenang atas apa pun. Admin cabang boleh mengelola cabangnya sendiri: membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu (tunduk aturan zona waktu), status, dan jam buka cabangnya, serta mengundang asisten. Admin cabang tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain (hanya Superadmin). Rinciannya di [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md#43-admin-cabang).
 - **Superadmin pertama** dibuat dengan perintah saat instalasi, bukan oleh seeder ([domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) §4.4).
 
@@ -129,10 +129,10 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 - **04 Pendaftaran** — Pendaftaran online dan walk-in, persetujuan, pembatalan, ubah jadwal, beranda pasien, dan dashboard petugas. [domains/04-booking/spec.md](domains/04-booking/spec.md)
 - **05 Antrean** — Check-in, panggil, selesai, Terlambat, Tidak Hadir, pemulihan dan urutan antrean, serta ringkasan sesi publik. Batas Terlambat pasien ikut digeser oleh jadwal mundur; pasien yang sudah Terlambat tidak kembali otomatis. Antrean yang melewati jam praktik tetap bisa dijalankan dengan tanda "Melewati jam praktik"; tanpa pemindahan atau pembatalan otomatis. Pasien melihat kalimat baku "Pelayanan diperkirakan mundur sekitar N menit. Terima kasih atas kesabaran Anda." tanpa alasan. [domains/05-queue/spec.md](domains/05-queue/spec.md)
 - **06 Rekam medis** — Kunjungan, catatan medis dan visibilitasnya bagi pasien, permintaan perubahan dan delegasi edit, tindak lanjut, lampiran, riwayat, dan PDF ringkasan kunjungan. [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md)
-- **07 Odontogram** — Odontogram per kunjungan (nomor FDI, permukaan gigi), data periodontal, jenis gigi, dan katalog kondisi gigi. [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md)
+- **07 Odontogram** — Odontogram per kunjungan (nomor FDI, permukaan gigi), data periodontal, jenis gigi, katalog kondisi gigi, dan riwayat satu gigi antarkunjungan (hanya untuk dibaca petugas, tidak ada di halaman pasien). [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md)
 - **08 Kalender asisten** — Kalender per jam dengan sesi dan janji temu, panel bertumpuk, wizard pemeriksaan, dan panel walk-in. [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md)
 - **09 Notifikasi** — Lonceng dan panel notifikasi dalam website serta pemberitahuan WhatsApp atas perubahan pendaftaran. [domains/09-notifications/spec.md](domains/09-notifications/spec.md)
-- **10 Laporan dan audit** — Laporan operasional dengan ekspor PDF, XLSX, CSV; audit log yang membatasi isi klinis. Laporan memuat empat angka keterlambatan: sesi yang pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan, dan jumlah pemeriksaan yang dimulai setelah jam praktik selesai. [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md)
+- **10 Laporan dan audit** — Laporan operasional dengan ekspor PDF, XLSX, CSV; audit log yang membatasi isi klinis. Laporan memuat empat angka keterlambatan: sesi yang pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan, dan jumlah pemeriksaan yang dimulai setelah jam praktik selesai. Angka tindakan dihitung dari bank tindakan; kunjungan yang tindakannya hanya ditulis bebas dihitung terpisah dan ditandai "dari teks bebas, belum sah". [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md)
 - **11 Pengaturan admin** — Pengaturan sistem, teks persetujuan berversi, dan halaman WhatsApp admin. [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md)
 - **12 Service WhatsApp** — Service Node terpisah untuk pengiriman WhatsApp beserta kontrak dan klien di sisi Laravel. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md)
 
@@ -157,12 +157,7 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 
 ### Disetujui, belum diterapkan di kode
 
-Ringkasan aturan produk utama yang sudah diputuskan; daftar lengkap pekerjaan kode ada di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah). Pemilik rincian tertaut.
-
-| Hal | Isi produk | Pemilik |
-|---|---|---|
-| Katalog tindakan | Angka tindakan di laporan baru sah bila ada katalog tindakan; sampai itu laporan menandainya "dari teks bebas, belum sah". Rancangan katalog terbuka. | [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md), [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) |
-| Perbandingan riwayat satu gigi | Fitur perbandingan riwayat satu gigi antarkunjungan; bentuk perilakunya disetujui user dulu. | [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md) |
+Tidak ada saat ini; daftar pekerjaan kode ada di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
 
 ## NFR & KPI
 
@@ -285,7 +280,8 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan D-x
 - D-26 — cadangan otomatis ditunda di luar versi pertama; alasan tidak tertulis di sumber.
 - D-477 — lampiran pasien tetap di disk privat server tanpa alamat publik, bukan di awan, dan cadangannya wajib diatur saat produksi; alasan: diputuskan sekarang agar penyimpanan berkas pasien tidak menunggu produksi.
 - D-266 — dokter murni tidak membuat walk-in dan tidak memindah jadwal pasien; alasan: dokter difokuskan pada tindakan dan rekam medis.
-- D-439 — hak hanya dari role dan lingkupnya, izin langsung per akun dihapus, Superadmin tanpa rekam medis; alasan: batas wewenang klinis dan operasional harus jelas dan tidak meluas.
+- D-439 — hak hanya dari role dan lingkupnya, izin langsung per akun dihapus; alasan: batas wewenang klinis dan operasional harus jelas dan tidak meluas. Bagian "Superadmin tanpa rekam medis" pada keputusan itu digantikan D-1010.
+- D-1010 — Superadmin membaca semua data medis dan tidak mengubahnya; alasan di [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md#7-keputusan--alasan).
 - D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri dan arah itu dirinci di D-546; alasan: user menyatakan Admin cabang "seharusnya boleh melakukan apapun di sistem cabangnya".
 - D-546 — Admin cabang boleh mengelola cabangnya sendiri tetapi tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; alasan: user memilih "Ya, dengan batas" atas arah D-440, dan akun Admin hanya diatur Superadmin supaya Admin cabang tidak dapat menaikkan haknya sendiri.
 - D-545 — Admin cabang boleh memasang, mengubah, dan menghapus jadwal mundur hanya di cabangnya; alasan: antrean cabangnya sudah menjadi haknya.
@@ -326,7 +322,7 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan D-x
 - D-414 — seeder demo berjalan di lokal, testing, dan staging, tidak di produksi; alasan: data demo fiktif tidak boleh berada di produksi.
 - D-467 — standar aksesibilitas tetap WCAG 2.1 AA; empat kriteria WCAG 2.2 menjadi usulan; alasan tidak tertulis di sumber.
 - D-451 — masa simpan catatan aktivitas diatur per kelompok oleh Superadmin dengan empat kelompok terkunci; alasan: kelompok rekam medis harus tetap tersimpan selamanya.
-- D-476 — angka tindakan baru sah bila ada katalog tindakan; alasan: angka yang dihitung dari teks bebas belum sah.
+- D-476 — angka tindakan sah bila berasal dari bank tindakan; alasan: angka yang dihitung dari teks bebas belum sah.
 - D-445 — fitur perbandingan riwayat satu gigi antarkunjungan dibuat (ODONTO-04); alasan tidak tertulis di sumber.
 - D-474 — satu pemilik per topik; bila dokumen bertentangan berhenti dan lapor; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius. Aturannya ada di [README.md](README.md) §Aturan dokumen.
 - D-541 — tanda jadwal mundur hilang saat hari sesi berakhir, bukan saat pergantian tanggal, supaya batas Terlambat tidak menyusut di tengah sesi lintas tengah malam.
@@ -345,6 +341,5 @@ Detail dan nomor di [09-open-items.md](09-open-items.md); pekerjaan kode yang me
 | Target performa belum terbukti; target dan jadwal ukur | [OQ-112](09-open-items.md#oq-112) |
 | Prosedur cadangan dan pemulihan untuk produksi | [OQ-139](09-open-items.md#oq-139) |
 | Tinjauan privasi teks persetujuan untuk pemberitahuan WhatsApp | [OQ-161](09-open-items.md#oq-161) |
-| Rancangan katalog tindakan | [OQ-160](09-open-items.md#oq-160) |
 | Empat kriteria WCAG 2.2 AA | [OQ-155](09-open-items.md#oq-155) |
 | Estimasi jam masuk ruang praktik yang presisi | Belum disepakati; tidak dijanjikan (lihat [Ruang lingkup/non-goal](#ruang-lingkupnon-goal)) |

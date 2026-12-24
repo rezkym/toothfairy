@@ -154,7 +154,7 @@ it('TC-48, D-178: jumlah query tidak bertambah menurut jumlah entri atau kunjung
 it('TC-48, D-178: props odontogram tepat lima key dengan kondisi aktif urut sort_order dan permukaan enum', function () {
     ToothCondition::factory()->create(['is_active' => false, 'label' => 'Nonaktif fiktif']);
     $props = ($this->props)(($this->visitAt)('2036-03-01 03:00:00'));
-    expect(array_keys($props))->toBe(['entries', 'latest', 'conditions', 'surfaces', 'can'])
+    expect(array_keys($props))->toBe(['entries', 'latest', 'conditions', 'surfaces', 'version', 'can'])
         ->and($props['conditions'])->toBe([
             ['id' => $this->filling->id, 'code' => 'filling', 'label' => 'Tambalan', 'symbol' => 'T', 'color' => 'biru'],
             ['id' => $this->caries->id, 'code' => 'caries', 'label' => 'Karies (berlubang)', 'symbol' => null, 'color' => null],

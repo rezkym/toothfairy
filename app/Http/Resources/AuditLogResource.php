@@ -45,6 +45,7 @@ class AuditLogResource extends JsonResource
             '*' => ['info' => ['key', 'keys'], 'diff' => true],
         ],
         'tooth-conditions' => ['*' => ['info' => ['code'], 'diff' => true]],
+        'treatments' => ['*' => ['info' => ['code', 'branch_id'], 'diff' => true]],
         'doctor-settings' => ['*' => ['info' => ['doctor_id'], 'diff' => true]],
         'consents' => ['*' => ['info' => ['consent_type', 'version', 'previous_version']]],
         'whatsapp' => ['*' => ['info' => ['session', 'result', 'device_unlinked', 'error_code']]],
@@ -64,6 +65,7 @@ class AuditLogResource extends JsonResource
             'reject_medical_change_request' => ['restricted' => true, 'info' => ['old', 'new', 'version', 'method', 'change_request_id']],
             'conflict_medical_change_request' => ['restricted' => true, 'info' => ['old', 'new', 'version', 'method', 'change_request_id']],
             'view_cross_doctor_history' => ['restricted' => true, 'info' => ['patient_id', 'doctor_ids', 'sources']],
+            'view_medical_records' => ['restricted' => true, 'info' => ['source', 'patient_id', 'visit_ids']],
             'print_visit_summary' => ['restricted' => true, 'info' => ['patient_id']],
         ],
         'medical-files' => [

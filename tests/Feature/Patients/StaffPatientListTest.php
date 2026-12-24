@@ -10,6 +10,7 @@ use App\Models\Visit;
 use App\Support\ListPagination;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
 
 /**
  * D-255 (menggantikan D-133 butir 3 dan 5): `/staff/patients` langsung memuat tabel seluruh pasien klinik, berpaginasi di
@@ -111,6 +112,7 @@ it('D-244 butir 4, jawaban Q2: tanpa hak baca klinis kolom dan datanya tidak dik
     $patient = Patient::factory()->create(['name' => 'Pasien Tanpa Kolom']);
     visitFor($patient, $this->session, '2026-11-01 02:00:00');
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
 
     $response = $this->actingAs($superadmin)->get(route('staff.patients.index', ['q' => 'Pasien Tanpa Kolom']))->assertOk();
 
@@ -118,6 +120,19 @@ it('D-244 butir 4, jawaban Q2: tanpa hak baca klinis kolom dan datanya tidak dik
         ->and($response->inertiaProps('patients.data.0'))->not->toHaveKey('last_visit')
         ->and($response->getContent())->not->toContain('2026-11-01');
     $this->actingAs($this->staff)->get(route('staff.patients.index'))->assertInertia(fn (Assert $page) => $page->where('can_view_clinical', true));
+});
+
+it('D-1010: Superadmin melihat tanggal kunjungan terakhir dari dokter dan cabang mana pun tanpa catatan pembukaan', function () {
+    $patient = Patient::factory()->create(['name' => 'Pasien Semua Cabang']);
+    visitFor($patient, $this->session, '2026-11-01 02:00:00');
+    visitFor($patient, AppointmentSession::factory()->create(), '2026-11-20 02:00:00');
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+
+    $response = $this->actingAs($superadmin)->get(route('staff.patients.index', ['q' => 'Pasien Semua Cabang']))->assertOk();
+
+    expect($response->inertiaProps('can_view_clinical'))->toBeTrue()
+        ->and($response->inertiaProps('patients.data.0.last_visit.started_at'))->toBe('2026-11-20T02:00:00.000000Z');
+    $this->assertDatabaseMissing('activity_log', ['log_name' => 'medical-records']);
 });
 
 it('D-255, 05-code-style.md §7.3: jumlah query halaman pasien tidak tumbuh seiring jumlah baris (preventLazyLoading aktif)', function () {

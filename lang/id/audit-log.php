@@ -16,6 +16,7 @@ use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\ToothCondition;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -36,6 +37,7 @@ return [
         'schedules' => 'Jadwal & sesi',
         'system-settings' => 'Pengaturan sistem',
         'tooth-conditions' => 'Kondisi gigi',
+        'treatments' => 'Bank tindakan',
         'branches' => 'Cabang',
         'doctor-settings' => 'Pengaturan dokter',
         'appointments' => 'Pendaftaran',
@@ -91,6 +93,8 @@ return [
         'update_branch_opening_exception' => 'Ubah pengecualian jam buka cabang',
         'delete_branch_opening_exception' => 'Hapus pengecualian jam buka cabang',
         'update_tooth_condition' => 'Ubah kondisi gigi',
+        'create_treatment' => 'Tambah tindakan',
+        'update_treatment' => 'Ubah tindakan',
         'cancel_appointment' => 'Batalkan pendaftaran',
         'reschedule_appointment' => 'Ubah jadwal pendaftaran',
         'save_medical_record' => 'Ubah catatan medis',
@@ -102,6 +106,7 @@ return [
         'reject_medical_change_request' => 'Tolak permintaan perubahan medis',
         'conflict_medical_change_request' => 'Permintaan perubahan medis bentrok versi',
         'view_cross_doctor_history' => 'Baca riwayat dokter lain',
+        'view_medical_records' => 'Buka data medis',
         'print_visit_summary' => 'Cetak ringkasan kunjungan',
         'upload_medical_file' => 'Unggah berkas medis',
         'download_medical_file' => 'Unduh berkas medis',
@@ -139,6 +144,7 @@ return [
         MedicalEditDelegationRequest::class => 'Permintaan delegasi',
         ConsentText::class => 'Teks persetujuan',
         ToothCondition::class => 'Kondisi gigi',
+        Treatment::class => 'Tindakan',
         Branch::class => 'Cabang',
     ],
     'properties' => [
@@ -183,12 +189,14 @@ return [
         'branch_id' => 'ID cabang',
         'patient_id' => 'ID pasien',
         'visit_id' => 'ID kunjungan',
+        'visit_ids' => 'ID kunjungan',
         'sources' => 'Sumber data',
         'version' => 'Versi',
         'previous_version' => 'Versi sebelumnya',
         'change_request_id' => 'ID permintaan perubahan',
         'delegation_ids' => 'ID delegasi',
         'field' => 'Bagian catatan',
+        'treatment_choices' => 'Pilihan tindakan',
         'size' => 'Ukuran (byte)',
         'mime_type' => 'Jenis berkas',
         'key' => 'Pengaturan',

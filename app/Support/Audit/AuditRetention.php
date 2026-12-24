@@ -7,7 +7,7 @@ use App\Models\SystemSetting;
 
 /**
  * Satu sumber aturan masa simpan catatan audit per kelompok [D-451, D-602; domains/10-reports-audit/spec.md §4.4 dan §6.1].
- * Empat kelompok terkunci selamanya; sebelas kelompok lain dapat diatur (1, 2, 3, 5, 10 tahun atau Selamanya), bawaan 1 tahun.
+ * Empat kelompok terkunci selamanya; dua belas kelompok lain dapat diatur (1, 2, 3, 5, 10 tahun atau Selamanya), bawaan 1 tahun.
  * Bentuk simpan: satu baris `system_settings` (`audit_retention`) berisi peta `log_name` atau `whatsapp-deliveries` → `1|2|3|5|10|null`
  * (`null` = Selamanya). Kunci `whatsapp-deliveries` mengatur catatan pengiriman WhatsApp, bukan kelompok audit [D-825].
  */
@@ -19,7 +19,7 @@ final class AuditRetention
     /** Kelompok yang masa simpannya dapat diatur. */
     public const CONFIGURABLE = [
         'auth', 'access', 'schedules', 'doctor-settings', 'appointments', 'patients',
-        'branches', 'tooth-conditions', 'consents', 'whatsapp', 'reports',
+        'branches', 'tooth-conditions', 'treatments', 'consents', 'whatsapp', 'reports',
     ];
 
     /**
@@ -28,7 +28,7 @@ final class AuditRetention
      */
     public const WHATSAPP_DELIVERIES = 'whatsapp-deliveries';
 
-    /** Semua kunci peta yang masa simpannya dapat diatur: sebelas kelompok audit dan catatan pengiriman WhatsApp. */
+    /** Semua kunci peta yang masa simpannya dapat diatur: dua belas kelompok audit dan catatan pengiriman WhatsApp. */
     public const ADJUSTABLE = [...self::CONFIGURABLE, self::WHATSAPP_DELIVERIES];
 
     /** Pilihan masa simpan dalam tahun (urut naik); pilihan keenam adalah Selamanya. */
@@ -42,7 +42,7 @@ final class AuditRetention
     public const DAYS_PER_YEAR = 365;
 
     /**
-     * Semua 15 kelompok, berurutan seperti spec 10 §6.1.
+     * Semua 16 kelompok, berurutan seperti spec 10 §6.1.
      *
      * @return list<string>
      */
@@ -52,7 +52,7 @@ final class AuditRetention
     }
 
     /**
-     * Baris masa simpan di layar Pengaturan sistem: 15 kelompok audit, lalu Pengiriman WhatsApp [D-826].
+     * Baris masa simpan di layar Pengaturan sistem: 16 kelompok audit, lalu Pengiriman WhatsApp [D-826].
      *
      * @return list<string>
      */

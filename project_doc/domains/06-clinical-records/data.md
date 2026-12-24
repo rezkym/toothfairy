@@ -3,15 +3,15 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: tabel, kolom, indeks, relasi (beserta aksi hapus), invarian, urutan penguncian, dan seeder/factory milik domain rekam medis. |
-| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`, `013011`, `013012`, `013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
+| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`, `013011`, `013012`, `013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `2026_12_24_200000_create_treatments_table.php`, `2026_12_24_400000_create_medical_record_treatments_table.php`, `2026_12_24_100000_add_odontogram_version_to_visits_table.php`, `2026_12_24_100100_add_version_to_follow_ups_table.php`, `app/Models/Treatment.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordTreatment,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [tests.md](tests.md) · [../07-odontogram/data.md](../07-odontogram/data.md) · [../01-auth-account/data.md](../01-auth-account/data.md) · [../05-queue/data.md](../05-queue/data.md) · [../02-access-organization/data.md](../02-access-organization/data.md) · [../../03-data-model.md](../../03-data-model.md) |
+| Baca bersama | [spec.md](spec.md) · [spec-bank-tindakan.md](spec-bank-tindakan.md) · [backend.md](backend.md) · [tests.md](tests.md) · [../07-odontogram/data.md](../07-odontogram/data.md) · [../01-auth-account/data.md](../01-auth-account/data.md) · [../05-queue/data.md](../05-queue/data.md) · [../02-access-organization/data.md](../02-access-organization/data.md) · [../../03-data-model.md](../../03-data-model.md) |
 
 Aturan umum DB (tipe waktu, enum sebagai string, `restrictOnDelete`) ada di [03-data-model](../../03-data-model.md#1-aturan-db-umum). File ini hanya memuat yang khusus domain rekam medis.
 
 ## 1. Tabel milik domain
 
-Semua kolom waktu bertipe `datetime` (UTC). Semua FK tabel di bawah memakai `restrictOnDelete`: baris induk tidak dapat dihapus selama masih punya baris anak. Tidak ada FK `cascade` atau `nullOnDelete` di domain ini; tidak ada migrasi lain yang mengubah tabel-tabel ini selain migrasi pembuatnya.
+Semua kolom waktu bertipe `datetime` (UTC), kecuali `created_at`, `updated_at`, dan `medical_record_treatments.superseded_at` yang bertipe `timestamp`. Semua FK tabel di bawah memakai `restrictOnDelete`: baris induk tidak dapat dihapus selama masih punya baris anak. Tidak ada FK `cascade` atau `nullOnDelete` di domain ini. Selain migrasi pembuatnya, hanya dua migrasi yang mengubah tabel-tabel ini: `2026_12_24_100000_add_odontogram_version_to_visits_table.php` (`visits.odontogram_version`) dan `2026_12_24_100100_add_version_to_follow_ups_table.php` (`follow_ups.version`).
 
 ### 1.1 `visits`
 
@@ -26,6 +26,7 @@ Satu kunjungan lahir dari satu pendaftaran (pembuatannya milik [05-queue](../05-
 | `branch_id` | bigint unsigned | tidak | | |
 | `started_at` | datetime | tidak | | UTC; diisi saat pasien dipanggil |
 | `finished_at` | datetime | ya | `null` | UTC; kosong berarti sedang berlangsung |
+| `odontogram_version` | int unsigned | tidak | 0 | versi odontogram kunjungan untuk cek versi ([07](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi)) |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
 Indeks: unik `appointment_id`; `(patient_id, started_at)`; `(doctor_id, started_at)`.
@@ -37,7 +38,7 @@ Indeks: unik `appointment_id`; `(patient_id, started_at)`; `(doctor_id, started_
 | `doctor_id` | `doctors.id` | `restrictOnDelete` |
 | `branch_id` | `branches.id` | `restrictOnDelete` |
 
-Model `Visit` mengimplementasikan `HasMedia` (koleksi `medical_files`, disk `medical`; lihat §1.8) dan punya relasi `appointment`, `patient`, `doctor`, `branch`, `odontogramEntries()` (hanya entri aktif) dan `periodontalMeasurements()` (hanya yang aktif); dua relasi terakhir milik [07](../07-odontogram/data.md).
+Model `Visit` mengimplementasikan `HasMedia` (koleksi `medical_files`, disk `medical`; lihat §1.8) dan punya relasi `appointment`, `patient`, `doctor`, `branch`, `odontogramEntries()` (hanya entri aktif) dan `periodontalMeasurements()` (hanya yang aktif); dua relasi terakhir dan `periodontalToothVersions()` milik [07](../07-odontogram/data.md).
 
 ### 1.2 `medical_records`
 
@@ -90,8 +91,8 @@ Usulan perubahan catatan oleh asisten.
 | `requested_by_user_id` | bigint unsigned | tidak | | pengaju (asisten) |
 | `reviewed_by_user_id` | bigint unsigned | ya | `null` | |
 | `base_version` | unsigned int | tidak | | `medical_records.version` saat diajukan |
-| `before_values` | json | tidak | | nilai catatan saat diajukan, hanya field yang diusulkan; kunci `odontogram` berisi snapshot entri kunjungan |
-| `proposed_values` | json | tidak | | nilai usulan; kunci `odontogram` berisi daftar entri pengganti |
+| `before_values` | json | tidak | | nilai catatan saat diajukan, hanya field yang diusulkan; kunci `odontogram` berisi snapshot entri kunjungan, kunci `treatment_choices` pilihan tindakan yang berlaku (`treatment_id`, `treatment_name`) |
+| `proposed_values` | json | tidak | | nilai usulan; kunci `odontogram` berisi daftar entri pengganti, kunci `treatment_choices` daftar pilihan pengganti dengan salinan nama |
 | `reason` | text | tidak | | alasan pengaju |
 | `status` | varchar(20) | tidak | `pending` | nilai `ChangeRequestStatus` |
 | `review_note` | text | ya | `null` | wajib saat ditolak |
@@ -180,9 +181,10 @@ Kontrol/tindak lanjut.
 | `note` | text | ya | `null` | saran kontrol |
 | `status` | varchar(20) | tidak | `scheduled` | nilai `FollowUpStatus` |
 | `created_by_user_id` | bigint unsigned | tidak | | pembuat (dokter pemilik) |
+| `version` | int unsigned | tidak | 1 | naik satu tiap perubahan isi atau status ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) |
 | `created_at`, `updated_at` | timestamp | ya | | |
 
-Indeks: `(patient_id, status, due_on)`. Tabel belum punya kolom versi; cek versi simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) belum punya penanda untuk tindak lanjut; bentuknya (kolom versi baru atau `updated_at`) ditetapkan saat pekerjaan kode terpisah.
+Indeks: `(patient_id, status, due_on)`.
 
 | FK | Ke | Aksi hapus |
 |---|---|---|
@@ -210,11 +212,37 @@ Lampiran tidak punya tabel sendiri; memakai tabel `media` bawaan paket (`2026_11
 | `odontogram_entries`, `periodontal_measurements`, `patient_dentition_preferences` | [07-odontogram](../07-odontogram/data.md) | aksi hapus FK-nya ditulis di data.md 07 |
 | `activity_log` | [10-reports-audit](../10-reports-audit/data.md) | kelompok dan aksi audit domain ini: [spec.md §4.14](spec.md#414-audit-dan-jejak-medis) |
 
+### 1.10 `medical_record_treatments`
+
+Tindakan dari [bank](#6-bank-tindakan) yang dipilih pada catatan medis. Satu baris per pilihan; baris yang dilepas tetap ada.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+|---|---|---|---|---|
+| `id` | bigint unsigned PK | tidak | | urutan pilihan |
+| `medical_record_id` | bigint unsigned | tidak | | |
+| `treatment_id` | bigint unsigned | tidak | | |
+| `treatment_name` | `varchar(100)` | tidak | | salinan nama tindakan saat dipilih |
+| `recorded_by_user_id` | bigint unsigned | tidak | | penyimpan pilihan |
+| `superseded_at` | timestamp | ya | `null` | kosong = masih dipilih; terisi = sudah dilepas |
+| `created_at`, `updated_at` | timestamp | ya | | |
+
+Indeks: `(medical_record_id, superseded_at)`, di luar indeks bawaan FK. Tanpa indeks unik: ketunggalan pilihan berlaku dijaga kunci kunjungan (§3).
+
+| FK | Ke | Aksi hapus |
+|---|---|---|
+| `medical_record_id` | `medical_records.id` | `restrictOnDelete` |
+| `treatment_id` | `treatments.id` | `restrictOnDelete` |
+| `recorded_by_user_id` | `users.id` | `restrictOnDelete` |
+
+Model `MedicalRecordTreatment`; pilihan berlaku dibaca lewat `MedicalRecord::currentTreatments()` (`superseded_at` kosong, urut `id`).
+
 ## 2. Invarian
 
 - Satu pendaftaran paling banyak satu kunjungan (`visits.appointment_id` unik). Satu kunjungan paling banyak satu catatan medis (`medical_records.visit_id` unik).
 - `visits.patient_id`, `doctor_id`, `branch_id` disalin dari pendaftaran dan sesinya saat kunjungan dibuat dan tidak berubah. `follow_ups.patient_id` dan `doctor_id` disalin dari kunjungan.
-- `medical_records.version` mulai 1 dan hanya naik satu per perubahan nyata; tidak pernah turun. Riwayat versi (nilai lama dan baru) ada di audit `medical-records`, bukan di tabel. Simpanan yang membawa versi berbeda ditolak (aturan yang diputuskan, [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis); aplikasi belum mengikuti).
+- `medical_records.version` mulai 1 dan hanya naik satu per perubahan nyata; tidak pernah turun. Riwayat versi (nilai lama dan baru) ada di audit `medical-records`, bukan di tabel. Simpanan yang membawa versi berbeda ditolak ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)).
+- Satu catatan paling banyak punya satu pilihan berlaku per tindakan. Pilihan hanya ditambah atau ditandai `superseded_at`, tidak pernah dihapus; yang tetap terpilih tidak ditulis ulang, sehingga `treatment_name`, `recorded_by_user_id`, dan waktunya tetap. Tindakan yang dilepas lalu dipilih lagi menjadi baris baru dengan nama saat itu.
+- `follow_ups.version` dan `visits.odontogram_version` juga hanya naik, tidak pernah turun.
 - `medical_record_visibilities` unik per `(medical_record_id, field_key)`; baris hanya di-upsert, tidak pernah dihapus. `field_key = internal_note` tidak pernah disimpan. Bila tidak ada baris, berlaku bawaan enum: hanya `summary` dan `recommendation` terlihat pasien.
 - `allowed_fields` dan `requested_fields` tidak memuat `internal_note`, tidak punya nilai ganda, dan boleh kosong hanya bila `can_manage_visibility` benar. `valid_until` dan `requested_valid_until` wajib (bukan null), harus di masa depan saat delegasi dibuat atau permintaan disetujui, dan paling lama 30 hari dari saat dibuat (dijaga FormRequest, bukan kendala basis data).
 - Kedaluwarsa delegasi dihitung dari `valid_until`, tidak disimpan sebagai status. Tepat pada `valid_until` delegasi masih berlaku.
@@ -232,17 +260,21 @@ Semua aksi tulis domain berjalan dalam `DB::transaction`; audit ditulis di trans
 Urutan kunci untuk aksi yang mengubah catatan medis (disamakan agar tidak deadlock dan agar versi dibaca setelah menunggu kunci):
 
 1. `visits` baris kunjungan (`lockForUpdate`).
-2. `medical_records` baris catatan (`lockForUpdate`; pada simpan pertama baris belum ada sehingga kunci kunjungan melindungi pembuatan).
+2. `medical_records` baris catatan (`lockForUpdate`), untuk aksi ajukan, setujui, tolak, dan atur visibilitas. Simpan langsung (`SaveMedicalRecord`) membaca catatan tanpa kunci baris: semua penulis catatan memegang kunci kunjungan, sedangkan mengunci catatan yang belum ada mengambil gap lock yang dapat membuat deadlock antar-kunjungan.
 3. `medical_change_requests` baris permintaan (`lockForUpdate`, hanya aksi setujui/tolak).
 4. Delegasi terkait (`medical_edit_delegations`, `lockForUpdate`, urut `id`) dibaca ulang setelah kunci di atas bila pelaku asisten.
 
+Pada simpan langsung, kunci kunjungan harus tetap query pertama di transaksi: bacaan biasa sebelumnya membekukan snapshot REPEATABLE READ, sehingga versi lama dapat menimpa. `NearNowScheduleSeeder` membungkus Action ini dalam transaksinya sendiri; itu aman karena kunjungannya dibuat di transaksi yang sama dan belum terlihat proses lain.
+
+Pilihan tindakan dan bank ditulis tanpa mengunci `clinics` maupun baris `treatments` secara eksplisit, supaya simpanan antar-dokter tidak saling menunggu. Pilihan yang sedang berlaku dan bank dibaca tanpa kunci; urutan tulisnya: catatan, penandaan `superseded_at` (hanya bila ada yang dilepas, menurut `id` baris), satu `INSERT` berisi semua pilihan baru menurut urutan kiriman, lalu audit. `INSERT` itu mengambil kunci bersama pada baris `treatments` yang dirujuk (pemeriksaan FK), menurut urutan pilihan, sedangkan penulis bank memindai `treatments` menurut `id` dengan kunci eksklusif (§6.3). Keduanya bisa saling menunggu (galat 1213); MySQL membatalkan transaksi yang paling ringan menurut baris yang sudah ditulis ditambah struktur kuncinya, yaitu penulis bank pada bank kecil dan simpanan rekam medis pada bank besar (terukur pada 1.000 tindakan bernama panjang). Persetujuan permintaan perubahan menulis pilihan dengan urutan yang sama, setelah memeriksa tanpa kunci bahwa tindakan yang ditambahkan masih aktif. Karena itu `SaveMedicalRecord`, `ApproveMedicalChangeRequest`, dan ketiga penulis bank menjalankan transaksinya paling banyak `DeadlockRetry::ATTEMPTS` (3) kali. Isi tiap transaksi membaca ulang semuanya, sehingga percobaan ulang tidak membawa sisa percobaan sebelumnya, audit dan notifikasi tetap satu, simpanan rekam medis yang keduluan simpanan lain ditolak pada cek versi, dan persetujuan yang keduluan membaca lagi status permintaan dan versi. Laravel hanya mengulang transaksi terluar: di dalam `NearNowScheduleSeeder` tidak ada ulangan. `RequestMedicalRecordChange` tidak diulang: ia membaca bank tanpa kunci dan menyimpan pilihan sebagai JSON tanpa FK ke `treatments`, sehingga tidak ikut dalam deadlock itu.
+
 | Aksi | Kunci | Catatan |
 |---|---|---|
-| Simpan catatan (`SaveMedicalRecord`) | kunjungan → catatan → delegasi (bila asisten) | izin diperiksa ulang setelah kunci kunjungan |
+| Simpan catatan (`SaveMedicalRecord`) | kunjungan → delegasi (bila asisten) | izin diperiksa ulang setelah kunci kunjungan; catatan dan pilihan tindakan dibaca tanpa kunci baris; versi dibandingkan sesudah catatan dibaca, sebelum delegasi; ketersediaan tindakan diperiksa sesudah delegasi; transaksi diulang bila deadlock |
 | Atur visibilitas catatan (`UpdateMedicalRecordVisibility`) | kunjungan → catatan → baris visibilitas → delegasi ber-izin tampilan (bila asisten) | |
 | Ajukan perubahan (`RequestMedicalRecordChange`) | kunjungan → catatan → delegasi (membaca cakupan) | |
-| Setujui atau tolak perubahan | kunjungan → catatan → permintaan | induk ditentukan sebelum transaksi, relasi diperiksa ulang setelah semua kunci |
-| Simpan tindak lanjut (`SaveFollowUp`) | kunjungan → baris tindak lanjut (bila mengubah) | |
+| Setujui atau tolak perubahan | kunjungan → catatan → permintaan | induk ditentukan sebelum transaksi, relasi diperiksa ulang setelah semua kunci; persetujuan memeriksa kondisi gigi dan tindakan sebelum menulis apa pun, dan transaksinya diulang bila deadlock |
+| Simpan tindak lanjut (`SaveFollowUp`) | kunjungan → baris tindak lanjut (bila mengubah) | versi dibandingkan setelah kedua kunci (bila mengubah) |
 | Unggah lampiran (`UploadMedicalFile`) | kunjungan | seluruh file dan audit satu transaksi; file fisik yang sempat ditulis dibersihkan bila transaksi gagal |
 | Atur visibilitas lampiran | kunjungan → baris `media` | |
 | Beri delegasi (`GrantMedicalEditDelegation`) | baris penugasan asisten aktif (dikunci) | agar pencabutan penugasan serentak menunggu |
@@ -268,6 +300,9 @@ erDiagram
     VISITS ||--o| MEDICAL_RECORDS : "visit_id unik"
     MEDICAL_RECORDS ||--o{ MEDICAL_RECORD_VISIBILITIES : "unik (record, field_key)"
     MEDICAL_RECORDS ||--o{ MEDICAL_CHANGE_REQUESTS : medical_record_id
+    MEDICAL_RECORDS ||--o{ MEDICAL_RECORD_TREATMENTS : medical_record_id
+    TREATMENTS ||--o{ MEDICAL_RECORD_TREATMENTS : treatment_id
+    USERS ||--o{ MEDICAL_RECORD_TREATMENTS : recorded_by_user_id
     VISITS ||--o{ FOLLOW_UPS : visit_id
     PATIENTS ||--o{ FOLLOW_UPS : patient_id
     DOCTORS ||--o{ FOLLOW_UPS : doctor_id
@@ -297,6 +332,7 @@ Factory (`database/factories/`):
 | `VisitFactory` | membuat `Appointment` lalu menyalin `patient_id`, `doctor_id`, `branch_id` dari pendaftaran dan sesinya; `started_at = now UTC`, `finished_at = null` |
 | `MedicalRecordFactory` | membuat `Visit`; semua field teks `null`; `version = 1`; tidak membuat baris visibilitas |
 | `MedicalRecordVisibilityFactory` | `field_key = diagnosis`, `is_visible_to_patient = false` |
+| `MedicalRecordTreatmentFactory` | membuat `MedicalRecord`, `Treatment`, dan pencatat; `treatment_name` disalin dari tindakannya; `superseded_at` kosong |
 | `MedicalChangeRequestFactory` | `status = pending`; `base_version` diambil dari catatan; `before_values` dan `proposed_values` contoh field `diagnosis` |
 | `MedicalEditDelegationFactory` | `allowed_fields = [diagnosis]`, `can_manage_visibility = false`, `valid_until = now + 1 hari`, `status = active` |
 | `MedicalEditDelegationRequestFactory` | `requested_fields = [diagnosis]`, `requested_valid_until = now + 1 hari`, `status = pending` |
@@ -305,6 +341,43 @@ Factory (`database/factories/`):
 
 Seeder:
 
-- `DatabaseSeeder` memanggil seeder dasar (peran dan permission, klinik, kondisi gigi, teks persetujuan, pengaturan sistem) dan, hanya di lingkungan `local`, `testing`, `staging`, `DemoDataSeeder` (identitas demo; bukan data klinis). Seeder demo tidak berjalan di production.
-- `NearNowScheduleSeeder` (dijalankan manual, bukan dari `DatabaseSeeder`; hanya `local`, `testing`, `staging`) memuat data uji jadwal dekat sekarang. Bagian klinisnya: `NearNowAppointmentFlow` menyelesaikan pendaftaran hari ini lewat aksi biasa (`SaveMedicalRecord`, `SaveOdontogram`) dengan isi dari `NearNowMedicalCases`, dan `NearNowVisitHistory` membuat riwayat per dokter aktif: sampai 4 kunjungan Selesai (`VISITS_PER_DOCTOR = 4`) dengan catatan medis lengkap dan odontogram, ditambah 1 pendaftaran Tidak Hadir tanpa kunjungan (`NO_SHOWS_PER_DOCTOR = 1`). Pemilik seeder: [03-schedule-sessions](../03-schedule-sessions/data.md) dan [04-booking](../04-booking/data.md); bagian klinis ditautkan dari sini.
+- `DatabaseSeeder` memanggil seeder dasar (peran dan permission, klinik, kondisi gigi, [bank tindakan](#64-seeder-dan-factory), teks persetujuan, pengaturan sistem) dan, hanya di lingkungan `local`, `testing`, `staging`, `DemoDataSeeder` (identitas demo; bukan data klinis). Seeder demo tidak berjalan di production.
+- `NearNowScheduleSeeder` (dijalankan manual, bukan dari `DatabaseSeeder`; hanya `local`, `testing`, `staging`) memuat data uji jadwal dekat sekarang. Bagian klinisnya: `NearNowAppointmentFlow` menyelesaikan pendaftaran hari ini lewat aksi biasa (`SaveMedicalRecord`, `SaveOdontogram`) dengan isi dari `NearNowMedicalCases` (termasuk pilihan tindakan bawaan; seeder ini memanggil `TreatmentSeeder` lebih dulu), dan `NearNowVisitHistory` membuat riwayat per dokter aktif: sampai 4 kunjungan Selesai (`VISITS_PER_DOCTOR = 4`) dengan catatan medis lengkap dan odontogram, ditambah 1 pendaftaran Tidak Hadir tanpa kunjungan (`NO_SHOWS_PER_DOCTOR = 1`). Seeder berhenti tanpa mengubah apa pun bila tindakan bawaan yang dipakainya nonaktif. Pemilik seeder: [03-schedule-sessions](../03-schedule-sessions/data.md) dan [04-booking](../04-booking/data.md); bagian klinis ditautkan dari sini.
 - Pola factory dan fixture umum: [06-testing-konvensi](../../06-testing-konvensi.md#factory-dan-data-uji). Pola uji khusus domain (No. RM paralel): [tests.md §3](tests.md#3-pola-khusus-domain).
+
+## 6. Bank tindakan
+
+Aturan bisnis: [spec-bank-tindakan.md](spec-bank-tindakan.md).
+
+### 6.1 Tabel `treatments`
+
+| Kolom | Tipe | Catatan |
+|---|---|---|
+| `id` | bigint | PK |
+| `code` | `varchar(40)`, boleh kosong | unik; kode tetap tindakan bawaan |
+| `branch_id` | boleh kosong | FK `branches`, `restrictOnDelete`; kosong = berlaku di semua cabang |
+| `name` | `varchar(100)` | collation `utf8mb4_unicode_ci` |
+| `sort_order` | `unsignedSmallInteger` | urutan tampil |
+| `is_active` | boolean | bawaan `true` |
+| `active_scope` | `unsignedBigInteger`, boleh kosong | kolom virtual `case when is_active then coalesce(branch_id, 0) end`; hanya untuk indeks |
+| `created_at`, `updated_at` | timestamp | |
+
+Indeks: unik `code`; unik (`active_scope`, `name`); indeks FK `branch_id`. Model `Treatment`; asal (`TreatmentOrigin`: `built_in` bila `code` terisi, `superadmin` bila `code` dan `branch_id` kosong, `branch` bila `branch_id` terisi) diturunkan dari kolom, tidak disimpan. `active_scope` tidak diisi aplikasi dan tidak dikirim ke halaman atau catatan aktivitas.
+
+### 6.2 Invarian
+
+- Tidak ada dua baris aktif bernama sama (huruf besar dan kecil dianggap sama) pada lingkup yang sama: indeks unik (`active_scope`, `name`). Baris nonaktif bernilai `NULL` pada `active_scope` sehingga boleh bernama sama.
+- Bentrok antar lingkup (tindakan semua cabang terhadap tindakan cabang) tidak terjangkau indeks; dijaga aplikasi di bawah kunci §6.3.
+- `code` dan `branch_id` tidak berubah setelah baris dibuat. `name` baris ber-`code` tidak berubah.
+- Baris tidak pernah dihapus; FK ke `branches` `restrictOnDelete`.
+
+### 6.3 Transaksi & locking
+
+Semua penulisan (`CreateTreatment`, `UpdateTreatment`, `SyncBuiltInTreatments`) berjalan dalam satu `DB::transaction` yang pernyataan pertamanya mengunci satu baris klinik (`clinics` urut `id`, `lockForUpdate`). Kunci ini membuat semua perubahan nama bergiliran; mengunci baris `treatments` saja tidak cukup saat belum ada baris. Sesudahnya `UpdateTreatment` membaca ulang barisnya dengan `lockForUpdate`, lalu pencarian bentrok membaca dengan kunci. Catatan aktivitas ditulis di transaksi yang sama.
+
+Ketiga Action mengulang transaksinya paling banyak `DeadlockRetry::ATTEMPTS` (3) kali bila dibatalkan karena deadlock dengan simpanan rekam medis (§3). Laravel juga mengulang saat menunggu kunci terlalu lama (galat 1205), dan tiap percobaan bisa menunggu selama `innodb_lock_wait_timeout`, sehingga angkanya tidak dibuat lebih besar. `TreatmentSeeder` yang dipanggil dari `NearNowScheduleSeeder` berada di dalam transaksi seeder itu, sehingga tidak diulang.
+
+### 6.4 Seeder dan factory
+
+- `TreatmentSeeder` membaca `database/seeders/data/treatments.json` dan termasuk data inti `DatabaseSeeder`, setelah `ToothConditionSeeder`. Pada instalasi baru `sort_order` bernilai 0 sampai 24.
+- `TreatmentFactory`: bawaan = tindakan tambahan Superadmin (tanpa `code` dan `branch_id`, aktif); keadaan `builtIn()`, `forBranch()`, `inactive()`.

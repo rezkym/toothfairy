@@ -8,8 +8,10 @@ use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\Patient;
 use App\Models\SessionDelayHistory;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -28,14 +30,19 @@ beforeEach(function () {
     $this->foreign = DoctorBranch::factory()->create();
     $this->assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create()->assignRole('assistant');
     $this->superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    $this->visit = function (string $startsAt, ?DoctorBranch $practice = null, array $record = [], array $appointment = []): Visit {
+    $this->visit = function (string $startsAt, ?DoctorBranch $practice = null, array $record = [], array $appointment = [], array $choices = []): Visit {
         $practice ??= $this->practice;
         $session = AppointmentSession::factory()->create(['doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id,
             'starts_at' => $startsAt, 'ends_at' => CarbonImmutable::parse($startsAt, 'UTC')->addHour()]);
         $appointment = Appointment::factory()->registered()->for($session, 'session')
             ->create(['status' => AppointmentStatus::Completed, 'queue_number' => 1, ...$appointment]);
         $visit = Visit::factory()->for($appointment)->create(['started_at' => now()->subHour(), 'finished_at' => now()]);
-        MedicalRecord::factory()->for($visit)->create($record);
+        $medicalRecord = MedicalRecord::factory()->for($visit)->create($record);
+        // D-1031: `$choices` = nama tindakan bank yang dipilih pada rekam medis.
+        foreach ($choices as $name) {
+            MedicalRecordTreatment::factory()->create(['medical_record_id' => $medicalRecord->id,
+                'treatment_id' => Treatment::factory()->create(['name' => $name])->id]);
+        }
 
         return $visit;
     };
@@ -148,10 +155,10 @@ it('REPORT-01..03, DL-32, D-208: kontrak props persis filters, report dan option
         ->where('report.practice_time', ['average_exam_minutes' => null, 'after_hours_exams' => 0])
         ->where('report.session_delays', ['marked_sessions' => 0, 'average_minutes' => null])
         ->where('report.visits_by_doctor', [])->where('report.visits_by_branch', [])
-        ->where('report.top_treatments', [])->where('report.can_view_treatments', true)
+        ->where('report.top_treatments', [])->where('report.free_text_treatment_visits', 0)->where('report.can_view_treatments', true)
         ->missing('can')->missing('report.filters'))->inertiaProps();
     expect(array_keys($props['filters']))->toBe(['period', 'date_from', 'date_to', 'branch_id', 'doctor_id', 'status', 'source'])
-        ->and(array_keys($props['report']))->toBe(['timezone', 'counts', 'practice_time', 'session_delays', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'can_view_treatments'])
+        ->and(array_keys($props['report']))->toBe(['timezone', 'counts', 'practice_time', 'session_delays', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'free_text_treatment_visits', 'can_view_treatments'])
         ->and(array_keys($props['options']))->toBe(['branches', 'doctors', 'statuses', 'sources'])
         ->and(array_keys($props['report']['status_counts']))->toBe(array_column(AppointmentStatus::cases(), 'value'))
         ->and($props['report']['status_counts']['no_show'])->toBe(['label' => 'Tidak Hadir', 'count' => 0])
@@ -162,8 +169,8 @@ it('REPORT-01..03, DL-32, D-208: kontrak props persis filters, report dan option
 
 it('REPORT-04/05/07, DL-32: angka dan tindakan dari Action lewat Resource whitelist tanpa identitas atau catatan klinis', function () {
     $patient = Patient::factory()->create(['name' => 'Pasien Rahasia Satu']);
-    ($this->visit)('2036-11-10 02:00:00', null, ['treatment' => 'Tambal', 'diagnosis' => 'Diagnosis Rahasia', 'internal_note' => 'Catatan Internal Rahasia'],
-        ['patient_id' => $patient->id, 'source' => 'offline']);
+    ($this->visit)('2036-11-10 02:00:00', null, ['treatment' => 'Tulisan Tindakan Rahasia', 'diagnosis' => 'Diagnosis Rahasia', 'internal_note' => 'Catatan Internal Rahasia'],
+        ['patient_id' => $patient->id, 'source' => 'offline'], ['Tambal']);
     $response = $this->actingAs($this->staff)->get(route('staff.reports.index'));
     $response->assertInertia(fn (Assert $page) => $page
         ->where('report.counts.completed', 1)->where('report.counts.registered', 1)->where('report.counts.new_patients', 1)
@@ -173,7 +180,7 @@ it('REPORT-04/05/07, DL-32: angka dan tindakan dari Action lewat Resource whitel
         ->where('report.visits_by_branch', [['branch_id' => $this->branch->id, 'branch_name' => 'Cabang B', 'visit_count' => 1]])
         ->where('report.top_treatments', [['treatment' => 'Tambal', 'visit_count' => 1]]));
     $json = json_encode($response->inertiaProps());
-    foreach (['Pasien Rahasia Satu', $patient->phone, 'Diagnosis Rahasia', 'Catatan Internal Rahasia', 'internal_note'] as $secret) {
+    foreach (['Pasien Rahasia Satu', $patient->phone, 'Tulisan Tindakan Rahasia', 'Diagnosis Rahasia', 'Catatan Internal Rahasia', 'internal_note'] as $secret) {
         expect($json)->not->toContain($secret);
     }
     // Filter query diteruskan ke Action: sumber lain tidak menemukan apa pun.
@@ -183,11 +190,29 @@ it('REPORT-04/05/07, DL-32: angka dan tindakan dari Action lewat Resource whitel
         ->assertInertia(fn (Assert $page) => $page->where('report.counts.completed', 1));
 });
 
-it('REPORT-07/08, D-208 USER: Superadmin menerima angka operasional tanpa tindakan walau diberi izin klinis', function () {
-    ($this->visit)('2036-11-10 02:00:00', null, ['treatment' => 'Tambal']);
-    $this->superadmin->givePermissionTo('medical-records.view');
+it('REPORT-07/08, D-208 USER: Superadmin menerima angka operasional beserta tindakan; tanpa medical-records.view tanpa tindakan', function () {
+    ($this->visit)('2036-11-10 02:00:00', null, [], [], ['Tambal']);
     $this->actingAs($this->superadmin)->get(route('staff.reports.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('report.counts.completed', 1)->where('report.can_view_treatments', true)
+        ->where('report.top_treatments', [['treatment' => 'Tambal', 'visit_count' => 1]]));
+
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
+    $this->actingAs($this->superadmin->fresh())->get(route('staff.reports.index'))->assertInertia(fn (Assert $page) => $page
         ->where('report.counts.completed', 1)->where('report.can_view_treatments', false)->where('report.top_treatments', []));
+});
+
+it('REPORT-07, D-1031: kunjungan yang hanya berisi teks bebas dikirim sebagai satu angka tanpa isinya', function () {
+    ($this->visit)('2036-11-10 02:00:00', null, ['treatment' => 'Cabut gigi susu rahasia']);
+    ($this->visit)('2036-11-10 03:00:00', null, ['treatment' => 'Komposit rahasia'], [], ['Tambal gigi']);
+    ($this->visit)('2036-11-10 04:00:00');
+    $response = $this->actingAs($this->staff)->get(route('staff.reports.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('report.counts.completed', 3)
+        ->where('report.top_treatments', [['treatment' => 'Tambal gigi', 'visit_count' => 1]])
+        ->where('report.free_text_treatment_visits', 1));
+    $json = json_encode($response->inertiaProps());
+    foreach (['Cabut gigi susu rahasia', 'Komposit rahasia'] as $note) {
+        expect($json)->not->toContain($note);
+    }
 });
 
 it('REPORT-08, D-208: pilihan dokter dan cabang hanya dalam scope, Superadmin melihat semuanya', function () {

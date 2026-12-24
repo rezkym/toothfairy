@@ -28,6 +28,7 @@ import type {
     StaffVisibility,
     StaffVisit,
     StaffVisitCan,
+    TreatmentChoice,
 } from '@/components/visits/staff-visit';
 import { VisibilityPanel } from '@/components/visits/visibility-panel';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
@@ -41,6 +42,7 @@ import { show } from '@/routes/staff/visits';
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;
+    treatmentOptions: TreatmentChoice[];
     fields: MedicalRecordFieldVisibility[];
     can: StaffVisitCan;
     latestChangeRequest: LatestChangeRequest | null;
@@ -51,6 +53,7 @@ type Props = {
     odontogram_dentition: OdontogramDentition;
     visibility: StaffVisibility;
     files: StaffMedicalFile[];
+    can_view_files: boolean;
     can_manage_files: boolean;
     follow_ups: StaffFollowUp[];
     can_update_follow_ups: boolean;
@@ -85,12 +88,13 @@ const FOCUS_RING =
  * D-178); tab Lampiran = `VisitFilesPanel` (D-186, D-187); tab Visibilitas = `VisibilityPanel` (D-182, D-183). Tab Pemeriksaan: kartu per field. Dokter
  * pemilik/asisten berdelegasi: form + "Simpan"; asisten dengan `can.request_change`: form + "Ajukan perubahan" (utama bila
  * tanpa hak simpan, + alert info; outline sekunder bila berdelegasi) dan alert danger bila permintaan terakhirnya konflik
- * (D-176, D-177); selain itu hanya-baca. Di bawah isi Pemeriksaan: tabel "Riwayat kunjungan dari dokter lain" (hanya dokter,
+ * (D-176, D-177); selain itu hanya-baca. Di bawah isi Pemeriksaan: tabel "Riwayat kunjungan dari dokter lain" (dokter dan Superadmin,
  * bila `history` berisi; ACCESS-12, D-191 e, D-192 e). Tombol sekunder "Cetak PDF" ada di `VisitDetailHeader` (ODONTO-09, D-193).
  */
 export default function StaffVisitShow({
     visit,
     medicalRecord,
+    treatmentOptions,
     fields,
     can,
     latestChangeRequest,
@@ -99,6 +103,7 @@ export default function StaffVisitShow({
     odontogram_dentition: odontogramDentition,
     visibility,
     files,
+    can_view_files,
     can_manage_files,
     follow_ups,
     can_update_follow_ups,
@@ -198,6 +203,7 @@ export default function StaffVisitShow({
                         visitId={visit.id}
                         branchTimezone={visit.branch_timezone}
                         files={files}
+                        canViewFiles={can_view_files}
                         canManageFiles={can_manage_files}
                     />
                 )}
@@ -224,6 +230,7 @@ export default function StaffVisitShow({
                             patientName={visit.patient_name}
                             fields={fields}
                             medicalRecord={medicalRecord}
+                            treatmentOptions={treatmentOptions}
                             canSave={can.update_medical_record}
                             canRequestChange={can.request_change}
                         />

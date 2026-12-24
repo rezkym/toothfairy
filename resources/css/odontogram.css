@@ -1360,6 +1360,37 @@ html[data-odo-transition='probe']::view-transition-new(odo-stage) {
         grid-template-areas: 'vb' 'vo' 'vl';
     }
 
+    /*
+     * Ponsel menumpuk semuanya ke bawah, jadi yang belum bisa dipakai tidak mengambil tempat (tanpa baris grid kosong,
+     * yang tetap menyisakan `gap`): sebelum kondisi dipilih hanya tampak gigi; pada cakupan "Seluruh gigi" tanpa kotak.
+     */
+    .odo-workbench:not(.odo-workbench-readonly, [data-stage='condition']) {
+        grid-template-areas:
+            'vb vb vb'
+            'vo vo vo'
+            'vl vl vl';
+    }
+
+    .odo-workbench:not(.odo-workbench-readonly, [data-stage='condition'])
+        > fieldset {
+        display: none;
+    }
+
+    .odo-workbench[data-stage='condition'][data-scope='whole'] {
+        grid-template-areas:
+            'vb vb vb'
+            'vo vo vo'
+            'vl vl vl'
+            'sc sc sc'
+            'ht ht ht';
+    }
+
+    .odo-workbench[data-stage='condition'][data-scope='whole']
+        > fieldset
+        > div:not(.odo-cell-sc) {
+        display: none;
+    }
+
     /* Ruang tambahan sedalam puncak poket yang melewati gambar (`--odo-line-room` mm, tooth-detail.tsx). */
     .odo-detail-view[data-odo-detail-view='buccal'] {
         padding-top: calc(var(--odo-detail-mm) * var(--odo-line-room, 0));

@@ -270,6 +270,41 @@ it('D-316 (f), domains/08-assistant-calendar/ui-calendar-grid.md §3.6, design/0
     expect($budi->fresh()->status)->toBe(AppointmentStatus::Registered)->and($budi->fresh()->sort_order)->toBe(1);
 });
 
+it('D-487, D-455, domains/08-assistant-calendar/spec.md §4.9 butir 3 [domains/08-assistant-calendar/tests.md §2]: keyboard — Spasi pada kotak tanpa `can_drag` (Selesai, Sedang Diperiksa, Tidak Hadir, menunggu persetujuan) membuka panel detail tanpa mengangkat kotak dan tanpa menggulir halaman', function () {
+    [, , , $session, $appointments] = calFixture([
+        'Budi Santoso' => AppointmentStatus::Completed,
+        'Dewi Lestari' => AppointmentStatus::InService,
+        'Andi Wijaya' => AppointmentStatus::NoShow,
+    ]);
+    $cards = [...$appointments, 'Siti Aminah' => calPending($session, 'Siti Aminah')];
+
+    // Tinggi 500px: halaman bisa digulir, sehingga "tidak bergulir" bermakna.
+    $page = calPage(1440, 500)->assertScript('() => document.documentElement.scrollHeight > window.innerHeight', true);
+
+    // Satu perhentian Tab di kalender (roving tabindex): Tab ke kotak pertama, panah bawah ke kotak berikutnya.
+    tabUntilFocused($page, "calendar-card-{$cards['Budi Santoso']->id}");
+
+    foreach ($cards as $name => $appointment) {
+        if ($name !== 'Budi Santoso') {
+            $page->keys('html > body', ['ArrowDown']);
+        }
+        $page->assertScript(CAL_ACTIVE, "calendar-card-{$appointment->id}");
+        $page->script('() => { window.scrollBeforeSpace = window.scrollY; }');
+
+        $page->keys('html > body', ['Space'])
+            ->assertPresent(CAL_DETAIL)
+            ->assertScript(calHas(CAL_DETAIL, $name), true)
+            ->assertMissing(CAL_GHOST)
+            ->assertScript(calLive('Diambil'), false)
+            ->assertScript('() => window.scrollY === window.scrollBeforeSpace', true);
+
+        $page->assertScript(calPanelReady(CAL_DETAIL), true)
+            ->keys('html > body', ['Escape'])
+            ->assertMissing(CAL_DETAIL)
+            ->assertScript(CAL_ACTIVE, "calendar-card-{$appointment->id}");
+    }
+});
+
 it('D-316 (f), domains/08-assistant-calendar/ui-calendar-grid.md §3.6, domains/08-assistant-calendar/ui.md §4, design/06-accessibility.md §Kalender asisten [domains/08-assistant-calendar/tests.md §2]: keyboard — panah kanan memilih pita sesi sah di kolom sebelah (menyala, teks hantu, diumumkan), Enter membuka dialog pindah sesi', function () {
     [$assistant, , $branch, $session, $appointments] = calFixture(['Budi Santoso' => AppointmentStatus::Registered, 'Dewi Lestari' => AppointmentStatus::Registered]);
     $target = calSessionOf(calSecondDoctor($assistant, $branch, $session));

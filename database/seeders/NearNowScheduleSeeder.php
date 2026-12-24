@@ -76,8 +76,9 @@ class NearNowScheduleSeeder extends Seeder
             return null;
         }
 
-        // D-393 butir 3: odontogram kunjungan Selesai memakai kondisi gigi baku (idempoten).
+        // D-393 butir 3: odontogram dan pilihan tindakan kunjungan Selesai memakai kondisi gigi baku dan tindakan bawaan (idempoten).
         $this->callSilent(ToothConditionSeeder::class);
+        $this->callSilent(TreatmentSeeder::class);
         $this->command?->info("Pasien uji baru: {$this->patients->topUp($accountOwner)}.");
         $this->command?->info('Isi toleransi keterlambatan dokter agar scheduler menandai Terlambat.');
 

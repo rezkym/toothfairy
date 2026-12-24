@@ -33,6 +33,16 @@ class MedicalRecord extends Model
         return $this->belongsTo(User::class, 'updated_by_user_id');
     }
 
+    /**
+     * Pilihan tindakan berlaku (yang dilepas tidak ikut), urut dipilih.
+     *
+     * @return HasMany<MedicalRecordTreatment, $this>
+     */
+    public function currentTreatments(): HasMany
+    {
+        return $this->hasMany(MedicalRecordTreatment::class)->whereNull('superseded_at')->orderBy('id');
+    }
+
     /** @return HasMany<MedicalRecordVisibility, $this> */
     public function visibilities(): HasMany
     {

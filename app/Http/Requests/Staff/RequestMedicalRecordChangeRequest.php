@@ -31,6 +31,9 @@ class RequestMedicalRecordChangeRequest extends FormRequest
         return [
             'proposed_values' => ['required', 'array', $this->validateFields(...)],
             ...$textRules,
+            // D-1028: bentuk sama dengan simpan langsung; tidak dikirim = pilihan tidak diusulkan, `[]` = usul lepas semua.
+            'proposed_values.treatment_ids' => ['sometimes', 'array', 'list'],
+            'proposed_values.treatment_ids.*' => ['integer', 'distinct'],
             ...OdontogramEntries::rules(self::ODONTOGRAM_KEY, optional: true),
             'reason' => ['required', 'string'],
         ];
@@ -50,7 +53,7 @@ class RequestMedicalRecordChangeRequest extends FormRequest
 
     private function validateFields(string $attribute, mixed $values, Closure $fail): void
     {
-        if (is_array($values) && array_diff(array_keys($values), [...SaveMedicalRecord::FIELDS, SaveOdontogram::FIELD]) !== []) {
+        if (is_array($values) && array_diff(array_keys($values), [...SaveMedicalRecord::FIELDS, SaveOdontogram::FIELD, 'treatment_ids']) !== []) {
             $fail(trans('medical-records.change_request_invalid_field'));
         }
     }

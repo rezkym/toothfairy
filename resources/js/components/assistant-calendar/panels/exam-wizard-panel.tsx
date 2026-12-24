@@ -8,6 +8,7 @@ import {
 } from '@/components/assistant-calendar/panels/exam-stepper';
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
+import type { PanelJson } from '@/components/assistant-calendar/panels/use-panel-json';
 import { useStepTransition } from '@/components/assistant-calendar/panels/use-step-transition';
 import {
     REASON_FIELD,
@@ -18,9 +19,12 @@ import {
     firstErrorTarget,
     hasChanges,
     initialValues,
+    hasRequest,
     initialVisibility,
+    TREATMENT_IDS_FIELD,
 } from '@/components/assistant-calendar/panels/wizard-changes';
 import { WizardStepContent } from '@/components/assistant-calendar/panels/wizard-step-content';
+import { ClinicalVersionAlert } from '@/components/clinical-version-alert';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -33,6 +37,7 @@ import type {
 
 type ExamWizardPanelProps = {
     detail: CalendarAppointmentDetail | null;
+    detailStatus: PanelJson<CalendarAppointmentDetail>['status'];
     startStep?: WizardStep;
     isFirst: boolean;
     onClose: () => void;
@@ -50,8 +55,14 @@ const LAST_STEP: WizardStep = 4;
 /**
  * Panel wizard pemeriksaan (domains/08-assistant-calendar/ui.md §2.10, domains/08-assistant-calendar/ui-panels.md §3.11, D-308, D-312 U1/U2): kepala, stepper, dan kotak info tetap; hanya isi
  * langkah yang bergulir; footer Batal / Sebelumnya / Lanjut (langkah akhir Simpan). Isian awal = catatan tersimpan.
+ * "Muat ulang" sesudah simpanan ditolak atau belum pasti memasang ulang isi di langkah yang sama (D-985).
  */
 export function ExamWizardPanel(props: ExamWizardPanelProps) {
+    const [remount, setRemount] = useState<{
+        count: number;
+        step: WizardStep;
+    } | null>(null);
+
     return (
         <>
             <PanelHeader
@@ -60,7 +71,19 @@ export function ExamWizardPanel(props: ExamWizardPanelProps) {
                 onClose={props.onClose}
             />
             {props.detail !== null && (
-                <WizardBody {...props} detail={props.detail} />
+                <WizardBody
+                    key={remount?.count ?? 0}
+                    {...props}
+                    detail={props.detail}
+                    startStep={remount?.step ?? props.startStep}
+                    isRemounted={remount !== null}
+                    onReloaded={(step) =>
+                        setRemount((current) => ({
+                            count: (current?.count ?? 0) + 1,
+                            step,
+                        }))
+                    }
+                />
             )}
         </>
     );
@@ -78,7 +101,10 @@ function infoText(wizard: CalendarWizard): string {
 
 function WizardBody({
     detail,
+    detailStatus,
     startStep,
+    isRemounted,
+    onReloaded,
     onClose,
     onDirtyChange,
     onOpenHistory,
@@ -87,11 +113,19 @@ function WizardBody({
     onChanged,
     onSaved,
     onAccessLost,
-}: ExamWizardPanelProps & { detail: CalendarAppointmentDetail }) {
+}: ExamWizardPanelProps & {
+    detail: CalendarAppointmentDetail;
+    /** Dipasang ulang oleh "Muat ulang": fokus ke judul langkah. */
+    isRemounted: boolean;
+    onReloaded: (step: WizardStep) => void;
+}) {
     const { wizard } = detail;
     const [values, setValues] = useState(() => initialValues(wizard.record));
     const [visibility, setVisibility] = useState(() =>
         initialVisibility(wizard),
+    );
+    const [choices, setChoices] = useState(
+        () => wizard.record?.treatment_choices ?? [],
     );
     const [reason, setReason] = useState('');
     const [isAllDone, setAllDone] = useState(false);
@@ -108,7 +142,7 @@ function WizardBody({
             onSaved(summary);
         },
     });
-    const changes = computeChanges(wizard, values, visibility);
+    const changes = computeChanges(wizard, values, visibility, choices);
     const isDirty = hasChanges(changes) || reason !== '';
     const isUnavailable = wizard.mode === 'unavailable';
 
@@ -117,6 +151,39 @@ function WizardBody({
     }, [isDirty, onDirtyChange]);
 
     useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+
+    // Detail yang tampil saat "Muat ulang" diklik; isi dipasang ulang hanya sesudah penggantinya datang.
+    const [reloadFrom, setReloadFrom] =
+        useState<CalendarAppointmentDetail | null>(null);
+    const [isReloadFailed, setReloadFailed] = useState(false);
+
+    function reload() {
+        setReloadFailed(false);
+        setReloadFrom(detail);
+        onReloadDetail();
+    }
+
+    useEffect(() => {
+        if (reloadFrom === null) {
+            return;
+        }
+
+        if (detailStatus === 'error') {
+            // Permintaan dianggap selesai: muat ulang lain (mis. sesudah unggah) tidak boleh membuang isian.
+            setReloadFrom(null);
+            setReloadFailed(true);
+        } else if (detail !== reloadFrom) {
+            onReloaded(transition.targetStep);
+        }
+    }, [detail, detailStatus, reloadFrom]);
+
+    const { headingRef } = transition;
+
+    useEffect(() => {
+        if (isRemounted) {
+            headingRef.current?.focus();
+        }
+    }, [isRemounted, headingRef]);
 
     // Galat validasi: fokus ke field galat pertama, pindah langkah bila perlu (domains/08-assistant-calendar/ui-panels.md §3.11, design/04-components/01-buttons-forms.md §5).
     const { errors, errorsVersion } = saver;
@@ -183,6 +250,20 @@ function WizardBody({
                             : 'animate-in fade-in-0',
                     )}
                 >
+                    {saver.versionProblem !== null && (
+                        <ClinicalVersionAlert
+                            data-test="wizard-conflict"
+                            messages={
+                                isReloadFailed
+                                    ? [
+                                          saver.versionProblem,
+                                          PANEL_TEXT.detail.loadFailed,
+                                      ]
+                                    : [saver.versionProblem]
+                            }
+                            onReload={reload}
+                        />
+                    )}
                     {saver.chainError !== null && (
                         <Alert variant="danger">
                             <AlertDescription>
@@ -201,9 +282,10 @@ function WizardBody({
                         step={step}
                         detail={detail}
                         values={values}
+                        choices={choices}
                         visibility={visibility}
                         reason={reason}
-                        needsReason={changes.request.length > 0}
+                        needsReason={hasRequest(changes)}
                         errors={saver.errors}
                         onValueChange={(field, value) => {
                             setValues((current) => ({
@@ -211,6 +293,13 @@ function WizardBody({
                                 [field]: value,
                             }));
                             saver.clearError(field);
+                        }}
+                        onChoicesChange={(next) => {
+                            setChoices(next);
+                            saver.clearError(
+                                TREATMENT_IDS_FIELD,
+                                `proposed_values.${TREATMENT_IDS_FIELD}`,
+                            );
                         }}
                         onVisibilityChange={(field, visible) =>
                             setVisibility((current) => ({
@@ -242,7 +331,7 @@ function WizardBody({
                 onNext={() =>
                     transition.goTo((transition.targetStep + 1) as WizardStep)
                 }
-                onSave={() => saver.save(values, visibility, reason)}
+                onSave={() => saver.save(values, visibility, reason, choices)}
             />
         </>
     );

@@ -158,6 +158,7 @@ function outOfListLogs(User $other): array
         scopeLog('patients', 'update_patient_identity', ['reason' => 'x']),
         scopeLog('tooth-conditions', 'update_tooth_condition', ['code' => 'X']),
         scopeLog('consents', 'publish_consent_text', ['consent_type' => 'privacy_notice']),
+        scopeLog('treatments', 'update_treatment', ['branch_id' => test()->alpha->id]),
         scopeLog('access', 'update_user_access', ['scope' => ['assignment_ids' => []]], $other),
         scopeLog('access', 'update_account_status', ['scope' => ['assignment_ids' => []]], $other),
         scopeLog('branches', 'update_branch', ['branch_id' => test()->alpha->id], test()->alpha),
@@ -231,7 +232,7 @@ it('D-250 (1): filter jenis log dokter hanya menawarkan jenis yang boleh dilihat
     $this->actingAs($this->userA)->get('/admin/audit-log')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('options.log_names', fn ($names) => collect($names)->pluck('value')->sort()->values()->all() === ['access', 'appointments', 'doctor-settings', 'medical-edit-rights', 'medical-files', 'medical-records', 'schedules']));
 
-    foreach (['auth', 'system-settings', 'whatsapp', 'reports', 'patients', 'branches', 'consents', 'tooth-conditions'] as $logName) {
+    foreach (['auth', 'system-settings', 'whatsapp', 'reports', 'patients', 'branches', 'consents', 'tooth-conditions', 'treatments'] as $logName) {
         $this->actingAs($this->userA)->get('/admin/audit-log?log_name='.$logName)->assertSessionHasErrors('log_name');
     }
 });

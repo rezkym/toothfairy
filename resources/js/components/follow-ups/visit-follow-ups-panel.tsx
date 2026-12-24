@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
 import { FollowUpSheet } from '@/components/follow-ups/follow-up-sheet';
@@ -42,6 +42,7 @@ export function VisitFollowUpsPanel({
     followUps: StaffFollowUp[];
     canUpdate: boolean;
 }) {
+    const panelRef = useRef<HTMLDivElement>(null);
     const [sheetOpen, setSheetOpen] = useState(false);
     const [editing, setEditing] = useState<StaffFollowUp | null>(null);
     const [statusOpen, setStatusOpen] = useState(false);
@@ -58,8 +59,23 @@ export function VisitFollowUpsPanel({
         setStatusOpen(true);
     }
 
+    function closeFocus(event: Event, testId: string) {
+        // Panel sudah dibuang ("Muat ulang", D-985): fokus milik halaman baru, bukan pemicu lama.
+        if (panelRef.current === null) {
+            event.preventDefault();
+
+            return;
+        }
+
+        returnFocus(event, testId);
+    }
+
     return (
-        <div data-test="visit-follow-ups-panel" className="grid gap-4">
+        <div
+            ref={panelRef}
+            data-test="visit-follow-ups-panel"
+            className="grid gap-4"
+        >
             {canUpdate ? (
                 <div className="flex md:justify-end">
                     <Button
@@ -105,7 +121,7 @@ export function VisitFollowUpsPanel({
                 open={sheetOpen}
                 onOpenChange={setSheetOpen}
                 onCloseAutoFocus={(event) =>
-                    returnFocus(
+                    closeFocus(
                         event,
                         editing === null
                             ? ADD_BUTTON
@@ -114,12 +130,13 @@ export function VisitFollowUpsPanel({
                 }
             />
             <FollowUpStatusDialog
+                visitId={visitId}
                 target={statusTarget}
                 patientName={patientName}
                 open={statusOpen}
                 onOpenChange={setStatusOpen}
                 onCloseAutoFocus={(event) =>
-                    returnFocus(
+                    closeFocus(
                         event,
                         `follow-up-menu-${statusTarget?.followUp.id}`,
                     )

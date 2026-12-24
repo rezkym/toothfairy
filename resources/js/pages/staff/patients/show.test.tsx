@@ -78,7 +78,7 @@ function renderShow({
             relationships={[]}
             filters={{ q: null }}
             files={null}
-            can_manage_files
+            can_view_files
             can_view_clinical
             can_reset_password={false}
             follow_ups={null}

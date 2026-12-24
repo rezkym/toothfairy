@@ -9,7 +9,9 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\SessionDelayHistory;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -18,7 +20,7 @@ use Carbon\CarbonImmutable;
  * REPORT-01..03, REPORT-07, REPORT-08; halaman `staff/reports/index` (domains/10-reports-audit/ui.md §2.1, kontrak domains/10-reports-audit/backend.md §5.1 [D-209], susunan &
  * teks D-210): h1 "Laporan", bar filter (Periode Hari|Minggu|Bulan, Tanggal mulai/akhir, Cabang, Dokter, Status, Sumber)
  * yang langsung diterapkan, tujuh kartu dua kelompok, tabel per dokter/cabang/tindakan (angka rata kanan), kosong,
- * galat rentang, Superadmin tanpa bagian tindakan, keyboard D-114, K1 390/768/1440 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar, D-111; bar filter dua baris di bawah 1536px, keputusan USER D-210). Angka layar
+ * galat rentang, tanpa bagian tindakan bila tanpa hak baca klinis, keyboard D-114, K1 390/768/1440 (06-testing-pola-browser.md §Pola K1: satu kunjungan, tiga lebar, D-111; bar filter dua baris di bawah 1536px, keputusan USER D-210). Angka layar
  * dibandingkan dengan hasil `BuildOperationalReport` untuk filter yang sama. Kontrak HTTP (izin, 422/404, props) sudah
  * dibuktikan `tests/Feature/Reports/ReportPageTest.php`; URL filter di Vitest `report-filters.test.tsx`: tidak diulang.
  * [D-402] Isi statis halaman (h1, label, kartu, tabel, kalimat kosong, tanpa bagian tindakan), galat rentang, dan menu dipindah ke
@@ -49,9 +51,10 @@ function reportDoctor(): array
 
 /**
  * Satu pendaftaran pada sesi praktik itu tanggal 2036-11-11 (satu sesi per praktik: Cempaka 09.00 WIB, praktik lain
- * 12.00 WIB, karena dokter tidak boleh punya dua sesi berjam mulai sama); Selesai = kunjungan + catatan tindakan.
+ * 12.00 WIB, karena dokter tidak boleh punya dua sesi berjam mulai sama); Selesai = kunjungan + catatan medis, dengan
+ * `$treatment` = tindakan bank yang dipilih dan `$note` = tulisan bebas pada kolom tindakan (D-1031).
  */
-function reportAppointment(DoctorBranch $practice, AppointmentStatus $status, ?string $treatment = null): Appointment
+function reportAppointment(DoctorBranch $practice, AppointmentStatus $status, ?string $treatment = null, ?string $note = null): Appointment
 {
     $session = AppointmentSession::query()->where('doctor_id', $practice->doctor_id)->where('branch_id', $practice->branch_id)->first();
     if ($session === null) {
@@ -68,7 +71,11 @@ function reportAppointment(DoctorBranch $practice, AppointmentStatus $status, ?s
 
     if ($status === AppointmentStatus::Completed) {
         $visit = Visit::factory()->for($appointment)->create(['started_at' => $startsAt, 'finished_at' => $startsAt->addMinutes(20)]);
-        MedicalRecord::factory()->for($visit)->create(['treatment' => $treatment]);
+        $record = MedicalRecord::factory()->for($visit)->create(['treatment' => $note]);
+        if ($treatment !== null) {
+            $chosen = Treatment::query()->where('name', $treatment)->first() ?? Treatment::factory()->create(['name' => $treatment]);
+            MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $chosen->id]);
+        }
     }
 
     return $appointment;
@@ -210,7 +217,9 @@ it('D-114, design/06-accessibility.md §Fokus keyboard, D-295: keyboard saja —
 });
 
 it('domains/10-reports-audit/ui.md §2.1, design/03-layout-navigation.md §6, design/04-components/02-cards-alerts-badges.md §5, K1, D-210, D-291, D-295, D-302: 390/768/1440 tanpa scroll horizontal, satu h1, kontrol ≥44px ponsel, filter dua baris rapi dan kartu satu baris di 1440, kontrol di dalam lembar tanpa menimpa/terpotong, tabel di dalam layar', function () {
-    reportFixture();
+    [, $cempaka] = reportFixture();
+    // D-1031: satu kunjungan bertulisan bebas → baris terpanjang di tabel tindakan.
+    reportAppointment($cempaka, AppointmentStatus::Completed, note: 'cabut gigi susu');
     $page = visit(REPORT_URL);
 
     foreach ([390 => 844, 768 => 1024, 1440 => 900] as $width => $height) {
@@ -230,7 +239,13 @@ it('domains/10-reports-audit/ui.md §2.1, design/03-layout-navigation.md §6, de
                 const cards = [...document.querySelectorAll('[data-test^="report-count-"]:not([data-test$="-value"])')].map(rect);
                 const frames = [...document.querySelectorAll('[data-test="report-doctors"], [data-test="report-branches"], [data-test="report-treatments"]')].map(rect);
                 const sheet = rect(document.querySelector('[data-test="report-filters"]').parentElement);
+                const freeName = document.querySelector('[data-test="report-treatments"] tbody tr:last-child td:first-child');
                 return {
+                    freeName: freeName.textContent.trim(),
+                    // Teks baris terbaca utuh: tidak terpotong di selnya, di dalam layar, dan bingkai tabel tidak menggulir.
+                    freeNameWhole: freeName.scrollWidth <= freeName.clientWidth && rect(freeName).left >= 0 && rect(freeName).right <= window.innerWidth,
+                    treatmentScrolls: [...document.querySelectorAll('[data-test="report-treatments"] *')]
+                        .some((element) => ['auto', 'scroll'].includes(getComputedStyle(element).overflowX) && element.scrollWidth > element.clientWidth),
                     overflow: document.documentElement.scrollWidth > window.innerWidth,
                     visibleH1: [...document.querySelectorAll('h1')].filter((h) => h.offsetParent !== null).length,
                     minControlHeight: Math.round(Math.min(...controls.map((r) => r.height), ...segments.map((r) => r.height))),
@@ -259,6 +274,9 @@ it('domains/10-reports-audit/ui.md §2.1, design/03-layout-navigation.md §6, de
             JS);
 
         expect($box['overflow'])->toBeFalse("lebar {$width}: scroll horizontal")
+            ->and($box['freeName'])->toBe('Ditulis bebas (dari teks bebas, belum sah)', "lebar {$width}: baris teks bebas")
+            ->and($box['freeNameWhole'])->toBeTrue("lebar {$width}: baris teks bebas terpotong")
+            ->and($box['treatmentScrolls'])->toBeFalse("lebar {$width}: tabel tindakan menggulir")
             ->and($box['visibleH1'])->toBe(1, "lebar {$width}: h1")
             ->and($box['minControlHeight'])->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}: tinggi kontrol")
             ->and($box['cardsInside'])->toBeTrue("lebar {$width}: kartu keluar layar")
@@ -274,7 +292,7 @@ it('domains/10-reports-audit/ui.md §2.1, design/03-layout-navigation.md §6, de
                 () => [...document.querySelectorAll('[data-test^="report-"] table')].flatMap((table) =>
                     [...table.querySelectorAll('tr > :last-child')].map((cell) => getComputedStyle(cell).textAlign + ' ' + getComputedStyle(cell).fontVariantNumeric))
                 JS);
-            expect($alignments)->toHaveCount(8, "lebar {$width}: sel angka tabel")->each->toBe('right tabular-nums');
+            expect($alignments)->toHaveCount(9, "lebar {$width}: sel angka tabel")->each->toBe('right tabular-nums');
 
             // Keputusan USER D-210 diganti sebagian D-295: 1024–1535px bar atas dua baris; D-291 (2): pemicu filter selebar isinya.
             expect($box['filterTops'])->toBe(2, "lebar {$width}: bar filter bukan dua baris")

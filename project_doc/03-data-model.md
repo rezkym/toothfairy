@@ -79,7 +79,7 @@ Aturan umum "kolom tabel hanya di `data.md` domain pemilik" punya satu pengecual
 ## 2. Indeks tabel → domain pemilik
 <a id="indeks-tabel"></a>
 
-Satu baris per tabel (50 tabel di aplikasi, termasuk lima tabel paket role dan izin). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
+Satu baris per tabel (57 tabel di aplikasi, termasuk lima tabel paket role dan izin). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
 
 | Tabel | Domain pemilik | Berkas kolom | Catatan lintas domain |
 |---|---|---|---|
@@ -109,14 +109,17 @@ Satu baris per tabel (50 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `visits` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Satu kunjungan per pendaftaran (`appointment_id` unik). Merujuk `patients`, `doctors`, `branches`. |
 | `medical_records` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Satu rekam per kunjungan. |
 | `medical_record_visibilities` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Pengaturan tampil ke pasien per bagian rekam. |
+| `medical_record_treatments` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md#110-medical_record_treatments) | Tindakan dari bank yang dipilih pada rekam; yang dilepas ditandai, tidak dihapus. |
 | `medical_edit_delegations` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Izin tetap asisten mengedit rekam dokter di cabang tertentu. |
 | `medical_edit_delegation_requests` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Permintaan delegasi; merujuk delegasi hasil persetujuan. |
 | `medical_change_requests` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Permintaan perubahan rekam yang sudah dikunci. |
 | `follow_ups` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Tindak lanjut per kunjungan. |
 | `media` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Tabel paket `spatie/laravel-medialibrary`; dipakai untuk lampiran kunjungan (collection `medical_files`, relasi polimorfik ke `visits`). Berkas disimpan di disk privat. |
+| `treatments` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md#6-bank-tindakan) | Bank tindakan; merujuk `branches` (kosong = semua cabang). |
 | `tooth_conditions` | 07 Odontogram dan periodontal | [07-odontogram/data](domains/07-odontogram/data.md) | Master kondisi gigi. |
 | `odontogram_entries` | 07 Odontogram dan periodontal | [07-odontogram/data](domains/07-odontogram/data.md) | Merujuk `visits`, `patients`, `tooth_conditions`, `users`. |
 | `periodontal_measurements` | 07 Odontogram dan periodontal | [07-odontogram/data](domains/07-odontogram/data.md) | Merujuk `visits`, `patients`, `users`. |
+| `periodontal_tooth_versions` | 07 Odontogram dan periodontal | [07-odontogram/data](domains/07-odontogram/data.md) | Penanda versi periodontal per kunjungan dan gigi; merujuk `visits`. |
 | `patient_dentition_preferences` | 07 Odontogram dan periodontal | [07-odontogram/data](domains/07-odontogram/data.md) | Satu baris per pasien (`patient_id` unik). |
 | `notifications` | 09 Notifikasi | [09-notifications/data](domains/09-notifications/data.md) | Tabel notifikasi bawaan Laravel (kanal `database`); penerima polimorfik. |
 | `activity_log` | 10 Laporan dan audit | [10-reports-audit/data](domains/10-reports-audit/data.md) | Tabel paket `spatie/laravel-activitylog`; subjek dan pelaku polimorfik. Pembersihan terjadwal: [02-architecture §Scheduler](02-architecture.md#scheduler). |
@@ -186,7 +189,10 @@ erDiagram
     visits ||--o| medical_records : "rekam"
     medical_records ||--o{ medical_record_visibilities : "tampil ke pasien"
     medical_records ||--o{ medical_change_requests : "permintaan ubah"
+    medical_records ||--o{ medical_record_treatments : "tindakan dipilih"
+    treatments ||--o{ medical_record_treatments : "dipakai di rekam"
     visits ||--o{ follow_ups : "tindak lanjut"
+    branches |o--o{ treatments : "tindakan cabang"
     visits ||--o{ media : "lampiran"
     doctors ||--o{ medical_edit_delegations : "didelegasikan"
     users ||--o{ medical_edit_delegations : "asisten"
@@ -195,6 +201,7 @@ erDiagram
     visits ||--o{ odontogram_entries : "odontogram"
     tooth_conditions ||--o{ odontogram_entries : "kondisi"
     visits ||--o{ periodontal_measurements : "periodontal"
+    visits ||--o{ periodontal_tooth_versions : "versi gigi"
     patients ||--o{ odontogram_entries : "pasien"
     patients ||--o{ periodontal_measurements : "pasien"
     patients ||--o| patient_dentition_preferences : "pilihan gigi"

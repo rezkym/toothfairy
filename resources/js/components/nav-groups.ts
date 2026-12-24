@@ -21,6 +21,7 @@ import {
     settingsNavItem,
     staffPatientsNavItem,
     toothConditionsNavItem,
+    treatmentsNavItem,
     usersNavItem,
     visitsNavItem,
     walkInNavItem,
@@ -53,6 +54,10 @@ const canDailyWork = (access: NavAccess, permission: string) =>
         hasRole(access, 'assistant') ||
         hasRole(access, 'admin')) &&
     can(access, permission);
+
+// Superadmin membaca data pasien dan data medis, tetapi tidak punya menu kerja harian lain (D-1016).
+const superadminCan = (access: NavAccess, permission: string) =>
+    hasRole(access, 'superadmin') && can(access, permission);
 
 // Item pasien mengikuti PatientPolicy: role `patient` DAN izin `appointments.book-own` (D-73).
 const isPatientAccount = (access: NavAccess) =>
@@ -111,24 +116,30 @@ function todayEntries(access: NavAccess): NavEntry[] {
 }
 
 // Permintaan perubahan mengikuti MedicalChangeRequestPolicy::viewAny (D-176 a, D-177 d): dokter + medical-records.view + .edit
-// (dengan badge) ATAU asisten + medical-records.view + .request-change (tanpa badge); multi-role satu item jalur dokter.
+// (dengan badge) ATAU asisten + medical-records.view + .request-change ATAU Superadmin + medical-records.view (tanpa badge);
+// multi-role satu item jalur dokter.
 function changeRequestEntries(access: NavAccess): NavLeaf[] {
     const canView = can(access, 'medical-records.view');
+    // Memuat daftarnya sudah dicatat sebagai pembukaan data medis bagi Superadmin, jadi tidak di-prefetch (D-1016).
+    const item = hasRole(access, 'superadmin')
+        ? { ...changeRequestsNavItem, prefetch: false }
+        : changeRequestsNavItem;
 
     if (
         hasRole(access, 'doctor') &&
         canView &&
         can(access, 'medical-records.edit')
     ) {
-        return [
-            { ...changeRequestsNavItem, badge: access.pendingChangeRequests },
-        ];
+        return [{ ...item, badge: access.pendingChangeRequests }];
     }
 
-    return hasRole(access, 'assistant') &&
+    const isAssistantPath =
+        hasRole(access, 'assistant') &&
         canView &&
-        can(access, 'medical-records.request-change')
-        ? [changeRequestsNavItem]
+        can(access, 'medical-records.request-change');
+
+    return isAssistantPath || superadminCan(access, 'medical-records.view')
+        ? [item]
         : [];
 }
 
@@ -144,7 +155,8 @@ function patientEntries(access: NavAccess): NavEntry[] {
             : []),
         ...nest(
             staffPatientsNavItem,
-            canDailyWork(access, 'patients.manage'),
+            canDailyWork(access, 'patients.manage') ||
+                superadminCan(access, 'patients.manage'),
             changeRequestEntries(access),
         ),
     ];
@@ -188,7 +200,7 @@ function doctorEntries(access: NavAccess): NavEntry[] {
         : [];
 }
 
-// Admin cabang membuka Pengaturan sistem dengan satu anak WhatsApp [D-891].
+// Admin cabang membuka Pengaturan sistem dengan anak Bank tindakan dan WhatsApp [D-891, D-1004].
 const isBranchAdmin = (access: NavAccess) =>
     hasRole(access, 'admin') && can(access, branchesNavItem.permission);
 
@@ -205,10 +217,12 @@ function adminEntries(access: NavAccess): NavEntry[] {
             settingsNavItem,
             can(access, settingsNavItem.permission) || isBranchAdmin(access),
             [
-                ...visibleBy(access, [
-                    toothConditionsNavItem,
-                    consentTextsNavItem,
-                ]),
+                ...visibleBy(access, [toothConditionsNavItem]),
+                ...(can(access, treatmentsNavItem.permission) ||
+                isBranchAdmin(access)
+                    ? [treatmentsNavItem]
+                    : []),
+                ...visibleBy(access, [consentTextsNavItem]),
                 ...(can(access, whatsappNavItem.permission) ||
                 isBranchAdmin(access)
                     ? [whatsappNavItem]

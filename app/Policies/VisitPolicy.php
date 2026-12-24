@@ -120,11 +120,15 @@ class VisitPolicy
 
     /**
      * D-167, D-191 (b): membaca halaman kunjungan petugas; domains/06-clinical-records/backend.md §4.1. Dokter pemilik, atau dokter lain yang pernah menangani pasien
-     * itu (≥1 kunjungan, tanpa batas cabang, tanggal, atau status; domains/06-clinical-records/spec.md §3 ACCESS-12 (dulu Q54)); asisten hanya dalam scope praktiknya; Superadmin 403.
-     * Yang lain 404. Hanya cabang `view` yang diperluas, bukan `inClinicalScope` bersama (lampiran D-186 tetap).
+     * itu (≥1 kunjungan, tanpa batas cabang, tanggal, atau status; domains/06-clinical-records/spec.md §3 ACCESS-12 (dulu Q54)); asisten hanya dalam scope praktiknya; pembaca
+     * semua rekam medis (Superadmin) semua kunjungan. Yang lain 404. Hanya cabang `view` yang diperluas, bukan `inClinicalScope` bersama (lampiran D-186 tetap).
      */
     public function view(User $user, Visit $visit): Response
     {
+        if ($user->readsAllClinicalRecords()) {
+            return Response::allow();
+        }
+
         $response = $this->inClinicalScope($user, $visit, 'medical-records.view');
 
         return $response->status() === 404 && $this->actsAsDoctor($user, $visit) && Visit::query()->where('patient_id', $visit->patient_id)->handledBy($user)->exists()
@@ -137,7 +141,7 @@ class VisitPolicy
      */
     public function readsAsOtherDoctor(User $user, Visit $visit): bool
     {
-        return $this->actsAsDoctor($user, $visit) && ! $this->ownsVisit($user, $visit);
+        return ! $user->readsAllClinicalRecords() && $this->actsAsDoctor($user, $visit) && ! $this->ownsVisit($user, $visit);
     }
 
     /** D-191 (a): daftar riwayat kunjungan di portal pasien = akun pasien yang boleh mendaftar sendiri (sama `PatientPolicy::viewAny`). */
@@ -156,6 +160,12 @@ class VisitPolicy
         return $user->ownsPatient($visit->patient) ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /** Melihat daftar dan mengunduh lampiran: pembaca semua rekam medis, atau yang boleh mengelolanya (domains/06-clinical-records/spec.md §2). */
+    public function viewMedicalFiles(User $user, Visit $visit): Response
+    {
+        return $user->readsAllClinicalRecords() ? Response::allow() : $this->manageMedicalFiles($user, $visit);
+    }
+
     /**
      * D-184, FILE-03: unggah lampiran memerlukan `medical-files.manage` (domains/02-access-organization/spec.md §6.3) dengan scope yang sama seperti membaca
      * kunjungan. Tanpa delegasi: delegasi hanya untuk field catatan (DL-05, D-25). Superadmin 403.
@@ -166,8 +176,8 @@ class VisitPolicy
     }
 
     /**
-     * D-185: aturan staf untuk lampiran kunjungan (unggah, unduh, atur visibilitas) satu tempat; domains/02-access-organization/spec.md §6.3:
-     * `medical-files.manage` + scope kunjungan. Dipakai `MedicalFilePolicy` dan `uploadMedicalFile`.
+     * D-185: aturan staf untuk mengubah lampiran kunjungan (unggah, atur visibilitas) satu tempat; domains/02-access-organization/spec.md §6.3:
+     * `medical-files.manage` + scope kunjungan. Dipakai `MedicalFilePolicy`, `uploadMedicalFile`, dan `viewMedicalFiles`.
      */
     public function manageMedicalFiles(User $user, Visit $visit): Response
     {

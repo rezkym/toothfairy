@@ -1,4 +1,7 @@
+import type { Page } from '@inertiajs/core';
+
 import type { BadgeTone } from '@/components/ui/badge';
+import { savedVersion } from '@/lib/clinical-version';
 
 /** Nilai `FollowUpStatus` (domains/06-clinical-records/spec.md §6); label tampil selalu dari server (`status_label`). */
 export type FollowUpStatus = 'scheduled' | 'completed' | 'cancelled';
@@ -27,6 +30,8 @@ export type StaffFollowUp = {
     status: FollowUpStatus;
     status_label: string;
     can_update: boolean;
+    /** Versi baris; dikirim balik sebagai `base_version` saat mengubah isi atau status. */
+    version: number;
 };
 
 /** Item `follow_ups` di `staff/patients/show`: + kunjungan asal (`visit_started_at` ISO UTC) dan dokternya (D-189). */
@@ -45,4 +50,20 @@ const STATUS_TONE: Record<FollowUpStatus, BadgeTone> = {
 
 export function followUpStatusTone(status: FollowUpStatus): BadgeTone {
     return STATUS_TONE[status];
+}
+
+/** Apakah jawaban sukses ini memang milik simpanan tindak lanjut tersebut (D-985). */
+export function isFollowUpSaved(
+    page: Pick<Page, 'flash'>,
+    visitId: number,
+    followUpId: number,
+): boolean {
+    return (
+        savedVersion(page, {
+            kind: 'follow_up',
+            visit_id: visitId,
+            tooth_number: null,
+            follow_up_id: followUpId,
+        }) !== null
+    );
 }

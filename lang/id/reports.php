@@ -13,6 +13,7 @@ return [
     'section_visits_by_doctor' => 'Kunjungan per dokter',
     'section_visits_by_branch' => 'Kunjungan per cabang',
     'section_treatments' => 'Tindakan terbanyak',
+    'free_text_treatments' => 'Ditulis bebas (dari teks bebas, belum sah)',
     'filter_date_from' => 'Tanggal mulai',
     'filter_date_to' => 'Tanggal akhir',
     'filter_branch' => 'Cabang',

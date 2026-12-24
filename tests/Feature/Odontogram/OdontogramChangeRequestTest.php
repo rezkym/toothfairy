@@ -194,11 +194,11 @@ it('TC-26, D-178: odontogram berubah sejak pengajuan menghasilkan conflict walau
 
 it('TC-26, D-178: simpan langsung dokter setelah pengajuan membuat approval odontogram konflik, tetapi simpan yang tak mengubah set tidak', function () {
     $request = ($this->pending)(['odontogram' => []], ['odontogram' => [($this->entry)(16, null, $this->filling)]]);
-    $this->actingAs($this->owner)->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => []])->assertRedirect();
+    $this->actingAs($this->owner)->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => [], 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     $this->postJson('/staff/change-requests/'.$request->id.'/approve')->assertRedirect();
     expect($request->refresh()->status)->toBe(ChangeRequestStatus::Approved)->and(($this->stored)())->toBe([($this->entry)(16, null, $this->filling)]);
     $second = ($this->pending)(['odontogram' => []], ['odontogram' => [($this->entry)(17, null)]]);
-    $this->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => [($this->entry)(18, null)]])->assertRedirect();
+    $this->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => [($this->entry)(18, null)], 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     $this->postJson('/staff/change-requests/'.$second->id.'/approve')->assertRedirect();
     expect($second->refresh()->status)->toBe(ChangeRequestStatus::Conflict)->and(($this->stored)())->toBe([($this->entry)(18, null)]);
 });
@@ -299,8 +299,8 @@ it('D-179: snapshot before_values dan deteksi konflik hanya memakai entri aktif,
 
 it('D-179: simpan langsung yang kembali ke snapshot pengajuan membuat approve tetap berlaku dan riwayat tetap utuh', function () {
     $request = ($this->pending)(['odontogram' => []], ['odontogram' => [($this->entry)(16, null, $this->filling)]]);
-    $this->actingAs($this->owner)->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => [($this->entry)(18, null)]])->assertRedirect();
-    $this->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => []])->assertRedirect();
+    $this->actingAs($this->owner)->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => [($this->entry)(18, null)], 'base_version' => 0])->assertRedirect();
+    $this->putJson('/staff/visits/'.$this->visit->id.'/odontogram', ['entries' => [], 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     $this->postJson('/staff/change-requests/'.$request->id.'/approve')->assertRedirect();
     expect($request->refresh()->status)->toBe(ChangeRequestStatus::Approved);
     $this->assertDatabaseCount('odontogram_entries', 2);

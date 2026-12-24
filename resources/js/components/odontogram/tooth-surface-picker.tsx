@@ -70,7 +70,7 @@ export function ScopeSwitch({
 }
 
 /**
- * Tahap kotak permukaan: `hidden` = belum ada (gigi baru dibuka), `empty` = kotak putus-putus kosong muncul setelah kategori
+ * Tahap kotak permukaan (di ponsel `hidden`/`empty` tidak mengambil tempat, odontogram.css): `hidden` = belum ada (gigi baru dibuka), `empty` = kotak putus-putus kosong muncul setelah kategori
  * dipilih, `ready` = berlabel dan bisa dipilih setelah kondisi dipilih.
  */
 export type SurfaceStage = 'hidden' | 'empty' | 'ready';

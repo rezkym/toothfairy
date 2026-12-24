@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: halaman dan komponen rekam medis (kunjungan, permintaan perubahan, delegasi, lampiran, kontrol, riwayat pasien), teks UI khusus domain, keadaan kosong/galat, dan perilaku responsif. |
-| Sumber kebenaran | `resources/js/pages/staff/{visits/show,change-requests/index,delegations/index}.tsx`, `resources/js/pages/patient/{visits/index,visits/show,follow-ups/index}.tsx`, `resources/js/components/{visits,change-requests,delegations,follow-ups,medical-files,visits-history}/`, `resources/js/components/patients/patient-tabs.tsx`, `resources/js/components/form-sheet.tsx` |
+| Sumber kebenaran | `resources/js/pages/staff/{visits/show,change-requests/index,delegations/index}.tsx`, `resources/js/pages/patient/{visits/index,visits/show,follow-ups/index}.tsx`, `resources/js/components/{visits,change-requests,delegations,follow-ups,medical-files,visits-history}/`, `resources/js/components/patients/patient-tabs.tsx`, `resources/js/components/form-sheet.tsx`, `resources/js/pages/admin/treatments.tsx`, `resources/js/components/admin/treatment-{table,sheet,filters,actions-context}.tsx`, `resources/js/components/multi-combobox.tsx` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [data.md](data.md) · [tests.md](tests.md) · [../07-odontogram/ui.md](../07-odontogram/ui.md) · [../08-assistant-calendar/ui.md](../08-assistant-calendar/ui.md) · [../../design/04-components/README.md](../../design/04-components/README.md) · [../../design/05-ux-writing.md](../../design/05-ux-writing.md) |
 
@@ -13,13 +13,14 @@ Token warna, ukuran, bentuk komponen dasar (tombol, kartu, alert, tab pill, Data
 
 | Route (nama) | Berkas page | Judul tab browser | Pengguna |
 |---|---|---|---|
-| `staff.visits.show` | `pages/staff/visits/show.tsx` | `Kunjungan {nama pasien}` | Dokter (pemilik dan dokter yang pernah menangani pasien), asisten dalam lingkup; Superadmin dan Admin: 403 |
-| `staff.change-requests.index` | `pages/staff/change-requests/index.tsx` | `Permintaan perubahan` | Dokter (meninjau) |
+| `staff.visits.show` | `pages/staff/visits/show.tsx` | `Kunjungan {nama pasien}` | Dokter (pemilik dan dokter yang pernah menangani pasien), asisten dalam lingkup, Superadmin (hanya membaca); Admin: 403 |
+| `staff.change-requests.index` | `pages/staff/change-requests/index.tsx` | `Permintaan perubahan` | Dokter (meninjau), Superadmin (hanya membaca) |
 | `staff.delegations.index` | `pages/staff/delegations/index.tsx` | `Delegasi` | Dokter (memberi) dan asisten (meminta) |
 | `patient.visits.index` | `pages/patient/visits/index.tsx` | `Riwayat kunjungan` | Pasien |
 | `patient.visits.show` | `pages/patient/visits/show.tsx` | `Kunjungan {tanggal}` | Pasien |
 | `patient.follow-ups.index` | `pages/patient/follow-ups/index.tsx` | `Jadwal kontrol` | Pasien |
 | `staff.patients.show` (tab klinis) | `pages/staff/patients/show.tsx` dengan `components/patients/patient-tabs.tsx` | milik halaman pasien | Petugas dengan izin klinis |
+| `admin.treatments.index` | `pages/admin/treatments.tsx` | `Bank tindakan` | Superadmin dan Admin cabang; dokter, asisten, pasien, dan Admin tanpa cabang: 403 |
 
 Nama route, gerbang, dan props tiap halaman ada di [backend.md](backend.md). Halaman profil pasien dan layoutnya dimiliki domain pasien; domain ini hanya memiliki isi tab Kunjungan, Lampiran, dan Kontrol (bagian 2.7). Kartu "Kontrol berikutnya" di Beranda pasien memakai komponen `components/follow-ups/next-follow-up-card.tsx` (bagian 3).
 
@@ -44,13 +45,24 @@ Breadcrumb: `Beranda › Kunjungan`. Dari atas ke bawah:
 | Asisten tanpa delegasi | "Ajukan perubahan" (utama) |
 | Asisten berdelegasi untuk sebagian field | "Simpan" (utama) dan "Ajukan perubahan" (outline sekunder) |
 
-"Ajukan perubahan" membuka dialog "Ajukan perubahan catatan medis {nama}?" berisi daftar "Field yang diubah" (hanya field yang berubah), kolom "Alasan perubahan", tombol "Kembali" dan "Ajukan perubahan". Bila tidak ada field yang berubah, dialog tidak dibuka; yang tampil alert bahaya "Tidak ada perubahan catatan medis yang diajukan." Setelah berhasil, form kembali menampilkan catatan aktif (perubahan berlaku setelah dokter menyetujui). Galat 422 tampil di bawah field dan fokus pindah ke field galat pertama.
+**Kartu Tindakan** (`data-test="medical-record-treatment"`) berjudul "Tindakan" dengan satu badge visibilitas. Bila dapat diubah, isinya dua isian, masing-masing dengan galatnya sendiri di bawahnya:
 
-Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan dari dokter lain" (`StaffVisitHistoryList`, `data-test="visit-history"`): tabel kunjungan pasien yang sama dari dokter lain, hanya untuk dokter yang berhak (aturan di [spec.md](spec.md)). Tidak tampil bila kosong.
+- "Pilihan tindakan": [Kotak pilihan banyak](../../design/04-components/01-buttons-forms.md#12-kotak-pilihan-banyak-multicombobox) (`id` `treatment_ids`) berisi daftar dari `treatmentOptions`. Tindakan terpilih yang sudah nonaktif tetap tampil dan dapat dilepas.
+- "Catatan tindakan": isian teks `treatment`.
+
+Pilihan yang belum disentuh mengikuti data server (juga sesudah simpanan ditolak) dan tidak ikut dikirim. Pilihan yang sudah disentuh tetap seperti yang dipilih dan dikirim sebagai `treatment_ids`; semua dilepas dikirim sebagai daftar kosong. Galat `treatment_ids` tampil di bawah kotak pilihan, dan bila menjadi galat pertama, fokus pindah ke pemicunya.
+
+Bila hanya-baca (juga bagi Superadmin), kartu memuat nama pilihan satu per baris lalu catatannya tanpa label tambahan; "—" hanya bila keduanya kosong. Nama adalah daftar berbobot medium, catatan berbobot biasa (`TreatmentSummary`).
+
+"Ajukan perubahan" membuka dialog "Ajukan perubahan catatan medis {nama}?" berisi daftar "Field yang diubah" (hanya field yang berubah), kolom "Alasan perubahan", tombol "Kembali" dan "Ajukan perubahan". Pilihan tindakan dibandingkan sebagai himpunan, sehingga urutan berbeda bukan perubahan; hanya isian yang berubah yang diajukan, dan dialog memuat satu "Tindakan" walau pilihan dan catatannya sama-sama berubah. Bila tidak ada field yang berubah, dialog tidak dibuka; yang tampil alert bahaya "Tidak ada perubahan catatan medis yang diajukan." Setelah berhasil, form kembali menampilkan catatan aktif (perubahan berlaku setelah dokter menyetujui). Galat 422 tampil di bawah field dan fokus pindah ke field galat pertama.
+
+**Simpan atas catatan yang sudah berubah** ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)). Bila "Simpan" ditolak karena versinya lama, atau jawabannya berhasil tetapi belum pasti, pesan dengan tombol "Muat ulang" tampil di atas tombol form (`data-test="medical-record-conflict"`, komponen di [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md) §8) dan fokus pindah ke pesan itu. Isian yang sudah diketik tetap ada dan dapat disalin; isian yang tidak disentuh mengikuti isi terbaru yang ikut dimuat, dan "Simpan" tetap ditolak sampai dimuat ulang. "Muat ulang" membuka ulang halaman pada tab yang sama, lalu fokus ke tab aktif. Sesudah "Ajukan perubahan" berhasil, form dipasang ulang sehingga isi dan versinya sama-sama terbaru.
+
+Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan dari dokter lain" (`StaffVisitHistoryList`, `data-test="visit-history"`): tabel kunjungan pasien yang sama dari dokter lain, untuk dokter yang berhak dan untuk Superadmin; bagi Superadmin "dokter lain" berarti selain dokter kunjungan yang dibuka (aturan di [spec.md](spec.md)). Tidak tampil bila kosong.
 
 **Tab Odontogram.** `OdontogramPanel`; susunan dan teksnya milik [../07-odontogram/ui.md](../07-odontogram/ui.md). Domain ini hanya meneruskan `visitId`, `patientName`, `branchTimezone`, odontogram, detail, jenis gigi, dan `canRequestChange`.
 
-**Tab Lampiran** (`VisitFilesPanel`): kartu "Unggah lampiran" (hanya bila `can_manage_files`) lalu kartu "Lampiran kunjungan" berisi daftar lampiran (bagian 2.2).
+**Tab Lampiran** (`VisitFilesPanel`): kartu "Unggah lampiran" (hanya bila `can_manage_files`) lalu kartu "Lampiran kunjungan" berisi daftar lampiran (hanya bila `can_view_files`; bagian 2.2).
 
 **Tab Kontrol** (`VisitFollowUpsPanel`): tombol "Tambah jadwal kontrol" lalu daftar jadwal (bagian 2.3).
 
@@ -60,7 +72,8 @@ Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan
 
 - **Kartu "Unggah lampiran"** (`MedicalFileUpload`, `data-test="medical-file-upload"`): input berkas ganda (`accept=".jpg,.jpeg,.png,.pdf"`), teks bantu "JPG, JPEG, PNG, atau PDF. Maksimal 10 MB per file. Bisa memilih beberapa file sekaligus.", tombol "Unggah lampiran" (`data-test="medical-file-upload-button"`, memuat spinner selama proses). Galat unggah tampil di `data-test="medical-file-upload-error"`. Batas ukuran dan tipe diatur server; angkanya di [spec.md](spec.md) dan [backend.md](backend.md). Tidak ada aksi hapus; teks penjelas di bawah kartu (`medical-file-upload.tsx`): "Lampiran tidak dapat dihapus. Untuk mengganti, unggah file baru lalu sembunyikan yang lama."
 - **Kartu "Lampiran kunjungan"** (`MedicalFileList`, Data Table): kolom Berkas, Status, Diunggah, Aksi. Status berisi "Terlihat pasien" atau "Tersembunyi". Aksi per baris: sakelar "Tampilkan {nama} ke pasien" (hanya bila pengguna boleh mengatur visibilitas) dan tautan "Unduh {nama}" (ke `files.download`).
-- Pengguna tanpa izin lampiran melihat alert info "Anda belum punya izin melihat atau mengelola lampiran medis." sebagai pengganti daftar.
+- Tanpa `can_view_files`: alert info "Anda belum punya izin melihat atau mengelola lampiran medis." sebagai pengganti daftar.
+- `can_view_files` tanpa `can_manage_files` (Superadmin): daftar dengan status dan "Unduh", tanpa kartu "Unggah lampiran" dan tanpa sakelar.
 
 ### 2.3 Jadwal kontrol kunjungan
 
@@ -68,6 +81,7 @@ Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan
 - Daftar (`StaffFollowUpList`, Data Table): kolom Tanggal kontrol, Status, Saran kontrol, Aksi. Jadwal tanpa tanggal menampilkan "Tanpa tanggal kontrol". Status memakai `FollowUpStatusBadge` (nilai, label, dan tone di [spec.md §6](spec.md#6-istilah--enum)).
 - Menu aksi per baris (hanya bila `can_update_follow_ups` dan status masih `scheduled`): "Ubah", "Tandai selesai", "Batalkan jadwal kontrol".
 - **Sheet tambah/ubah** (`FollowUpSheet`, judul "Tambah jadwal kontrol {nama}" atau "Ubah jadwal kontrol {nama}"): field "Tanggal kontrol (opsional)" (isian tanggal berkalender `DateField`, [design/04-components/01-buttons-forms.md](../../design/04-components/01-buttons-forms.md) §9; "hari ini" mengikuti zona cabang; "Hapus tanggal" mengosongkannya; tanpa batas di browser, tanggal yang sudah lewat ditolak server) dan "Saran kontrol (opsional)", keterangan "Isi tanggal kontrol, saran kontrol, atau keduanya. Tanggal mengikuti waktu setempat cabang ({singkatan zona})." Tombol "Simpan".
+- **Versi baris** ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)): sheet ubah dan dialog status memegang versi baris yang disalin saat dibuka; menambah jadwal tidak memakai versi. Penolakan atau jawaban yang belum pasti tampil dengan "Muat ulang" (`data-test="follow-up-status-error"`), dan sheet atau dialog tetap terbuka.
 - **Dialog status** (`FollowUpStatusDialog`): "Tandai jadwal kontrol {nama} selesai?" dengan isi "Jadwal yang sudah selesai tidak dapat diubah lagi."; "Batalkan jadwal kontrol {nama}?" dengan isi "Pasien akan menerima notifikasi. Jadwal yang dibatalkan tidak dapat diubah lagi."
 
 ### 2.4 Visibilitas
@@ -75,14 +89,15 @@ Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan
 Kartu bertajuk "Yang terlihat pasien" dengan keterangan "Atur bagian catatan medis kunjungan ini yang dapat dilihat {nama} di portal pasien. Catatan internal tidak pernah terlihat pasien." Satu baris per field catatan medis berisi nama field, `VisibilityBadge` ("Terlihat pasien" atau "Tersembunyi"), dan sakelar. Field yang tidak pernah terlihat pasien (catatan internal) ditulis "{label} — tidak pernah terlihat pasien" tanpa sakelar.
 
 - Sakelar tidak optimistis: perubahan dikirim per field (PUT, `preserveScroll`), sakelar menampilkan spinner selama proses dan seluruh sakelar terkunci sampai selesai. Galat server tampil di alert bahaya (`data-test="visibility-error"`).
-- Tanpa izin mengatur visibilitas: semua sakelar nonaktif dan alert info (`data-test="visibility-no-permission"`) "Anda belum punya izin mengatur apa yang dilihat" dengan tombol "Minta izin ke dokter" (membuka sheet permintaan delegasi, bagian 2.6).
+- Tanpa izin mengatur visibilitas: semua sakelar nonaktif dan alert info (`data-test="visibility-no-permission"`) "Anda belum punya izin mengatur apa yang dilihat pasien." dengan tombol "Minta izin ke dokter" (membuka sheet permintaan delegasi, bagian 2.6).
+- Pembaca hanya-baca (`is_read_only_viewer`, Superadmin): tiap baris berisi nama field dan `VisibilityBadge` tanpa sakelar (nama sebagai teks biasa, bukan `label`), dan alert info (`data-test="visibility-no-permission"`) "Hanya dokter kunjungan atau asisten yang diberi izin yang dapat mengatur tampilan ini." tanpa tombol.
 - Catatan medis belum ada: alert info (`data-test="visibility-no-record"`) "Catatan medis kunjungan ini belum tersedia. Simpan catatan medis di tab Pemeriksaan terlebih dahulu agar pengaturan tampilan dapat disimpan."
 
 ### 2.5 Permintaan perubahan (`staff/change-requests/index`)
 
 - Judul "Permintaan perubahan". Tab status "Menunggu" dan "Selesai" (`aria-label="Status permintaan perubahan"`, `ChangeRequestStatusTabs`), kolom cari "Cari nama pasien, No. RM, atau pengaju".
 - Tabel (`ChangeRequestTable`, Data Table): kolom Pasien, Field, Pengaju, Waktu, Status. Klik baris membuka sheet detail.
-- **Sheet detail** (`ChangeRequestSheet`): No. RM, Dokter, Cabang, Pengaju, Diajukan, Diputuskan; perbandingan "Sebelum" dan "Sesudah" per field (`ChangeRequestComparison`); "Alasan"; "Catatan penolakan" bila ditolak; tautan "Buka kunjungan". Permintaan berstatus `pending` menampilkan tombol "Setujui" (utama) dan "Tolak" (outline merah).
+- **Sheet detail** (`ChangeRequestSheet`): No. RM, Dokter, Cabang, Pengaju, Diajukan, Diputuskan; perbandingan "Sebelum" dan "Sesudah" per field (`ChangeRequestComparison`; di bawah "Tindakan" satu pasang berlabel untuk tiap isian yang diusulkan, "Pilihan tindakan" dengan nama satu per baris atau "—" bila kosong, dan "Catatan tindakan"); "Alasan"; "Catatan penolakan" bila ditolak; tautan "Buka kunjungan". Permintaan berstatus `pending` menampilkan tombol "Setujui" (utama) dan "Tolak" (outline merah).
 - **Dialog tolak** (`RejectChangeRequestDialog`): kolom "Catatan penolakan", tombol "Kembali" dan "Tolak".
 - Galat 422 saat menyetujui (misalnya `conflict`) tampil sebagai alert bahaya di dalam sheet.
 
@@ -112,13 +127,13 @@ Kolom "Berlaku sampai" pada sheet "Beri delegasi" dan "Minta izin edit" menerima
 ### 2.7 Portal pasien
 
 - **Riwayat kunjungan** (`patient/visits/index`): judul "Riwayat kunjungan"; tab `patient-history-tabs` (`<nav aria-label="Riwayat">`) "Kunjungan" dan "Kontrol" yang menaut ke halaman `patient.visits.index` dan `patient.follow-ups.index`; chip "Saring anggota keluarga" hanya bila pasien punya lebih dari satu anggota keluarga; kolom cari "Cari riwayat kunjungan" dengan placeholder "Anggota keluarga, dokter, atau cabang". Tabel: Pasien, Tanggal, Dokter, Cabang, Aksi (tombol "Lihat kunjungan {nama} {tanggal}"). Kosong: "Belum ada riwayat kunjungan." Pencarian tanpa hasil: "Riwayat kunjungan tidak ditemukan. Periksa ejaan kata kunci."
-- **Detail kunjungan** (`patient/visits/show`): judul "Kunjungan {tanggal}"; alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik."; bagian field catatan medis yang terlihat pasien (`PatientVisitFields`, hanya field berstatus terlihat); bagian "Lampiran" dengan "{n} lampiran" dan daftar lampiran yang terlihat (`PatientVisitFileList`); bagian "Jadwal kontrol" (kosong: "Belum ada jadwal kontrol untuk kunjungan ini."); bagian "Odontogram" hanya-baca dengan "Jenis gigi" (`PatientVisitOdontogram`, isi milik [../07-odontogram/ui.md](../07-odontogram/ui.md)).
+- **Detail kunjungan** (`patient/visits/show`): judul "Kunjungan {tanggal}"; alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik."; bagian field catatan medis yang terlihat pasien (`PatientVisitFields`, hanya field berstatus terlihat; bagian Tindakan memuat nama pilihan satu per baris lalu catatannya); bagian "Lampiran" dengan "{n} lampiran" dan daftar lampiran yang terlihat (`PatientVisitFileList`); bagian "Jadwal kontrol" (kosong: "Belum ada jadwal kontrol untuk kunjungan ini."); bagian "Odontogram" hanya-baca dengan "Jenis gigi" (`PatientVisitOdontogram`, isi milik [../07-odontogram/ui.md](../07-odontogram/ui.md)).
 - **Jadwal kontrol** (`patient/follow-ups/index`): judul "Jadwal kontrol"; tombol "Daftar ke dokter"; kolom cari "Cari jadwal kontrol"; tabel Pasien, Kontrol, Dokter, Cabang, Saran kontrol, Status. Jadwal tanpa tanggal ditulis "Tanggal kontrol belum ditentukan"; tombol baris "Kontrol {tanggal}". Kosong: "Belum ada jadwal kontrol." Pencarian tanpa hasil: "Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci."
 - **Beranda pasien**: kartu "Kontrol berikutnya" (`NextFollowUpCard`) dengan tautan "Lihat jadwal kontrol"; kosong: "Belum ada jadwal kontrol berikutnya."
 
 ### 2.8 Tab klinis di profil pasien petugas
 
-`PatientTabs` (`<nav aria-label="Bagian pasien">`) memiliki tab Ringkasan, Kunjungan, Lampiran, Kontrol. Tab Kunjungan, Lampiran, dan Kontrol hanya ada bila `can_view_clinical`. Kunci query `tab` bernilai `summary`, `visits`, `files`, `follow-ups`. Tab Kunjungan: tabel kunjungan pasien dengan tautan "Lihat kunjungan" (nama aksesibel "Kunjungan {tanggal} · {dokter}") ke `staff.visits.show`. Isi tab dirakit `components/patients/patient-tab-content.tsx`: tab Kunjungan memakai `StaffVisitHistoryTable`, tab Lampiran memakai `PatientMedicalFileTable`, tab Kontrol memakai `StaffPatientFollowUpTable`. Ketiganya Data Table hanya-baca dengan kolom cari `q` dan paginasi, tanpa aksi tulis. Kartu "Kunjungan terakhir" di tab Ringkasan (`components/patients/patient-summary.tsx`) milik [01-auth-account](../01-auth-account/ui.md); datanya (`summary.recent_visits`) dari lingkup baca klinis, lihat [backend.md](backend.md).
+`PatientTabs` (`<nav aria-label="Bagian pasien">`) memiliki tab Ringkasan, Kunjungan, Lampiran, Kontrol. Tab Kunjungan, Lampiran, dan Kontrol hanya ada bila `can_view_clinical`. Kunci query `tab` bernilai `summary`, `visits`, `files`, `follow-ups`. Tab Kunjungan: tabel kunjungan pasien dengan tautan "Lihat kunjungan" (nama aksesibel "Kunjungan {tanggal} · {dokter}") ke `staff.visits.show`. Isi tab dirakit `components/patients/patient-tab-content.tsx`: tab Kunjungan memakai `StaffVisitHistoryTable`, tab Lampiran memakai `PatientMedicalFileTable`, tab Kontrol memakai `StaffPatientFollowUpTable`. Ketiganya Data Table hanya-baca dengan kolom cari `q` dan paginasi, tanpa aksi tulis. Superadmin melihat ketiga tab klinis; isi tab Lampiran mengikuti `can_view_files`. Kartu "Kunjungan terakhir" di tab Ringkasan (`components/patients/patient-summary.tsx`) milik [01-auth-account](../01-auth-account/ui.md); datanya (`summary.recent_visits`) dari lingkup baca klinis, lihat [backend.md](backend.md).
 
 ## 3. Komponen domain
 
@@ -127,6 +142,9 @@ Kolom "Berlaku sampai" pada sheet "Beri delegasi" dan "Minta izin edit" menerima
 | `VisitDetailHeader` | `components/visits/visit-detail-header.tsx` | Kunjungan petugas |
 | `MedicalRecordForm`, `MedicalRecordCard` | `components/visits/` | Tab Pemeriksaan |
 | `MedicalRecordReadonly` | `components/visits/medical-record-readonly.tsx` | Tab Pemeriksaan (tanpa hak ubah) |
+| `TreatmentInputs` | `components/visits/treatment-inputs.tsx` | Kartu Tindakan yang dapat diubah |
+| `TreatmentChoicesField` | `components/treatment-choices-field.tsx` | Isian "Pilihan tindakan" di halaman kunjungan dan wizard kalender |
+| `TreatmentSummary` | `components/treatment-summary.tsx` | Bagian Tindakan hanya-baca: kartu kunjungan petugas, detail kunjungan pasien, dan riwayat kunjungan di kalender |
 | `RequestChangeDialog` | `components/visits/request-change-dialog.tsx` | Form Pemeriksaan dan odontogram |
 | `ChangeRequestAlerts` | `components/visits/change-request-alerts.tsx` | Atas isi tab |
 | `VisibilityPanel`, `VisibilityBadge` | `components/visits/` | Tab Visibilitas, lampiran |
@@ -160,6 +178,7 @@ Teks umum (tombol "Simpan", "Batal", "Kembali", label kolom bersama) ada di [des
 | Info asisten tanpa hak simpan | Perubahan perlu persetujuan dokter. |
 | Konflik permintaan | Judul "Permintaan perubahan konflik"; isi "Permintaan perubahan catatan medis untuk {nama} mengalami konflik. Silakan ajukan ulang berdasarkan catatan terbaru." |
 | Tanpa perubahan | Tidak ada perubahan catatan medis yang diajukan. |
+| Isian Tindakan | Pilihan tindakan · Catatan tindakan · "Pilih tindakan" · "Cari tindakan" · "Tindakan tidak ditemukan. Tulis di Catatan tindakan." |
 | Visibilitas field | Terlihat pasien · Tersembunyi · {label} — tidak pernah terlihat pasien |
 | Tanpa izin lampiran | Anda belum punya izin melihat atau mengelola lampiran medis. |
 | Tanpa lampiran | Belum ada lampiran untuk kunjungan ini. |
@@ -167,7 +186,7 @@ Teks umum (tombol "Simpan", "Batal", "Kembali", label kolom bersama) ada di [des
 | Batas kontrol dokter | Hanya dokter kunjungan yang dapat menambah atau mengubah |
 | Info medis lengkap (pasien) | Untuk informasi medis lengkap, silakan minta ke petugas klinik. |
 | Tanpa izin visibilitas | Anda belum punya izin mengatur apa yang dilihat |
-| Simpanan klinis tertimpa (aturan yang diputuskan, belum ada di aplikasi; [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) | Catatan sudah diubah orang lain, muat ulang (teks final ikut [design/05-ux-writing](../../design/05-ux-writing.md)) |
+| Simpanan klinis ditolak atau belum pasti ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) | Teks tolakan dari server ([design/05-ux-writing-galat.md](../../design/05-ux-writing-galat.md) §10) · "Belum pasti tersimpan. Salin isian Anda bila masih diperlukan, lalu muat ulang untuk memeriksanya." · tombol "Muat ulang" |
 | Permintaan izin edit ganda ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)) | Permintaan Anda masih menunggu jawaban dokter. |
 | Masa berlaku izin edit lebih dari 30 hari ([spec.md §4.7](spec.md#47-delegasi-edit-medis)) | Berlaku sampai paling lama 30 hari dari sekarang. |
 | Tanpa catatan untuk visibilitas | Catatan medis kunjungan ini belum tersedia. Simpan catatan medis di tab Pemeriksaan terlebih dahulu agar pengaturan tampilan dapat disimpan. |
@@ -194,3 +213,72 @@ Dicek pada lebar 390, 768, dan 1440px.
 | 1440px (desktop) | h1 di dalam halaman (mulai 1024px); header kunjungan satu baris dengan tombol "Cetak PDF" di kanan; isi tab dalam lebar konten maksimum layout aplikasi. |
 
 Kontras dan fokus keyboard mengikuti [design/04-components](../../design/04-components/README.md): cincin fokus 2px `--ring` berjarak 2px pada tab pill dan semua kontrol; urutan tab keyboard mengikuti urutan visual.
+
+## 7. Bank tindakan (`admin/treatments`)
+
+Halaman pengelolaan daftar tindakan. Aturan hak dan nama ada di [spec-bank-tindakan.md](spec-bank-tindakan.md); route dan props di [backend.md §9](backend.md#9-bank-tindakan). Item menunya ada di [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1.
+
+### 7.1 Susunan
+
+Dari atas ke bawah:
+
+1. **Header:** h1 "Bank tindakan" (mulai 1024px) dan tombol utama "Tambah tindakan" di kanan (ikon `Plus`; penuh lebar dan 44px di ponsel, 40px mulai 768px). Tombol hanya ada bila pengguna boleh menambah (`can_create`).
+2. **Kalimat penjelas** (teks abu, selebar bacaan), menurut role pengguna. Akun dengan role Superadmin dan Admin memakai kalimat Superadmin.
+3. **Saringan "Cabang"** (hanya Superadmin): "Semua cabang" atau satu cabang, ditulis ke URL sebagai `branch_id`, dengan tombol "Reset" bila tersaring. Memilih cabang menampilkan semua tindakan yang berlaku di sana: tindakan semua cabang ditambah tindakan cabang itu. Galat `branch_id` dari server tampil di bawah pilihan.
+4. **Tabel** (Data Table tanpa cari, urut, paginasi, dan pilih baris).
+
+Sesudah menambah atau mengubah, halaman kembali ke daftar tanpa saringan.
+
+Di ponsel, bila paling sedikit satu baris di daftar bisa diubah, kolom tombol berlebar tetap di semua baris sehingga badge status lurus; bila tidak ada, kolom itu tidak memakan ruang.
+
+### 7.2 Kolom
+
+| Kolom | Isi | Ponsel |
+|---|---|---|
+| Nama | nama tindakan; nama panjang membungkus | baris 1 kiri |
+| Asal | "Bawaan", "Tambahan Superadmin", atau "Tambahan cabang" (teks abu, bukan badge) | baris 2 |
+| Berlaku di | "Semua cabang" atau nama cabang | baris 3, didahului "Berlaku di:" |
+| Status | badge success "Aktif" atau neutral "Nonaktif" | baris 1 kanan |
+| Aksi (judul hanya untuk pembaca layar) | tombol "Ubah" bernama "Ubah {nama}" (44px di ponsel, 32px mulai 768px); tidak ada bila baris tidak boleh diubah | kolom kanan, tiga baris |
+
+### 7.3 Panel
+
+`FormSheet` dengan tombol "Simpan" dan "Kembali". Setelah ditutup, fokus kembali ke tombol pembukanya. Setelah simpan gagal, fokus pindah ke isian galat pertama.
+
+| Keadaan panel | Isian |
+|---|---|
+| Tambah tindakan | "Nama tindakan" (paling panjang 100 karakter). "Cabang" hanya bila pengguna memegang lebih dari satu cabang aktif: tanpa pilihan awal, placeholder "Pilih cabang". Dengan satu cabang, server memakainya tanpa isian. Superadmin tidak memilih cabang. Tindakan baru selalu aktif, jadi tidak ada kotak centang. |
+| Ubah tindakan {nama} | "Nama tindakan" dan kotak centang "Tindakan aktif" |
+| Ubah tindakan bawaan | "Nama tindakan" hanya-baca dengan bantuan "Nama tindakan bawaan tidak bisa diganti." (nilainya tidak dikirim) dan kotak centang "Tindakan aktif" |
+
+Menonaktifkan tidak memakai dialog konfirmasi. Tidak ada aksi hapus. Galat nama bentrok tampil di bawah "Nama tindakan"; saat mengaktifkan kembali nama yang sudah dipakai, galatnya tampil di bawah kotak centang.
+
+### 7.4 Teks
+
+| Tempat | Teks |
+|---|---|
+| Judul halaman, judul tab, menu | Bank tindakan |
+| Penjelas, Superadmin | Tindakan yang bisa dipilih dokter. Tindakan yang Anda tambahkan berlaku di semua cabang. |
+| Penjelas, Admin cabang | Tindakan yang bisa dipilih dokter. Tindakan yang Anda tambahkan hanya berlaku di cabang Anda. |
+| Tombol dan judul panel tambah | Tambah tindakan |
+| Judul panel ubah | Ubah tindakan {nama} |
+| Label isian | Nama tindakan; Cabang; Tindakan aktif |
+| Placeholder cabang | Pilih cabang |
+| Bantuan status | Tindakan nonaktif tidak bisa dipilih lagi, tetapi tetap tampil di rekam medis yang sudah memakainya. |
+| Bantuan nama bawaan | Nama tindakan bawaan tidak bisa diganti. |
+| Daftar kosong | Belum ada tindakan. Tambah tindakan agar dokter bisa memilihnya. |
+| Tombol panel | Simpan; Kembali |
+
+Pesan galat dan toast datang dari server ([backend.md §9](backend.md#9-bank-tindakan)).
+
+### 7.5 Keadaan
+
+- **Memuat:** daftar datang bersama halaman; tombol "Simpan" menunjukkan proses saat menyimpan.
+- **Kosong:** tabel dan judul kolom tetap tampil dengan satu baris berisi teks daftar kosong.
+- **Galat validasi:** di bawah isian terkait (`aria-invalid` dan `aria-describedby`).
+- **Tanpa izin:** halaman galat 403 bersama.
+
+### 7.6 Responsif
+
+Dicek pada 390, 768, dan 1440px: tanpa gulir mendatar halaman. Di ponsel tabel menjadi daftar tiga baris, tombol utama penuh lebar, dan panel penuh layar dari bawah; mulai 768px panel dari kanan.
+

@@ -1,3 +1,4 @@
+import type { TreatmentChoice } from '@/components/visits/staff-visit';
 import type {
     CalendarMedicalRecord,
     CalendarWizard,
@@ -23,25 +24,34 @@ export const STEP_FIELDS: Record<WizardStep, MedicalRecordTextField[]> = {
     4: ['summary', 'recommendation'],
 };
 
-/** Langkah yang memuat field galat pertama (urut field catatan) dan id isiannya; null bila tanpa galat field. */
+/** Kunci galat dan isian pilihan tindakan; bukan field teks, jadi di luar `RECORD_FIELDS`. */
+export const TREATMENT_IDS_FIELD = 'treatment_ids';
+
+/** Urutan tampil isian wizard: pilihan tindakan berada di atas catatan tindakan. */
+const ERROR_ORDER = RECORD_FIELDS.flatMap((field) =>
+    field === 'treatment' ? [TREATMENT_IDS_FIELD, field] : [field],
+);
+
+/** Langkah yang memuat isian galat pertama (urut tampil) dan id isiannya; null bila tanpa galat isian. */
 export function firstErrorTarget(
     errors: Record<string, string>,
     reasonField: string,
 ): { step: WizardStep; elementId: string } | null {
-    const field = RECORD_FIELDS.find(
+    const key = ERROR_ORDER.find(
         (item) =>
             errors[item] !== undefined ||
             errors[`proposed_values.${item}`] !== undefined,
     );
 
-    if (field !== undefined) {
+    if (key !== undefined) {
+        const field = (
+            key === TREATMENT_IDS_FIELD ? 'treatment' : key
+        ) as MedicalRecordTextField;
         const step = (
             Object.keys(STEP_FIELDS).map(Number) as WizardStep[]
         ).find((item) => STEP_FIELDS[item].includes(field));
 
-        return step === undefined
-            ? null
-            : { step, elementId: `wizard-${field}` };
+        return step === undefined ? null : { step, elementId: `wizard-${key}` };
     }
 
     return errors[reasonField] === undefined
@@ -59,6 +69,8 @@ export type WizardChanges = {
     direct: MedicalRecordTextField[];
     request: MedicalRecordTextField[];
     visibility: MedicalRecordTextField[];
+    /** Cara kirim pilihan tindakan yang berubah; null bila tidak berubah. */
+    treatmentChoices: 'direct' | 'request' | null;
 };
 
 export function initialValues(
@@ -99,11 +111,28 @@ export function isFieldChanged(
     return values[field] !== (wizard.record?.[field] ?? '');
 }
 
+/** Pilihan tindakan dibandingkan sebagai himpunan: urutan berbeda bukan perubahan. */
+export function areChoicesChanged(
+    wizard: CalendarWizard,
+    choices: TreatmentChoice[],
+): boolean {
+    const saved = new Set(
+        wizard.record?.treatment_choices.map((choice) => choice.id),
+    );
+
+    return (
+        saved.size !== choices.length ||
+        choices.some((choice) => !saved.has(choice.id))
+    );
+}
+
 export function computeChanges(
     wizard: CalendarWizard,
     values: WizardValues,
     visibility: WizardVisibility,
+    choices: TreatmentChoice[],
 ): WizardChanges {
+    const treatmentMode = fieldMode(wizard, 'treatment');
     const saved = initialVisibility(wizard);
     const changed = RECORD_FIELDS.filter((field) =>
         isFieldChanged(wizard, values, field),
@@ -121,7 +150,27 @@ export function computeChanges(
                   (field) => visibility[field] !== saved[field],
               )
             : [],
+        treatmentChoices:
+            treatmentMode !== 'readonly' && areChoicesChanged(wizard, choices)
+                ? treatmentMode
+                : null,
     };
+}
+
+export function hasRequest(changes: WizardChanges): boolean {
+    return changes.request.length > 0 || changes.treatmentChoices === 'request';
+}
+
+/** Bagian yang berubah untuk satu cara kirim; "Tindakan" sekali walau pilihan dan catatannya sama-sama berubah. */
+export function changedSections(
+    changes: WizardChanges,
+    mode: 'direct' | 'request',
+): MedicalRecordTextField[] {
+    return RECORD_FIELDS.filter(
+        (field) =>
+            changes[mode].includes(field) ||
+            (field === 'treatment' && changes.treatmentChoices === mode),
+    );
 }
 
 export function hasChanges(changes: WizardChanges): boolean {
@@ -129,7 +178,7 @@ export function hasChanges(changes: WizardChanges): boolean {
         changes.direct.length +
             changes.request.length +
             changes.visibility.length >
-        0
+            0 || changes.treatmentChoices !== null
     );
 }
 
@@ -142,25 +191,35 @@ export function savePlan(wizard: CalendarWizard, changes: WizardChanges) {
     return {
         patch:
             changes.direct.length > 0 ||
+            changes.treatmentChoices === 'direct' ||
             (wizard.mode === 'direct' &&
                 !wizard.has_record &&
-                changes.request.length > 0),
-        changeRequest: changes.request.length > 0,
+                hasRequest(changes)),
+        changeRequest: hasRequest(changes),
         visibility: changes.visibility,
     };
 }
 
-/** Isian terpilih untuk body; string kosong dikirim null (middleware server juga mengubahnya). */
+/**
+ * Isian terpilih untuk body; string kosong dikirim null (middleware server juga mengubahnya). `choices` null = pilihan
+ * tindakan tidak ikut; daftar kosong = semua dilepas.
+ */
 export function pickValues(
     values: WizardValues,
     fields: MedicalRecordTextField[],
-): Partial<Record<MedicalRecordTextField, string | null>> {
-    return Object.fromEntries(
-        fields.map((field) => [
-            field,
-            values[field] === '' ? null : values[field],
-        ]),
-    );
+    choices: TreatmentChoice[] | null,
+) {
+    return {
+        ...Object.fromEntries(
+            fields.map((field) => [
+                field,
+                values[field] === '' ? null : values[field],
+            ]),
+        ),
+        ...(choices === null
+            ? {}
+            : { [TREATMENT_IDS_FIELD]: choices.map((choice) => choice.id) }),
+    };
 }
 
 export function fieldLabels(

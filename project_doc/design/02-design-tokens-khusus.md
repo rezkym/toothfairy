@@ -41,7 +41,7 @@ Rencana penggantian ukuran arbitrer berlaku pada lima komponen kit yang disebut 
 |---|---|---|
 | `components/ui/tooltip.tsx:49` | `rounded-[2px]`, `translate-y-[calc(-50%_-_2px)]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
 | `components/ui/checkbox.tsx:15` | `rounded-[4px]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
-| `components/ui/select.tsx:68`, `components/ui/dropdown-menu.tsx:43,231` | `min-w-[8rem]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
+| `components/ui/select.tsx:69`, `components/ui/dropdown-menu.tsx:43,231` | `min-w-[8rem]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
 | `components/ui/sidebar.tsx:329` | `w-[2px]` (`SidebarRail`, tanpa pemakai) | Ikut dicopot bersama `SidebarRail` ([03-layout-navigation-sidebar.md](03-layout-navigation-sidebar.md) §2.1) |
 
 **Keadaan kode di luar rencana di atas:** `components/ui/dialog.tsx:58` juga memuat nilai arbitrer (`top-[50%] left-[50%] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%]`). Untuk berkas dialog tidak ada rencana tertulis.
@@ -58,7 +58,7 @@ Rencana penggantian ukuran arbitrer berlaku pada lima komponen kit yang disebut 
 | `odontogram.css:103` | `--odo-line-delay` bawaan 300 ms pada `.odo-line` | Jeda gambar garis gusi |
 | `odontogram.css:114` | 480 ms pada `.odo-line-bone` (`.odo-line-measured` cadangan 480 ms) | Jeda garis tulang |
 | `odontogram.css:730–740` | di `.odo-detail-view`: gusi 420 ms, tulang/pita 600 ms | Jeda animasi layar detail |
-| `odontogram.css:1397` | `--odo-line-dash: calc(var(--odo-line-k, 1) * 1.01)` | Rumus turunan panjang garis putus (faktor 1,01 menutup celah pembulatan) |
+| `odontogram.css:1428` | `--odo-line-dash: calc(var(--odo-line-k, 1) * 1.01)` | Rumus turunan panjang garis putus (faktor 1,01 menutup celah pembulatan) |
 | `components/odontogram/animated-height.tsx:5,29–33` | `EDGE_PAD_PX = 8`, `duration-300 ease-out motion-reduce:transition-none` | Rencana: transisi tinggi memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan kode terpisah) |
 | `components/odontogram/arch-flags.tsx:55` | `shadow-[inset_0_0_0_1px_var(--input)]` | Rencana: bayangan 1 px memakai token resmi |
 | `components/odontogram/arch-tooth.tsx:167` | `gap-[calc(var(--odo-mm)*var(--odo-stack-gap))]` | Rencana: rumus jarak grafik gigi memakai token resmi |

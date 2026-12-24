@@ -11,6 +11,7 @@ use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\Models\Role;
 
 /**
  * D-341 (keputusan user 2 Des 2026 + keputusan orchestrator Q5, Q6, Q10, Q12): prop `summary` di `staff/patients/show` untuk
@@ -81,12 +82,13 @@ it('D-341 Q12: recent_visits = 3 kunjungan terbaru (started_at turun, id turun) 
         ->and($recent[0])->toMatchArray(['doctor_name' => 'drg. Rina Pertama', 'branch_name' => 'Cabang Melati', 'branch_timezone' => 'Asia/Jakarta']);
 });
 
-it('D-341 Q12, D-242, D-244: Admin cabang dan Superadmin menerima recent_visits null dan tidak ada data kunjungan di respons', function (string $actor) {
+it('D-341 Q12, D-242, D-244: Admin cabang dan Superadmin tanpa medical-records.view menerima recent_visits null dan tidak ada data kunjungan di respons', function (string $actor) {
     ($this->makeVisit)('2036-02-01 01:00:00');
     $user = match ($actor) {
         'admin' => User::factory()->adminOf($this->branch)->withCurrentConsent()->create(),
         'superadmin' => User::factory()->withCurrentConsent()->create()->assignRole('superadmin'),
     };
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
 
     foreach ([[], ['tab' => 'visits']] as $query) {
         $page = ($this->open)($user, $query);

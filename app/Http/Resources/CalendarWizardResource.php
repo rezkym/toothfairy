@@ -9,6 +9,7 @@ use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
 use App\Models\Visit;
 use App\Support\MedicalRecordVisibilities;
+use App\Support\TreatmentChoices;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Lang;
@@ -19,8 +20,8 @@ use Illuminate\Support\Facades\Lang;
  */
 class CalendarWizardResource extends JsonResource
 {
-    /** @param bool $canViewVisit hasil `VisitPolicy::view`, dihitung sekali oleh pemanggil (juga dasar `visit_url`). */
-    public function __construct(private readonly ?Visit $visit, private readonly bool $canViewVisit)
+    /** @param bool $mayReceiveContent `VisitPolicy::view` dan bukan pembaca semua rekam medis; dihitung sekali oleh pemanggil. */
+    public function __construct(private readonly ?Visit $visit, private readonly bool $mayReceiveContent)
     {
         parent::__construct($visit);
     }
@@ -31,7 +32,7 @@ class CalendarWizardResource extends JsonResource
         if ($this->visit === null) {
             return $this->inactive('no_visit');
         }
-        if (! $this->canViewVisit) {
+        if (! $this->mayReceiveContent) {
             return $this->inactive('forbidden');
         }
 
@@ -52,14 +53,19 @@ class CalendarWizardResource extends JsonResource
         };
         $canManageFiles = $user->can('manageMedicalFiles', $visit);
         $texts = $this->texts($record);
+        $choices = TreatmentChoices::forScreen($record);
+        // D-1029: daftar tindakan hanya bila bagian Tindakan boleh diisi atau diajukan.
+        $offersTreatments = in_array(MedicalRecordField::Treatment->value, [...$direct, ...$requestFields], true);
 
         return [
             'active' => true, 'reason' => null, 'mode' => $mode,
             'direct_fields' => $direct, 'request_fields' => $requestFields,
             'can_manage_visibility' => $user->can('updateVisibility', $visit), 'can_manage_files' => $canManageFiles,
             'has_record' => $record !== null,
-            'has_content' => $record !== null && array_filter($texts, fn (?string $value): bool => $value !== null && $value !== '') !== [],
-            'record' => $texts,
+            'has_content' => $choices !== [] || array_filter($texts, fn (?string $value): bool => $value !== null && $value !== '') !== [],
+            'record' => [...$texts, TreatmentChoices::FIELD => $choices],
+            'record_version' => $record->version ?? 0,
+            'treatment_options' => $offersTreatments ? TreatmentChoices::options($visit->branch_id) : [],
             'fields' => $this->fields($record),
             'files' => $canManageFiles ? StaffMedicalFileResource::listFor(Visit::query()->whereKey($visit->id), $request) : [],
         ];
@@ -108,7 +114,7 @@ class CalendarWizardResource extends JsonResource
         return [
             'active' => false, 'reason' => Lang::string("queue.calendar.wizard_reason.{$reason}"), 'mode' => null,
             'direct_fields' => [], 'request_fields' => [], 'can_manage_visibility' => false, 'can_manage_files' => false,
-            'has_record' => false, 'has_content' => false, 'record' => null, 'fields' => [], 'files' => [],
+            'has_record' => false, 'has_content' => false, 'record' => null, 'record_version' => 0, 'treatment_options' => [], 'fields' => [], 'files' => [],
         ];
     }
 }

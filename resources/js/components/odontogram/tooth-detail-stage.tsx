@@ -100,6 +100,7 @@ export function ToothDetailStage({
             <ToothDetailWorkbench
                 tooth={tooth}
                 stage={level}
+                scope={form.scope}
                 editable={editable}
                 marks={[...recorded.marks, ...pendingMarks(form)]}
                 recorded={recorded}

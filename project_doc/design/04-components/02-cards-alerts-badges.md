@@ -17,7 +17,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 **Anatomi.** `Card` dengan bagian opsional `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` (`ui/card.tsx:5–62`). Bawaan `Card`: `flex flex-col gap-4 rounded-2xl border p-4 shadow-none md:p-5` berlatar `card` (`card.tsx:9–11`). Bagian-bagian memberi `px-6` sendiri (`card.tsx:22,52,62`).
 
-**Varian dan keadaan.** Varian dibuat lewat `className` pada `Card`, bukan varian kit: `border-0 bg-muted` (kartu angka, catatan internal: `visits/medical-record-card.tsx:37`), `bg-brand-pink-soft` (sorotan). Kartu yang menjadi landmark memakai `role="region"` dan `aria-labelledby` ke judulnya. Kartu tidak punya keadaan hover/fokus sendiri; bila seluruh kartu adalah tautan, tautan di dalamnya yang memegang fokus.
+**Varian dan keadaan.** Varian dibuat lewat `className` pada `Card`, bukan varian kit: `border-0 bg-muted` (kartu angka, catatan internal: `visits/medical-record-card.tsx:55`), `bg-brand-pink-soft` (sorotan). Kartu yang menjadi landmark memakai `role="region"` dan `aria-labelledby` ke judulnya. Kartu tidak punya keadaan hover/fokus sendiri; bila seluruh kartu adalah tautan, tautan di dalamnya yang memegang fokus.
 
 **Token.** `card`, `card-foreground`, `border`, `muted`, `brand-pink-soft`; radius kartu; tanpa bayangan. Lihat [../02-design-tokens.md](../02-design-tokens.md) dan [../02-design-tokens-ukuran.md](../02-design-tokens-ukuran.md) §7.3 Radius.
 
@@ -86,7 +86,7 @@ Hanya `danger` diumumkan segera (`role="alert"`); yang lain `role="status"` (`al
 |---|---|---|
 | Dashboard petugas (`pages/staff/dashboard.tsx:135–153`) | label di dalam cip putih (`rounded-lg bg-card px-2.5 py-1 text-xs font-semibold shadow-xs`) di kiri atas; angka rata kanan `text-3xl font-semibold tracking-tight tabular-nums`; `Card` `gap-3 border-0 bg-muted p-3 md:p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4 md:gap-4` |
 | Antrean petugas (`pages/staff/queue/show.tsx:606–621`) | label `text-sm text-muted-foreground` di atas angka `text-2xl font-bold tabular-nums`; `Card` `gap-0 border-0 bg-muted p-4` | grid `grid-cols-2 gap-3 md:grid-cols-4` |
-| Laporan (`pages/staff/reports/index.tsx:229–271`) | sama dengan antrean petugas; `Card` memakai `max-md:last:odd:col-span-2` (`:257`) sehingga kartu ganjil terakhir melebar dua kolom di ponsel; angka diformat `toLocaleString('id-ID')` | tiga grup: "Pendaftaran" (lima kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-5` (`:159–164,252`), "Pasien" (dua kartu) `grid-cols-2 gap-3 md:gap-4` (`:165–170,252`), dan "Waktu praktik" (empat kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-4` di baris sendiri, sehingga di 390 px dua baris berisi dua kartu dan mulai 768 px satu baris (`:172–177,252`) |
+| Laporan (`pages/staff/reports/index.tsx:246–288`) | sama dengan antrean petugas; `Card` memakai `max-md:last:odd:col-span-2` (`:274`) sehingga kartu ganjil terakhir melebar dua kolom di ponsel; angka diformat `toLocaleString('id-ID')` | tiga grup: "Pendaftaran" (lima kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-5` (`:180–185,269`), "Pasien" (dua kartu) `grid-cols-2 gap-3 md:gap-4` (`:186–191,269`), dan "Waktu praktik" (empat kartu) `grid-cols-2 gap-3 md:gap-4` ditambah `md:grid-cols-4` di baris sendiri, sehingga di 390 px dua baris berisi dua kartu dan mulai 768 px satu baris (`:193–198,269`) |
 
 Gaya angka (30 px/600 pada dashboard vs 24 px/700 pada laporan dan antrean) belum diseragamkan: [../../09-open-items.md](../../09-open-items.md#oq-126).
 
@@ -196,12 +196,12 @@ Garis kiri 4 px baris ringkasan pasien memakai peta pendamping `APPOINTMENT_TONE
 | Undangan asisten | `pending` warning · `accepted` success · `expired` neutral · `revoked` neutral | `assistants/assistant-options.ts:34–39` |
 | Delegasi | `active` success · `expired` neutral · `revoked` neutral | `delegations/delegation-options.ts:28–35` |
 | Permintaan delegasi | `pending` warning · `approved` success · `rejected` danger | `delegations/delegation-options.ts:84–92` |
-| Permintaan perubahan medis | `pending` warning · `approved` success · `rejected` danger · `conflict` danger | `change-requests/change-request-options.ts:49–59` |
-| Tindak lanjut | `scheduled` info · `completed` success · `cancelled` neutral | `follow-ups/follow-up.ts:40–44` |
+| Permintaan perubahan medis | `pending` warning · `approved` success · `rejected` danger · `conflict` danger | `change-requests/change-request-options.ts:51–61` |
+| Tindak lanjut | `scheduled` info · `completed` success · `cancelled` neutral | `follow-ups/follow-up.ts:45–49` |
 | Koneksi WhatsApp | `connected` success · `disconnected` danger · `needs_pairing` warning · `not_configured` neutral | `admin/whatsapp-number-table.tsx:36–41` |
 | Pengiriman WhatsApp | `queued` neutral · `attempted` info · `accepted_by_client` success · `failed` danger · `connection_disconnected` danger · “Tidak dikirim” (label server untuk `failed` yang ditutup karena jawaban tidak boleh) neutral | `admin/whatsapp-delivery-table.tsx:28–34`, `admin/whatsapp-message-columns.tsx` |
 | Penanda daftar terdampak di sesi | “Terdampak” warning · “Tanpa akun” warning (penanda tindak lanjut petugas; dibedakan dari badge status di sebelahnya oleh teks) | `sessions/session-cells.tsx`, `sessions/affected-appointments.tsx` |
-| Akun, aktif/nonaktif | aktif success · nonaktif neutral (pengguna, dokter, cabang, jenis kondisi gigi, teks persetujuan) | `admin/user-cells.tsx:65`, `doctors/doctor-columns.tsx:94`, `branches/branch-columns.tsx:98`, `admin/tooth-condition-table.tsx:86`, `admin/consent-text-table.tsx:90` |
+| Akun, aktif/nonaktif | aktif success · nonaktif neutral (pengguna, dokter, cabang, jenis kondisi gigi, tindakan, teks persetujuan) | `admin/user-cells.tsx:65`, `doctors/doctor-columns.tsx:94`, `branches/branch-columns.tsx:98`, `admin/tooth-condition-table.tsx:86`, `admin/treatment-table.tsx:84`, `admin/consent-text-table.tsx:90` |
 | Peran pengguna, label bidang perubahan | `neutral` | `admin/user-cells.tsx:28`, `visits/request-change-dialog.tsx:104` |
 | Sumber pendaftaran | bukan badge; teks kecil di baris kedua | [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md) |
 

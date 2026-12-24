@@ -161,6 +161,7 @@ describe('layar detail gigi', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
         expect(put.mock.calls[0][1]).toEqual({
+            base_version: 0,
             entries: [
                 {
                     tooth_number: 23,
@@ -273,6 +274,7 @@ describe('detail gigi bertahap', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
         expect(put.mock.calls[0][1]).toEqual({
+            base_version: 0,
             entries: [
                 {
                     tooth_number: 23,

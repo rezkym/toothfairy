@@ -22,10 +22,14 @@ export type MedicalRecordFieldKey =
     | 'recommendation'
     | 'internal_note';
 
+/** Satu tindakan dari bank: id dan nama (pilihan tersimpan memakai salinan nama saat dipilih). */
+export type TreatmentChoice = { id: number; name: string };
+
 export type StaffMedicalRecord = Record<
     MedicalRecordFieldKey,
     string | null
 > & {
+    treatment_choices: TreatmentChoice[];
     version: number | null;
 };
 
@@ -60,6 +64,7 @@ export type MedicalRecordChanges = {
     fields: { key: ChangeRequestFieldKey; label: string }[];
     proposedValues: Partial<Record<MedicalRecordFieldKey, string>> & {
         odontogram?: OdontogramPayloadEntry[];
+        treatment_ids?: number[];
     };
 };
 
@@ -78,4 +83,6 @@ export type StaffVisibility = {
     can_update: boolean;
     record_exists: boolean;
     request_permission_url: string | null;
+    /** Pembaca semua rekam medis (Superadmin): status tampil tanpa switch. */
+    is_read_only_viewer: boolean;
 };

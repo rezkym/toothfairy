@@ -15,7 +15,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 // Props tab Kontrol petugas [D-189, MT-T6.8-02, MED-07, D-188]: `follow_ups` (+ `can_update_follow_ups`) di staff/visits/show dan staff/patients/show.
-const STAFF_FOLLOW_UP_KEYS = ['id', 'due_on', 'note', 'status', 'status_label', 'can_update'];
+const STAFF_FOLLOW_UP_KEYS = ['id', 'due_on', 'note', 'status', 'status_label', 'can_update', 'version'];
 
 beforeEach(function () {
     $this->withoutVite();
@@ -43,6 +43,7 @@ beforeEach(function () {
     $this->item = fn (FollowUp $followUp, bool $canUpdate) => [
         'id' => $followUp->id, 'due_on' => $followUp->due_on?->toDateString(), 'note' => $followUp->note,
         'status' => $followUp->status->value, 'status_label' => $followUp->status->label(), 'can_update' => $canUpdate,
+        'version' => (int) DB::table('follow_ups')->where('id', $followUp->id)->value('version'),
     ];
     $this->visitUrl = fn (?Visit $visit = null): string => '/staff/visits/'.($visit ?? $this->visit)->id;
     $this->patientUrl = fn (): string => route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'follow-ups']);
@@ -61,12 +62,20 @@ it('MED-07, D-189: visits/show mengirim follow_ups kunjungan itu (id turun) deng
     expect(array_keys($props['follow_ups'][0]))->toBe(STAFF_FOLLOW_UP_KEYS);
 });
 
+it('PK-40: baris tindak lanjut membawa versi simpanannya di kedua halaman', function () {
+    $followUp = ($this->followUp)($this->visit, ['note' => 'Sudah diubah dua kali']);
+    DB::table('follow_ups')->where('id', $followUp->id)->update(['version' => 3]);
+
+    $this->actingAs($this->owner)->get(($this->visitUrl)())->assertInertia(fn (Assert $page) => $page->where('follow_ups.0.version', 3));
+    $this->get(($this->patientUrl)())->assertInertia(fn (Assert $page) => $page->where('follow_ups.data.0.version', 3));
+});
+
 it('MED-07, D-189: visits/show tanpa tindak lanjut mengirim follow_ups kosong', function () {
     $this->actingAs($this->owner)->get(($this->visitUrl)())
         ->assertInertia(fn (Assert $page) => $page->where('follow_ups', [])->where('can_update_follow_ups', true));
 });
 
-it('D-188, D-189: asisten dalam scope melihat tab hanya-baca (semua can_update false); dokter lain 404; Superadmin 403', function () {
+it('D-188, D-189: asisten dalam scope melihat tab hanya-baca (semua can_update false); dokter lain 404; Superadmin membaca tanpa hak ubah', function () {
     $followUp = ($this->followUp)($this->visit, ['due_on' => '2026-11-20']);
     $this->actingAs($this->assistant)->get(($this->visitUrl)())->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('follow_ups', [($this->item)($followUp, false)])->where('can_update_follow_ups', false));
@@ -74,7 +83,8 @@ it('D-188, D-189: asisten dalam scope melihat tab hanya-baca (semua can_update f
     $otherDoctor = User::factory()->doctor()->withCurrentConsent()->create();
     $this->actingAs($otherDoctor)->get(($this->visitUrl)())->assertNotFound();
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    $this->actingAs($superadmin)->get(($this->visitUrl)())->assertForbidden();
+    $this->actingAs($superadmin)->get(($this->visitUrl)())->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('follow_ups', [($this->item)($followUp, false)])->where('can_update_follow_ups', false));
 });
 
 it('D-188, D-189: dokter pemilik tanpa medical-records.edit melihat tab tetapi tanpa hak ubah', function () {
@@ -111,14 +121,14 @@ it('D-189, domains/06-clinical-records/backend.md §4: patients/show tidak memua
         ->assertDontSee('Milik Dokter Lain')->assertDontSee('Pasien Lain');
 });
 
-it('D-189: patients/show untuk asisten hanya scope praktik aktif dan hanya-baca; tanpa medical-records.view atau Superadmin follow_ups kosong', function () {
+it('D-189: patients/show untuk asisten hanya scope praktik aktif dan hanya-baca, Superadmin membaca tanpa hak ubah; tanpa medical-records.view follow_ups kosong', function () {
     $own = ($this->followUp)($this->visit, ['due_on' => '2026-11-20', 'note' => 'Dalam Scope']);
     $this->actingAs($this->assistant)->get(($this->patientUrl)())->assertOk()
         ->assertInertia(fn (Assert $page) => $page->has('follow_ups.data', 1)->where('follow_ups.data.0.id', $own->id)->where('follow_ups.data.0.can_update', false));
 
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($superadmin)->get(($this->patientUrl)())->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('follow_ups', null))->assertDontSee('Dalam Scope');
+        ->assertInertia(fn (Assert $page) => $page->has('follow_ups.data', 1)->where('follow_ups.data.0.id', $own->id)->where('follow_ups.data.0.can_update', false));
 
     Role::findByName('assistant')->revokePermissionTo('medical-records.view');
     $this->actingAs($this->assistant)->get(($this->patientUrl)())->assertOk()

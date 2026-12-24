@@ -11,10 +11,13 @@ use App\Models\DoctorBranch;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\MedicalRecordVisibility;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -45,7 +48,7 @@ it('MED-02, D-167: dokter pemilik membuka halaman dengan header, catatan kosong 
         ])
         ->where('medicalRecord', [
             'complaint' => null, 'findings' => null, 'diagnosis' => null, 'treatment' => null, 'medication' => null,
-            'summary' => null, 'recommendation' => null, 'internal_note' => null, 'version' => null,
+            'summary' => null, 'recommendation' => null, 'internal_note' => null, 'treatment_choices' => [], 'version' => null,
         ])
         ->where('can', ['update_medical_record' => true, 'request_change' => false]));
     $this->assertDatabaseCount('medical_records', 0);
@@ -61,7 +64,7 @@ it('MED-02, D-167: field memuat isi, version dan hanya kunci whitelist tanpa kol
     ]);
     $props = ($this->open)(($this->actor))->assertOk()->assertInertia(fn (Assert $page) => ($this->contract)($page))->inertiaProps();
     expect(array_keys($props['visit']))->toBe(['id', 'patient_name', 'medical_record_number', 'doctor_name', 'branch_name', 'branch_timezone', 'started_at'])
-        ->and(array_keys($props['medicalRecord']))->toBe(['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note', 'version'])
+        ->and(array_keys($props['medicalRecord']))->toBe(['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note', 'treatment_choices', 'version'])
         ->and($props['medicalRecord']['diagnosis'])->toBe('Diagnosis fiktif')
         ->and($props['medicalRecord']['internal_note'])->toBe('Catatan privat fiktif')
         ->and($props['medicalRecord']['version'])->toBe(3)
@@ -156,12 +159,12 @@ it('MED-02, D-167: asisten dalam scope 200 dengan internal_note dan tanpa hak si
     ($this->open)(($assistant))->assertOk();
 });
 
-it('D-167: superadmin, role lain, tanpa permission, pasien dan tamu ditolak', function () {
+it('D-167: superadmin berizin membaca; superadmin tanpa permission, role lain, tanpa permission, pasien dan tamu ditolak', function () {
     MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis privat']);
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    ($this->open)(($superadmin))->assertForbidden()->assertDontSee('Diagnosis privat');
-    $superadmin->givePermissionTo('medical-records.view');
-    ($this->open)(($superadmin))->assertForbidden();
+    ($this->open)(($superadmin))->assertOk()->assertSee('Diagnosis privat');
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
+    ($this->open)(($superadmin->fresh()))->assertForbidden()->assertDontSee('Diagnosis privat');
 
     $plain = User::factory()->withCurrentConsent()->create();
     ($this->open)(($plain))->assertForbidden();
@@ -233,3 +236,80 @@ it('MED-04, D-176: pengajuan butuh record dan hak create, konflik hanya perminta
     Role::findByName('assistant')->revokePermissionTo('medical-records.request-change');
     ($this->open)($assistant)->assertInertia(fn (Assert $page) => $page->where('can.request_change', false));
 });
+
+/**
+ * Bank tindakan uji (D-1029): tiga aktif yang berlaku di Cabang Utama (urutan tampil bukan urutan id), satu nonaktif, dan satu
+ * milik cabang lain. Catatan kunjungan memilih "Tambal gigi" lalu tindakan nonaktif itu, dan pernah melepas "Scaling".
+ *
+ * @return array<string, Treatment>
+ */
+function staffVisitTreatments(Visit $visit): array
+{
+    $bank = [
+        'scaling' => Treatment::factory()->create(['name' => 'Scaling', 'sort_order' => 2]),
+        'filling' => Treatment::factory()->create(['name' => 'Tambal gigi', 'sort_order' => 1]),
+        'local' => Treatment::factory()->forBranch($visit->branch)->create(['name' => 'Paket scaling anak', 'sort_order' => 2]),
+        'inactive' => Treatment::factory()->inactive()->create(['name' => 'Aplikasi fluor', 'sort_order' => 0]),
+        'foreign' => Treatment::factory()->forBranch(Branch::factory()->create(['name' => 'Cabang Barat']))->create(['name' => 'Paket Barat', 'sort_order' => 0]),
+    ];
+    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $bank['scaling']->id, 'treatment_name' => 'Scaling', 'superseded_at' => now()]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $bank['filling']->id, 'treatment_name' => 'Tambal gigi']);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $bank['inactive']->id, 'treatment_name' => 'Aplikasi fluor']);
+    $bank['filling']->update(['name' => 'Tambal gigi komposit']);
+
+    return $bank;
+}
+
+it('D-1026, D-1029: pilihan berlaku dikirim dengan salinan nama urut dipilih, dan daftar pilihan hanya tindakan aktif yang berlaku di cabang kunjungan', function () {
+    $bank = staffVisitTreatments($this->visit);
+
+    $props = ($this->open)($this->actor)->assertOk()->assertDontSee('Paket Barat')->inertiaProps();
+
+    expect($props['medicalRecord']['treatment_choices'])->toBe([
+        ['id' => $bank['filling']->id, 'name' => 'Tambal gigi'], ['id' => $bank['inactive']->id, 'name' => 'Aplikasi fluor'],
+    ])->and($props['treatmentOptions'])->toBe([
+        ['id' => $bank['filling']->id, 'name' => 'Tambal gigi komposit'],
+        ['id' => $bank['scaling']->id, 'name' => 'Scaling'],
+        ['id' => $bank['local']->id, 'name' => 'Paket scaling anak'],
+    ]);
+});
+
+it('D-1029: daftar pilihan terisi untuk asisten yang boleh menyimpan langsung atau mengajukan perubahan', function (bool $delegated) {
+    staffVisitTreatments($this->visit);
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
+    if ($delegated) {
+        MedicalEditDelegation::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->branch->id, 'assistant_user_id' => $assistant->id]);
+    }
+
+    $props = ($this->open)($assistant)->assertOk()->inertiaProps();
+
+    expect($props['can'])->toBe(['update_medical_record' => $delegated, 'request_change' => true])
+        ->and(array_column($props['treatmentOptions'], 'name'))->toBe(['Tambal gigi komposit', 'Scaling', 'Paket scaling anak']);
+})->with(['mengajukan saja' => false, 'berdelegasi' => true]);
+
+it('D-1029: akun yang hanya membaca mendapat pilihan berlaku tanpa daftar pilihan dan tanpa query bank tindakan', function (string $role) {
+    $bank = staffVisitTreatments($this->visit);
+    if ($role === 'superadmin') {
+        $viewer = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    } else {
+        $viewer = User::factory()->doctor()->withCurrentConsent()->create();
+        $otherDoctor = $viewer->doctor()->sole();
+        DoctorBranch::factory()->create(['doctor_id' => $otherDoctor->id, 'branch_id' => $this->branch->id]);
+        Visit::factory()->create(['patient_id' => $this->visit->patient_id, 'doctor_id' => $otherDoctor->id, 'branch_id' => $this->branch->id, 'started_at' => now()->subYear()]);
+    }
+
+    DB::enableQueryLog();
+    try {
+        $props = ($this->open)($viewer)->assertOk()->inertiaProps();
+        $bankQueries = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query): bool => str_contains($query, 'from `treatments`'))->all();
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+    }
+
+    expect($props['treatmentOptions'])->toBe([])->and($bankQueries)->toBe([])
+        ->and($props['medicalRecord']['treatment_choices'])->toBe([
+            ['id' => $bank['filling']->id, 'name' => 'Tambal gigi'], ['id' => $bank['inactive']->id, 'name' => 'Aplikasi fluor'],
+        ]);
+})->with(['superadmin', 'dokter lain']);

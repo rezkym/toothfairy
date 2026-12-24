@@ -15,12 +15,16 @@ class FollowUp extends Model
     /** @use HasFactory<FollowUpFactory> */
     use HasFactory;
 
-    /** @return array{status: FollowUpStatus::class, due_on: 'date'} */
+    /** @var array<string, int> */
+    protected $attributes = ['version' => 1];
+
+    /** @return array{status: FollowUpStatus::class, due_on: 'date', version: 'integer'} */
     protected function casts(): array
     {
         return [
             'status' => FollowUpStatus::class,
             'due_on' => 'date',
+            'version' => 'integer',
         ];
     }
 

@@ -57,6 +57,7 @@ Bila dua dokumen bertentangan, pemilik topik di bawah inilah yang diikuti sement
 | Pendaftaran, persetujuan, pembatalan, walk-in, dashboard petugas | [domains/04-booking/spec.md](domains/04-booking/spec.md) |
 | Antrean sesi | [domains/05-queue/spec.md](domains/05-queue/spec.md) |
 | Kunjungan, catatan medis, delegasi edit, lampiran, No. RM | [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) |
+| Bank tindakan | [domains/06-clinical-records/spec-bank-tindakan.md](domains/06-clinical-records/spec-bank-tindakan.md) |
 | Odontogram, data periodontal, katalog kondisi gigi | [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md) |
 | Kalender asisten | [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md) |
 | Notifikasi in-app dan pemberitahuan WhatsApp perubahan pendaftaran | [domains/09-notifications/spec.md](domains/09-notifications/spec.md) |
@@ -161,6 +162,7 @@ Urutan bagian tetap di tiap berkas domain: `spec.md` (batas domain, peran, kebut
 |  | [domains/05-queue/ui.md](domains/05-queue/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
 |  | [domains/05-queue/tests.md](domains/05-queue/tests.md) | TC ke berkas test, test wajib keamanan dan tampilan, pola |
 | **06-clinical-records** | [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) | Batas, aturan bisnis, status, istilah dan enum, keputusan |
+|  | [domains/06-clinical-records/spec-bank-tindakan.md](domains/06-clinical-records/spec-bank-tindakan.md) | Bank tindakan: asal tindakan, hak, aturan nama, data bawaan, catatan aktivitas, keputusan |
 |  | [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) | Route, FormRequest, Action, Policy, props, kode galat |
 |  | [domains/06-clinical-records/data.md](domains/06-clinical-records/data.md) | Tabel, invarian, transaksi dan locking, ERD |
 |  | [domains/06-clinical-records/ui.md](domains/06-clinical-records/ui.md) | Halaman, susunan, komponen, teks UI, keadaan, responsif |
@@ -305,13 +307,13 @@ Daftar lengkap ada di [README-indeks-istilah.md](README-indeks-istilah.md) (berk
 
 Cara memakai: cari istilah di indeks, buka tautannya, baca definisinya di sana. Istilah yang tidak ada di indeks tidak punya definisi tertulis: jangan menebak artinya; tanyakan ke user dan ikuti aturan "Istilah didefinisikan sekali" di [Aturan dokumen](#aturan-dokumen).
 
-Isi indeks (319 baris):
+Isi indeks (323 baris):
 
 | Jenis | Jumlah |
 |---|---|
-| istilah | 154 |
-| enum | 31 |
-| istilah komponen | 25 |
+| istilah | 156 |
+| enum | 32 |
+| istilah komponen | 26 |
 | izin | 19 |
 | nilai kondisi gigi bawaan | 15 |
 | istilah navigasi | 13 |

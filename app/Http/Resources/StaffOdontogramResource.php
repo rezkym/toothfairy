@@ -26,7 +26,7 @@ class StaffOdontogramResource extends JsonResource
         parent::__construct($resource);
     }
 
-    /** @return array{entries: list<array<string, mixed>>, latest: list<array<string, mixed>>, conditions: list<array<string, mixed>>, surfaces: list<array{value: string, label: string}>, can: array{update: bool}} */
+    /** @return array{entries: list<array<string, mixed>>, latest: list<array<string, mixed>>, conditions: list<array<string, mixed>>, surfaces: list<array{value: string, label: string}>, version: int, can: array{update: bool}} */
     public function toArray(Request $request): array
     {
         $entries = $this->resource->odontogramEntries()->with('toothCondition')->get()
@@ -45,6 +45,7 @@ class StaffOdontogramResource extends JsonResource
                     'symbol' => $condition->symbol, 'color' => $condition->color,
                 ])->all()),
             'surfaces' => array_map(fn (ToothSurface $surface): array => ['value' => $surface->value, 'label' => $surface->label()], ToothSurface::cases()),
+            'version' => $this->resource->odontogram_version,
             'can' => ['update' => $request->user()->can('updateOdontogram', $this->resource)],
         ];
     }

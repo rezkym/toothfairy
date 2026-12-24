@@ -6,7 +6,9 @@ use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\Patient;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -49,7 +51,7 @@ it('D-311 (3): bentuk item, terbaru dulu, record null bila belum ada catatan, ta
         ->and($json['visits'][0])->toBe([
             'id' => $newer->id, 'started_at' => $newer->started_at->toISOString(), 'doctor_name' => 'drg. Rina', 'branch_name' => 'Cabang Utama', 'branch_timezone' => 'Asia/Jakarta',
             'visit_url' => '/staff/visits/'.$newer->id,
-            'record' => ['complaint' => 'Sakit', 'findings' => 'Karies', 'diagnosis' => null, 'treatment' => null, 'medication' => null, 'summary' => 'Ditambal', 'recommendation' => null],
+            'record' => ['complaint' => 'Sakit', 'findings' => 'Karies', 'diagnosis' => null, 'treatment' => null, 'medication' => null, 'summary' => 'Ditambal', 'recommendation' => null, 'treatment_choices' => []],
         ])->and($json['visits'][1]['record'])->toBeNull();
     $text = json_encode($json);
     expect($text)->not->toContain('internal_note')->not->toContain('RAHASIA-DOKTER')->not->toContain($this->patient->phone)->not->toContain('3201010101010001')->not->toContain('Jl. Rahasia');
@@ -95,11 +97,32 @@ it('NFR-08, domains/08-assistant-calendar/data.md §2 (Anggaran query): query ri
 
         return [count($queries), count($queries) - $lastPolicy - 1];
     };
-    ($this->visitAt)(1);
+    $recordWithChoice = fn (Visit $visit) => MedicalRecordTreatment::factory()
+        ->create(['medical_record_id' => MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'x'])->id]);
+    // Kunjungan pembanding juga punya catatan dan pilihan, supaya query keduanya jalan di kedua sisi.
+    $recordWithChoice(($this->visitAt)(1));
     [$small, $smallHandler] = $measure();
     foreach (range(2, 12) as $index) {
-        MedicalRecord::factory()->create(['visit_id' => ($this->visitAt)($index)->id, 'complaint' => 'x']);
+        $recordWithChoice(($this->visitAt)($index));
     }
     [$large, $largeHandler] = $measure();
     expect($large)->toBe($small)->and($largeHandler)->toBe($smallHandler)->and($largeHandler)->toBeLessThanOrEqual(8);
+});
+
+it('D-1026: riwayat membawa nama salinan pilihan berlaku tiap kunjungan, tanpa yang sudah dilepas', function () {
+    $older = MedicalRecord::factory()->create(['visit_id' => ($this->visitAt)(10)->id]);
+    $newer = MedicalRecord::factory()->create(['visit_id' => ($this->visitAt)(500)->id]);
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi']);
+    $scaling = Treatment::factory()->create(['name' => 'Scaling']);
+    $extraction = Treatment::factory()->create(['name' => 'Cabut gigi']);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $older->id, 'treatment_id' => $extraction->id]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $newer->id, 'treatment_id' => $scaling->id]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $newer->id, 'treatment_id' => $extraction->id, 'superseded_at' => now()]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $newer->id, 'treatment_id' => $filling->id]);
+    $filling->update(['name' => 'Tambal gigi komposit', 'is_active' => false]);
+
+    $visits = ($this->history)()['visits'];
+
+    expect($visits[0]['record']['treatment_choices'])->toBe([['id' => $scaling->id, 'name' => 'Scaling'], ['id' => $filling->id, 'name' => 'Tambal gigi']])
+        ->and($visits[1]['record']['treatment_choices'])->toBe([['id' => $extraction->id, 'name' => 'Cabut gigi']]);
 });

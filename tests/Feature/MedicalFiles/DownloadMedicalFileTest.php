@@ -125,8 +125,6 @@ it('FILE-04, ACCESS-07: tanpa hak atau di luar scope ditolak tanpa isi file dan 
         })(),
         'pengguna tanpa peran' => User::factory()->withCurrentConsent()->create(),
         'admin dengan izin manual' => User::factory()->withCurrentConsent()->create()->assignRole('admin')->givePermissionTo('medical-files.manage'),
-        'superadmin' => User::factory()->withCurrentConsent()->create()->assignRole('superadmin'),
-        'superadmin dengan izin manual' => User::factory()->withCurrentConsent()->create()->assignRole('superadmin')->givePermissionTo('medical-files.manage'),
     };
 
     $this->actingAs($actor)->get(($this->downloadUrl)($media))->assertStatus($status)->assertDontSee($this->pdfBytes, false);
@@ -139,9 +137,23 @@ it('FILE-04, ACCESS-07: tanpa hak atau di luar scope ditolak tanpa isi file dan 
     'asisten tanpa izin file 403' => ['asisten tanpa izin file', 403],
     'pengguna tanpa peran 403' => ['pengguna tanpa peran', 403],
     'admin dengan izin manual 403' => ['admin dengan izin manual', 403],
-    'superadmin 403' => ['superadmin', 403],
-    'superadmin dengan izin manual 403' => ['superadmin dengan izin manual', 403],
 ]);
+
+it('FILE-04, D-185: Superadmin mengunduh lampiran tersembunyi mana pun dengan satu audit; tanpa medical-records.view 403 walau izin file manual', function (bool $manualPermission) {
+    $media = ($this->makeFile)(false);
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    if ($manualPermission) {
+        $superadmin->givePermissionTo('medical-files.manage');
+    }
+
+    $this->actingAs($superadmin)->get(($this->downloadUrl)($media))->assertOk();
+    $log = Activity::query()->where('description', 'download_medical_file')->sole();
+    expect($log->causer_id)->toBe($superadmin->id)->and(Activity::query()->count())->toBe(1);
+
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
+    $this->actingAs($superadmin->fresh())->get(($this->downloadUrl)($media))->assertForbidden()->assertDontSee($this->pdfBytes, false);
+    expect(Activity::query()->count())->toBe(1);
+})->with(['tanpa izin manual' => [false], 'dengan izin file manual' => [true]]);
 
 it('FILE-04, D-185: media hilang, di collection lain, atau bukan milik kunjungan 404; tamu diarahkan ke login', function () {
     $other = $this->visit->addMediaFromString($this->pdfBytes)->usingFileName(Str::random(40).'.pdf')->toMediaCollection('default', 'medical');

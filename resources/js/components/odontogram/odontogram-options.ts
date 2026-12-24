@@ -31,6 +31,8 @@ export type StaffOdontogram = {
     latest: OdontogramLatestRow[];
     conditions: ToothConditionOption[];
     surfaces: ToothSurfaceOption[];
+    /** `visits.odontogram_version`; dikirim balik sebagai `base_version`. */
+    version: number;
     can: { update: boolean };
 };
 

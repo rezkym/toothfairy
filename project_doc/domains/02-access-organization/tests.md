@@ -55,7 +55,7 @@ Berkas yang tidak membawa ID kebutuhan sendiri, dikelompokkan menurut perilaku.
 | Perilaku | Berkas test |
 |---|---|
 | Admin cabang: relasi, lingkup, area kerja | `Feature/Access/AdminBranchRelationTest`, `AdminBranchScopeTest`, `AdminBranchWorkAreasTest`; `Feature/Admin/AdminBranchAssignmentTest`, `AdminBranchOwnManagementTest`, `AdminBranchUserManagementTest`, `AdminDoctorPracticeTest`, `AdminBranchDoctorRightsTest`, `AdminBranchAssistantCreationTest`, `AdminBranchAssistantInviteTest`; `Browser/AdminBranchOwnFlowTest`, `AdminBranchRightsFlowTest`, `AdminBranchUserFlowTest`, `AdminBranchWorkAreasFlowTest`, `AdminDoctorPracticeFlowTest` |
-| Superadmin tanpa rekam medis | `Feature/Access/SuperadminMedicalAccessTest` (milik 06 untuk sisi klinis) |
+| Superadmin hanya membaca rekam medis | `Feature/Access/SuperadminMedicalAccessTest`, `SuperadminMedicalReadTest`; `Feature/Database/GrantSuperadminMedicalViewTest` (milik 06 untuk sisi klinis) |
 | Kelola pengguna | `Feature/Admin/UserActionRulesTest`, `UserPhoneChangeTest`, `UserAccessManagementTest`; `Browser/UserManagementFlowTest`, `UserAccessManagementFlowTest` |
 | Kelola dokter dan cabang praktik | `Feature/Admin/DoctorListTest`, `CheckDoctorHasUnfinishedAppointmentsTest`, `DoctorBranchManagementTest`, `DoctorStatusManagementTest` |
 | Undangan dan daftar asisten | `Feature/Admin/DoctorAssistantInviteListTest`; `Feature/Assistants/AssistantInviteAcceptThrottleTest`, `AssistantInviteCanRevokeFlagTest`, `AssistantInviteRevokeByAdminTest`, `AssistantInviteRevokeDualAccountTest`, `AssistantListPaginationTest`, `AssistantListSortTest`, `AssistantRevokeRedirectQueryTest`; `Browser/DoctorAssistantInvitesFlowTest`, `StaffAssistantsLayoutTest` |

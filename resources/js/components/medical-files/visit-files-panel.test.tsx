@@ -61,14 +61,15 @@ afterEach(() => {
 const NO_PERMISSION =
     'Anda belum punya izin melihat atau mengelola lampiran medis.';
 
-function renderPanel(canManage = true) {
+function renderPanel(canManage = true, canView = canManage) {
     return render(
         <VisitFilesPanel
             visitId={12}
             branchTimezone="Asia/Jakarta"
+            canViewFiles={canView}
             canManageFiles={canManage}
             files={
-                canManage
+                canView
                     ? [
                           staffMedicalFile(),
                           staffMedicalFile({
@@ -124,6 +125,46 @@ describe('VisitFilesPanel (domains/06-clinical-records/ui.md §2.2, D-186, D-187
         ).toBeNull();
         expect(screen.queryByRole('switch')).toBeNull();
         expect(screen.queryByText(/Belum ada lampiran/)).toBeNull();
+    });
+
+    it('D-1015: hanya berhak melihat → daftar dengan status dan "Unduh", tanpa kartu unggah, switch, maupun alert izin', () => {
+        renderPanel(false, true);
+
+        expect(
+            screen.getByRole('heading', { name: 'Lampiran kunjungan' }),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: 'Unduh Rontgen panoramik' }),
+        ).toBeTruthy();
+        expect(byTest('medical-file-status-7').textContent).toBe('Tersembunyi');
+        expect(byTest('medical-file-status-8').textContent).toBe(
+            'Terlihat pasien',
+        );
+        expect(
+            screen.queryByRole('heading', { name: 'Unggah lampiran' }),
+        ).toBeNull();
+        expect(screen.queryByRole('switch')).toBeNull();
+        expect(screen.queryByText(NO_PERMISSION)).toBeNull();
+    });
+
+    it('D-1015: hanya berhak melihat dan belum ada lampiran → teks kosong tanpa kartu unggah', () => {
+        render(
+            <VisitFilesPanel
+                visitId={12}
+                branchTimezone="Asia/Jakarta"
+                canViewFiles
+                canManageFiles={false}
+                files={[]}
+            />,
+        );
+
+        expect(
+            screen.getByText('Belum ada lampiran untuk kunjungan ini.'),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('heading', { name: 'Unggah lampiran' }),
+        ).toBeNull();
+        expect(screen.queryByText(NO_PERMISSION)).toBeNull();
     });
 
     it('klik switch → PUT staff.files.visibility.update {is_visible_to_patient}; selama proses switch lain nonaktif, yang diklik aria-disabled + spinner', () => {

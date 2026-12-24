@@ -4,7 +4,7 @@ use App\Models\SystemSetting;
 use App\Models\User;
 
 /**
- * Seksi "Masa simpan catatan aktivitas" di `admin/settings` (domains/11-admin-settings/ui.md §2.A, §4.A, D-605, D-826 baris ke-16 "Pengiriman WhatsApp"): tata letak tiga lebar,
+ * Seksi "Masa simpan catatan aktivitas" di `admin/settings` (domains/11-admin-settings/ui.md §2.A, §4.A, D-605, D-826 baris ke-17 "Pengiriman WhatsApp"): tata letak tiga lebar,
  * target sentuh (design/02-design-tokens-ukuran.md §7.2) dan alur keyboard saja (design/06-accessibility.md §Fokus keyboard,
  * 06-testing-pola-browser.md §Keyboard saja). Teks seksi dan dialog dibuktikan Vitest (`audit-retention-section.test.tsx`,
  * `audit-retention-shorten-dialog.test.tsx`); di sini hanya pengukuran, fokus, dan hasil di server.
@@ -39,12 +39,18 @@ function storedDeliveryRetention(): mixed
     return SystemSetting::query()->findOrFail('audit_retention')->value['whatsapp-deliveries'] ?? null;
 }
 
+/** Keadaan dialog perpendek saat ini (null = tidak ada di halaman); dibaca sekali, tanpa diulang. */
+function retentionDialogState(mixed $page): ?string
+{
+    return $page->script('() => document.querySelector(\'[data-test="audit-retention-dialog"]\')?.dataset.state ?? null');
+}
+
 function retentionBox(string $selector, string $property): string
 {
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
 }
 
-it('D-605, D-826, domains/11-admin-settings/ui.md §2.A, §4.A, design/02-design-tokens-ukuran.md §7.2: tanpa scroll horizontal, satu h1, 16 baris (12 Select + 4 terkunci, baris terakhir Pengiriman WhatsApp), Select setinggi 44/40, label di kiri atau di atas kontrol (390/768/1440)', function () {
+it('D-605, D-826, domains/11-admin-settings/ui.md §2.A, §4.A, design/02-design-tokens-ukuran.md §7.2: tanpa scroll horizontal, satu h1, 17 baris (13 Select + 4 terkunci, baris terakhir Pengiriman WhatsApp), Select setinggi 44/40, label di kiri atau di atas kontrol (390/768/1440)', function () {
     retentionAdmin();
 
     $page = visit('/admin/settings');
@@ -58,8 +64,8 @@ it('D-605, D-826, domains/11-admin-settings/ui.md §2.A, §4.A, design/02-design
 
         expect($page->script('() => [...document.querySelectorAll("h1")].filter((h) => h.offsetParent !== null).length'))->toBe(1, "lebar {$width}")
             ->and($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width}")
-            ->and($page->script('() => document.querySelectorAll(\'[data-test^="audit-retention-row-"]\').length'))->toBe(16, "lebar {$width}")
-            ->and($page->script('() => document.querySelectorAll(\'[data-test^="audit-retention-select-"]\').length'))->toBe(12, "lebar {$width}")
+            ->and($page->script('() => document.querySelectorAll(\'[data-test^="audit-retention-row-"]\').length'))->toBe(17, "lebar {$width}")
+            ->and($page->script('() => document.querySelectorAll(\'[data-test^="audit-retention-select-"]\').length'))->toBe(13, "lebar {$width}")
             ->and($page->script('() => [...document.querySelectorAll(\'[data-test^="audit-retention-row-"]\')].at(-1).dataset.test'))->toBe('audit-retention-row-whatsapp-deliveries', "lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="audit-retention-label-whatsapp-deliveries"]\').textContent.trim()'))->toBe('Pengiriman WhatsApp', "lebar {$width}")
             ->and($page->script('() => [...document.querySelectorAll(\'[data-test^="audit-retention-row-"]\')].filter((row) => row.textContent.includes("Terkunci")).length'))->toBe(4, "lebar {$width}")
@@ -106,9 +112,12 @@ it('D-605, design/06-accessibility.md §Fokus keyboard: keyboard saja — Tab ke
     $page->keys('html > body', ['Enter']);
 
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
+    expect(retentionDialogState($page))->toBe('open');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
+    expect(retentionDialogState($page))->toBe('open');
     $page->keys('html > body', ['Escape']);
+    $page->assertMissing('[data-test="audit-retention-dialog"]');
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-select-auth');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     expect(storedAuthRetention())->toBe(5);
@@ -120,6 +129,7 @@ it('D-605, design/06-accessibility.md §Fokus keyboard: keyboard saja — Tab ke
     $page->assertScript('document.activeElement.textContent', '3 tahun');
     $page->keys('html > body', ['Enter']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
+    expect(retentionDialogState($page))->toBe('open');
     $page->keys('html > body', ['Tab']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-confirm');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -161,10 +171,13 @@ it('D-826, D-605, PK-44.13, design/06-accessibility.md §Fokus keyboard: baris P
     $page->keys('html > body', ['Enter']);
 
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
+    expect(retentionDialogState($page))->toBe('open');
     $page->assertSee('Perpendek masa simpan Pengiriman WhatsApp?');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
+    expect(retentionDialogState($page))->toBe('open');
     $page->keys('html > body', ['Escape']);
+    $page->assertMissing('[data-test="audit-retention-dialog"]');
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-select-whatsapp-deliveries');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     expect(storedDeliveryRetention())->toBe(2);
@@ -176,6 +189,7 @@ it('D-826, D-605, PK-44.13, design/06-accessibility.md §Fokus keyboard: baris P
     $page->assertScript('document.activeElement.textContent', '1 tahun');
     $page->keys('html > body', ['Enter']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
+    expect(retentionDialogState($page))->toBe('open');
     $page->keys('html > body', ['Tab']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-confirm');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);

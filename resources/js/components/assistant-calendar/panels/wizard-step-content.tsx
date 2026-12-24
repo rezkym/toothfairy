@@ -2,11 +2,14 @@ import { History } from 'lucide-react';
 
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import { WizardFiles } from '@/components/assistant-calendar/panels/wizard-files';
+import { WizardTreatmentSection } from '@/components/assistant-calendar/panels/wizard-treatment-section';
 import { WizardRecordField } from '@/components/assistant-calendar/panels/wizard-record-field';
 import {
+    areChoicesChanged,
     fieldMode,
     isFieldChanged,
     STEP_FIELDS,
+    TREATMENT_IDS_FIELD,
 } from '@/components/assistant-calendar/panels/wizard-changes';
 import type {
     WizardValues,
@@ -18,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import type { TreatmentChoice } from '@/components/visits/staff-visit';
 import type {
     CalendarAppointmentDetail,
     MedicalRecordTextField,
@@ -28,11 +32,13 @@ export type WizardStepContentProps = {
     step: WizardStep;
     detail: CalendarAppointmentDetail;
     values: WizardValues;
+    choices: TreatmentChoice[];
     visibility: WizardVisibility;
     reason: string;
     needsReason: boolean;
     errors: Record<string, string>;
     onValueChange: (field: MedicalRecordTextField, value: string) => void;
+    onChoicesChange: (choices: TreatmentChoice[]) => void;
     onVisibilityChange: (
         field: MedicalRecordTextField,
         visible: boolean,
@@ -50,21 +56,44 @@ export function WizardStepContent(props: WizardStepContentProps) {
 
     return (
         <div className="grid gap-4">
-            {STEP_FIELDS[step].map((field) => (
-                <WizardRecordField
-                    key={field}
-                    id={`wizard-${field}`}
-                    label={
-                        wizard.fields.find((item) => item.key === field)
-                            ?.label ?? PANEL_TEXT.recordFields[field]
-                    }
-                    mode={fieldMode(wizard, field)}
-                    value={values[field]}
-                    isChanged={isFieldChanged(wizard, values, field)}
-                    error={errors[field] ?? errors[`proposed_values.${field}`]}
-                    onChange={(value) => onValueChange(field, value)}
-                />
-            ))}
+            {STEP_FIELDS[step].map((field) => {
+                const label =
+                    wizard.fields.find((item) => item.key === field)?.label ??
+                    PANEL_TEXT.recordFields[field];
+                const fieldProps = {
+                    mode: fieldMode(wizard, field),
+                    value: values[field],
+                    isChanged: isFieldChanged(wizard, values, field),
+                    error: errors[field] ?? errors[`proposed_values.${field}`],
+                    onChange: (value: string) => onValueChange(field, value),
+                };
+
+                return field === 'treatment' ? (
+                    <WizardTreatmentSection
+                        key={field}
+                        title={label}
+                        {...fieldProps}
+                        options={wizard.treatment_options}
+                        choices={props.choices}
+                        isChanged={
+                            fieldProps.isChanged ||
+                            areChoicesChanged(wizard, props.choices)
+                        }
+                        choicesError={
+                            errors[TREATMENT_IDS_FIELD] ??
+                            errors[`proposed_values.${TREATMENT_IDS_FIELD}`]
+                        }
+                        onChoicesChange={props.onChoicesChange}
+                    />
+                ) : (
+                    <WizardRecordField
+                        key={field}
+                        id={`wizard-${field}`}
+                        label={label}
+                        {...fieldProps}
+                    />
+                );
+            })}
             {step === 2 && (
                 <Button
                     type="button"

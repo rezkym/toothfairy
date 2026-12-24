@@ -28,20 +28,20 @@ it('D-602: yearsIn memberi bawaan 1 tahun untuk kelompok yang belum tersimpan da
         ->and(AuditRetention::yearsIn(['auth' => 5], 'auth'))->toBe(5);
 });
 
-it('D-825, D-826, PK-44.13: rows() = 15 kelompok berurutan + whatsapp-deliveries sebagai baris ke-16 (domains/10-reports-audit/spec.md §4.4, §6.1; domains/11-admin-settings/backend.md §5.A)', function () {
+it('D-825, D-826, PK-44.13: rows() = 16 kelompok berurutan + whatsapp-deliveries sebagai baris ke-17 (domains/10-reports-audit/spec.md §4.4, §6.1; domains/11-admin-settings/backend.md §5.A)', function () {
     expect(AuditRetention::rows())->toBe([
         'medical-records', 'medical-files', 'medical-edit-rights', 'system-settings',
-        'auth', 'access', 'schedules', 'doctor-settings', 'appointments', 'patients', 'branches', 'tooth-conditions', 'consents', 'whatsapp', 'reports',
+        'auth', 'access', 'schedules', 'doctor-settings', 'appointments', 'patients', 'branches', 'tooth-conditions', 'treatments', 'consents', 'whatsapp', 'reports',
         'whatsapp-deliveries',
     ]);
 });
 
-it('D-825, PK-44.13: ADJUSTABLE = sebelas kelompok + whatsapp-deliveries, sedangkan groups(), CONFIGURABLE, dan LOCKED tidak berubah (domains/10-reports-audit/spec.md §4.4)', function () {
+it('D-825, PK-44.13: ADJUSTABLE = dua belas kelompok + whatsapp-deliveries, sedangkan groups(), CONFIGURABLE, dan LOCKED tidak berubah (domains/10-reports-audit/spec.md §4.4)', function () {
     expect(AuditRetention::WHATSAPP_DELIVERIES)->toBe('whatsapp-deliveries')
         ->and(AuditRetention::ADJUSTABLE)->toBe([...AuditRetention::CONFIGURABLE, 'whatsapp-deliveries'])
-        ->and(AuditRetention::ADJUSTABLE)->toHaveCount(12)
-        ->and(AuditRetention::groups())->toHaveCount(15)->not->toContain('whatsapp-deliveries')
-        ->and(AuditRetention::CONFIGURABLE)->toHaveCount(11)->not->toContain('whatsapp-deliveries')
+        ->and(AuditRetention::ADJUSTABLE)->toHaveCount(13)
+        ->and(AuditRetention::groups())->toHaveCount(16)->not->toContain('whatsapp-deliveries')
+        ->and(AuditRetention::CONFIGURABLE)->toHaveCount(12)->not->toContain('whatsapp-deliveries')
         ->and(AuditRetention::LOCKED)->not->toContain('whatsapp-deliveries');
 });
 

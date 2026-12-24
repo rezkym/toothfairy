@@ -390,3 +390,157 @@ it('D-230 (2), D-227, domains/07-odontogram/ui.md §3: kolom singkatan legenda m
             ->and($state['column'])->toBe(48, "lebar {$width}");
     }
 });
+
+it('ODONTO-04, domains/07-odontogram/ui.md §3.3, design/06-accessibility.md, design/03-layout-navigation-tab.md §7 (K1) [D-1049]: tab "Riwayat" lewat keyboard, isi dari server, pindah gigi tetap di Riwayat; 390 tab 44px, 768/1440 tab 40px; tanpa scroll halaman', function () {
+    [$doctorUser, $visit, $previous] = odontogramVisitFixture();
+    // Catatan tanpa spasi: kartu kunjungan harus membungkusnya, bukan melebar keluar panel.
+    OdontogramEntry::query()->where('visit_id', $previous->id)->update(['note' => str_repeat('abcdefghij', 8)]);
+    test()->actingAs($doctorUser);
+
+    $page = visit("/staff/visits/{$visit->id}?tab=odontogram");
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->click('@tooth-46')
+            ->assertSeeIn('#tooth-inspector-title', 'Gigi 46')
+            ->assertScript('document.activeElement.id', 'tooth-inspector-title')
+            ->keys('#tooth-inspector-title', ['Shift+Tab'])
+            ->assertScript('document.activeElement.textContent', 'Kondisi')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+            ->keys('[data-test="tooth-inspector"] [role="tab"][aria-selected="true"]', ['ArrowRight'])
+            ->assertScript('document.activeElement.textContent', 'Riwayat')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+            ->assertSeeIn('#tooth-history-title', 'Riwayat gigi 46')
+            ->assertSeeIn('[data-test="tooth-history-visit"]', '3 Nov 2036')
+            ->assertSeeIn('[data-test="tooth-history-visit"]', 'drg. Rina')
+            ->assertSeeIn('[data-test="tooth-history-visit"]', 'Goyang · Seluruh gigi')
+            // Isi "Kondisi" tetap terpasang tetapi benar-benar tidak terlihat.
+            ->assertScript('document.getElementById("tooth-inspector-title").checkVisibility()', false)
+            ->keys('[data-test="tooth-inspector"] [role="tab"][aria-selected="true"]', ['Tab'])
+            ->assertScript('document.activeElement.getAttribute("role")', 'tabpanel')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+        $state = $page->script(<<<'JS'
+            () => ({
+                pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+                textInside: [...document.querySelectorAll('[data-test="tooth-history-visit"] p')].every((p) => p.getBoundingClientRect().right <= p.closest('li[data-test]').getBoundingClientRect().right),
+                tabs: [...document.querySelectorAll('[data-test="tooth-inspector"] [role="tab"]')].map((tab) => Math.round(tab.getBoundingClientRect().height)),
+            })
+            JS);
+        $height = $width < 768 ? 44 : 40;
+        expect($state['pageScroll'])->toBeFalse("lebar {$width}")
+            ->and($state['textInside'])->toBeTrue("lebar {$width}")
+            ->and($state['tabs'])->toBe([$height, $height], "lebar {$width}");
+
+        $page->click('@tooth-scale-47')
+            ->assertSeeIn('#tooth-history-title', 'Riwayat gigi 47')
+            ->assertSee('Belum ada riwayat untuk gigi 47.')
+            ->assertScript('document.querySelector(\'[data-test="tooth-inspector"] [role="tab"][aria-selected="true"]\').textContent', 'Riwayat')
+            ->assertNoJavaScriptErrors();
+    }
+});
+
+/** Keadaan kotak permukaan di layar detail setelah semua animasi selesai. */
+const ODONTOGRAM_SURFACE_LAYOUT = <<<'JS'
+    async () => {
+        await document.fonts.ready;
+        await Promise.all(document.getAnimations().filter((animation) => animation.effect.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => {})));
+        const panel = document.querySelector('[data-test="tooth-inspector"]').getBoundingClientRect();
+        const viewBottom = Math.max(...[...document.querySelectorAll('[data-odo-detail-view]')].map((view) => view.getBoundingClientRect().bottom));
+        const switcher = document.querySelector('[data-odo-hero] [role="radiogroup"]').getBoundingClientRect();
+        const boxes = [...document.querySelectorAll('[data-odo-hero] > fieldset > div:not(.odo-cell-sc)')];
+        const shown = boxes.filter((box) => box.getClientRects().length > 0).map((box) => box.getBoundingClientRect());
+        const active = document.activeElement;
+        const focusable = boxes.map((box) => box.querySelector('input')).filter((input) => {
+            input.focus({ preventScroll: true });
+
+            return document.activeElement === input;
+        }).length;
+        active.focus({ preventScroll: true });
+
+        return {
+            gap: Math.round(panel.top - viewBottom),
+            panelTop: Math.round(panel.top + window.scrollY),
+            switchShown: switcher.height > 0,
+            switchTop: Math.round(switcher.top),
+            boxes: boxes.length,
+            shown: shown.length,
+            focusable,
+            small: shown.filter((box) => box.width < 44 || box.height < 44).length,
+            overlapping: shown.filter((box) => box.bottom > panel.top).length,
+        };
+    }
+    JS;
+
+it('domains/07-odontogram/ui.md §3.3 [D-1050] (K1): di bawah 768px kotak permukaan baru mengambil tempat setelah cakupan "Per permukaan"; 768/1440 tempatnya sudah disediakan', function () {
+    [$doctorUser, $visit] = odontogramVisitFixture();
+    test()->actingAs($doctorUser);
+    $condition = fn (string $label): string => "[data-test=\"tooth-inspector\"] label:has-text(\"{$label}\")";
+    $scope = fn (string $label): string => "[role=\"radiogroup\"][aria-label=\"Cakupan kondisi\"] label:has-text(\"{$label}\")";
+    $back = '[data-test="tooth-inspector"] button[aria-label="Kembali ke pilihan kondisi"]';
+
+    $page = odontogramTab($visit, 390)->click('@tooth-16')->assertSeeIn('#tooth-inspector-title', 'Gigi 16');
+    $start = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    expect($start['gap'])->toBeLessThanOrEqual(32)
+        ->and([$start['switchShown'], $start['shown'], $start['focusable']])->toBe([false, 0, 0]);
+
+    $page->click('@condition-group-restoration');
+    $category = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    expect($category['panelTop'])->toBe($start['panelTop'])
+        ->and([$category['switchShown'], $category['shown'], $category['focusable']])->toBe([false, 0, 0]);
+
+    $page->click($condition('TMB Tambalan'));
+    $surfaces = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    expect([$surfaces['switchShown'], $surfaces['boxes'], $surfaces['shown'], $surfaces['focusable']])->toBe([true, 8, 8, 8])
+        ->and([$surfaces['small'], $surfaces['overlapping']])->toBe([0, 0]);
+
+    // Pengalih: kotak muncul/hilang di bawahnya, jadi posisinya di layar dan fokusnya tidak berpindah (sentuhan lalu panah).
+    $page->click('@surface-occlusal')->click('@surface-mesial');
+    $page->script('() => document.querySelector(\'[data-odo-hero] [role="radiogroup"]\').scrollIntoView({ block: "center" })');
+    $before = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    $page->click($scope('Seluruh gigi'))->assertScript('document.activeElement.value', 'whole');
+    $whole = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    expect([$whole['switchShown'], $whole['shown'], $whole['focusable']])->toBe([true, 0, 0])
+        ->and($whole['switchTop'])->toBe($before['switchTop']);
+    $page->keys('input[name="surface-scope"][value="whole"]', ['ArrowRight'])->assertScript('document.activeElement.value', 'surfaces');
+    $again = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    expect([$again['shown'], $again['switchTop']])->toBe([8, $before['switchTop']]);
+    // Memilih "Seluruh gigi" mengosongkan pilihan permukaan, sama di semua lebar.
+    $page->assertAttribute('@surface-occlusal', 'data-checked', 'false');
+
+    // Riwayat lalu Kondisi tidak menghilangkan isian.
+    $page->click('@surface-occlusal')
+        ->click('[data-test="tooth-inspector"] [role="tab"]:has-text("Riwayat")')
+        ->assertSeeIn('#tooth-history-title', 'Riwayat gigi 16')
+        ->click('[data-test="tooth-inspector"] [role="tab"]:has-text("Kondisi")')
+        ->assertAttribute('@surface-occlusal', 'data-checked', 'true')
+        ->press('@apply-tooth-condition-button');
+
+    // "Ubah" entri permukaan langsung menampilkan kotak dengan pilihannya.
+    $page->click('[data-test="tooth-inspector"] button:has-text("kondisi tercatat")')
+        ->click('[data-test="tooth-entry-occlusal"] button:has-text("Ubah")')
+        ->assertAttribute('@surface-occlusal', 'data-checked', 'true');
+    expect($page->script(ODONTOGRAM_SURFACE_LAYOUT)['shown'])->toBe(8);
+    // Ubah membuka kondisi langsung dari tingkat awal, jadi satu "kembali" sudah sampai ke tingkat awal.
+    $page->click($back);
+    expect($page->script(ODONTOGRAM_SURFACE_LAYOUT)['shown'])->toBe(0);
+
+    // Gigi depan: dua kotak Kelas 4 tambahan. Sehat: cakupan awal "Seluruh gigi", lalu "Ubah" entri seluruh gigi.
+    $page->click('@tooth-detail-back')->click('@tooth-11')->assertSeeIn('#tooth-inspector-title', 'Gigi 11')
+        ->click('@condition-group-restoration')->click($condition('TMB Tambalan'));
+    $front = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    expect([$front['boxes'], $front['shown'], $front['small'], $front['overlapping']])->toBe([10, 10, 0, 0]);
+    $page->click($back)->click('[data-test="tooth-inspector"] button[aria-label="Kembali ke kelompok kondisi"]')
+        ->click($condition('Sehat/normal'));
+    $healthy = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    expect([$healthy['switchShown'], $healthy['shown'], $healthy['focusable']])->toBe([true, 0, 0]);
+    $page->press('@apply-tooth-condition-button')->click('[data-test="tooth-inspector"] button:has-text("kondisi tercatat")')
+        ->click('[data-test="tooth-entry-whole"] button:has-text("Ubah")');
+    $wholeEntry = $page->script(ODONTOGRAM_SURFACE_LAYOUT);
+    expect([$wholeEntry['switchShown'], $wholeEntry['shown']])->toBe([true, 0]);
+
+    foreach ([768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->click('@tooth-16');
+        expect($page->script(ODONTOGRAM_SURFACE_LAYOUT)['shown'])->toBe(8, "lebar {$width}");
+    }
+});

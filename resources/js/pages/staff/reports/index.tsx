@@ -47,6 +47,7 @@ type Report = {
         visit_count: number;
     }[];
     top_treatments: { treatment: string; visit_count: number }[];
+    free_text_treatment_visits: number;
     can_view_treatments: boolean;
 };
 
@@ -77,6 +78,7 @@ const AFTER_HOURS_LABEL = 'Diperiksa setelah jam praktik';
 const DELAYED_SESSIONS_LABEL = 'Sesi jadwal mundur';
 const AVERAGE_DELAY_LABEL = 'Rata-rata jadwal mundur';
 const NO_AVERAGE = '—';
+const FREE_TEXT_LABEL = 'Ditulis bebas (dari teks bebas, belum sah)';
 
 /** Menit bulat dengan pemisah ribuan id-ID; "—" bila tanpa data. */
 const formatMinutes = (minutes: number | null): string =>
@@ -84,6 +86,25 @@ const formatMinutes = (minutes: number | null): string =>
 
 const VISIT_NOTE = 'Dihitung dari kunjungan yang selesai.';
 const VISIT_EMPTY = 'Belum ada kunjungan selesai pada rentang ini.';
+
+/** D-1031: tindakan bank, lalu satu baris kunjungan yang tindakannya hanya ditulis bebas, bila ada. */
+function treatmentRows(report: Report) {
+    const rows = report.top_treatments.map((row) => ({
+        key: `bank:${row.treatment}`,
+        name: row.treatment,
+        count: row.visit_count,
+    }));
+
+    if (report.free_text_treatment_visits > 0) {
+        rows.push({
+            key: 'free-text',
+            name: FREE_TEXT_LABEL,
+            count: report.free_text_treatment_visits,
+        });
+    }
+
+    return rows;
+}
 
 /**
  * `staff/reports/index` (domains/10-reports-audit/ui.md §2.1, REPORT-01..05/07/08, kontrak D-209, susunan & teks D-210): bar filter yang langsung
@@ -211,11 +232,7 @@ export default function Reports({ filters, report, options }: Props) {
                             testId="report-treatments"
                             title="Tindakan terbanyak"
                             nameHeader="Tindakan"
-                            rows={report.top_treatments.map((row) => ({
-                                key: row.treatment,
-                                name: row.treatment,
-                                count: row.visit_count,
-                            }))}
+                            rows={treatmentRows(report)}
                             emptyText="Tidak ada data"
                             className="md:col-span-2 xl:col-span-1"
                         />

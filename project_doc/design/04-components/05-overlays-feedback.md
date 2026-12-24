@@ -51,7 +51,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 **Anatomi.** `Sheet` → `SheetContent` (tombol tutup × dengan teks tersembunyi "Tutup", `size-11`, `sheet.tsx:73–76`) berisi `SheetHeader`, isi yang bergulir, dan `SheetFooter`. Bawaan kit: `fixed z-50 flex flex-col gap-4 shadow-float`, masuk 500 ms dan keluar 300 ms; sisi `right` `w-3/4 sm:max-w-sm` (`sheet.tsx:59–63`).
 
-**FormSheet.** Pembungkus proyek untuk sheet formulir (`form-sheet.tsx:83–126`): sisi `bottom` penuh layar (`h-svh gap-0 border-t-0`) di ponsel (<768 px, `useIsPhone`, `use-is-phone.ts:4–18`), sisi `right` di tablet ke atas dengan `w-full gap-0 rounded-l-2xl sm:max-w-110` (440 px). Header `p-4 pr-14 md:p-6 md:pr-14`; judul `text-xl font-semibold`; deskripsi opsional `tabular-nums`; bila tanpa deskripsi, `aria-describedby` dilepas (`:105,112–121`). Props: `open`, `onOpenChange`, `onCloseAutoFocus`, `title`, `description`, `children`.
+**FormSheet.** Pembungkus proyek untuk sheet formulir (`form-sheet.tsx:83–126`): sisi `bottom` penuh layar (`h-svh gap-0 border-t-0`) di ponsel (<768 px, `useIsPhone`, `use-is-phone.ts:4–18`), sisi `right` di tablet ke atas dengan `w-full gap-0 rounded-l-2xl sm:max-w-110` (440 px). Header `p-4 pr-14 md:p-6 md:pr-14`; judul `text-xl font-semibold break-words`, sehingga judul yang lebih panjang dari panel membungkus, termasuk kata tanpa spasi, tanpa gulir mendatar dan tanpa menimpa tombol tutup; deskripsi opsional `tabular-nums`; bila tanpa deskripsi, `aria-describedby` dilepas (`:105,112–121`). Props: `open`, `onOpenChange`, `onCloseAutoFocus`, `title`, `description`, `children`.
 
 **SheetActions.** Footer tombol yang menempel di bawah: `border-t`, `p-4 md:p-6`; di ponsel tombol penuh lebar dan bertumpuk (utama di atas), di tablet ke atas rata kanan lewat `md:flex-row-reverse md:justify-start` (`form-sheet.tsx:144`). Tombol: "Simpan" (`submit`, `disabled` saat memproses, Spinner di depan label; label dapat diganti lewat `saveLabel`, mis. "Ajukan permintaan") dan "Kembali" (`outline`, `SheetClose`) (`:132–159`). Atribut uji `saveTestId` dan `cancelTestId` wajib diberikan pemakai.
 
@@ -91,9 +91,9 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 ## 5. Popover
 
-**Kapan dipakai / tidak.** Panel kecil yang melayang dekat pemicunya dan berisi kontrol (bukan sekadar menu butir): kerangka pemilih tanggal (`date-filter-popover.tsx`, [04-data-table.md](04-data-table.md) §Pemilih tanggal) dan isian tanggal formulir (`DateField`, `date-field.tsx`, [01-buttons-forms.md](01-buttons-forms.md) §9). Untuk daftar butir aksi, pakai menu (§4); untuk keterangan pendek, tooltip (§3). Panel notifikasi sengaja bukan Popover (§6).
+**Kapan dipakai / tidak.** Panel kecil yang melayang dekat pemicunya dan berisi kontrol (bukan sekadar menu butir): kerangka pemilih tanggal (`date-filter-popover.tsx`, [04-data-table.md](04-data-table.md) §Pemilih tanggal), isian tanggal formulir (`DateField`, `date-field.tsx`, [01-buttons-forms.md](01-buttons-forms.md) §9), dan kotak pilihan banyak (`MultiCombobox`, `multi-combobox.tsx`, [01-buttons-forms.md](01-buttons-forms.md) §12). Untuk daftar butir aksi, pakai menu (§4); untuk keterangan pendek, tooltip (§3). Panel notifikasi sengaja bukan Popover (§6).
 
-**Anatomi.** `Popover` → `PopoverTrigger` → `PopoverContent` (Portal, latar `popover`, animasi masuk/keluar, `align` dan `sideOffset` dari pemakai) (`ui/popover.tsx:28–36`). Pemakai pemilih tanggal dan `DateField` menambah `collisionPadding` 16 dan membatasi tinggi pada ruang tersedia; `DateField` di dalam sheet atau dialog memakai tepi atas footer tombol sebagai batas bawah (`date-field.tsx:30–47`, [01-buttons-forms.md](01-buttons-forms.md) §9).
+**Anatomi.** `Popover` → `PopoverTrigger` → `PopoverContent` (Portal, latar `popover`, animasi masuk/keluar, `align` dan `sideOffset` dari pemakai) (`ui/popover.tsx:28–36`). Pemakai pemilih tanggal dan `DateField` menambah `collisionPadding` 16 dan membatasi tinggi pada ruang tersedia; `DateField` di dalam sheet atau dialog memakai tepi atas footer tombol sebagai batas bawah (`lib/popover-collision.ts:9–26`, [01-buttons-forms.md](01-buttons-forms.md) §9). `MultiCombobox` memakai batas bawah yang sama dan selebar pemicunya ([01-buttons-forms.md](01-buttons-forms.md) §12).
 
 **Varian dan keadaan.** Satu tampilan; terbuka atau tertutup, tanpa keadaan lain.
 
@@ -187,13 +187,15 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Kosong (aturan umum).** Bingkai dan judul kartu atau tabel tetap; satu kalimat penjelas dan, bila ada, satu aksi. Tanpa ilustrasi dan tanpa emoji. Contoh dari kode: "Belum ada notifikasi." (panel notifikasi), "Tidak ada permintaan perubahan yang menunggu persetujuan." (`pages/staff/change-requests/index.tsx:24`). **Pengecualian:** tabel kosong pada Data Table memakai animasi; aturannya dimiliki [04-data-table.md](04-data-table.md). Pada tabel `ui/table` biasa, keadaan kosong = tabel tidak hilang, judul semua kolom tetap ada, tepat satu baris isi, dan sel pesan menjangkau semua kolom (harapan test di `components/ui/empty-table-expectation.ts:6–25`); pola tabel dan daftar: [03-tables-lists.md](03-tables-lists.md).
 
-**Nol yang nyata.** Ditulis "0" biasa, bukan "—" (kartu angka: `pages/staff/reports/index.tsx:106,117,122`). "—" hanya untuk nilai yang tidak ada ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §6).
+**Nol yang nyata.** Ditulis "0" biasa, bukan "—" (kartu angka: `pages/staff/reports/index.tsx:127,138,143`). "—" hanya untuk nilai yang tidak ada ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §6).
 
 **Galat memuat blok.** Di dalam blok yang gagal, bukan halaman galat penuh: teks `role="alert"` dan tombol `ghost` "Coba lagi" (contoh panel notifikasi: [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §5 Keadaan). Untuk blok yang di-poll tidak ada keadaan galat terpisah; data basi ditangani FreshnessIndicator ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §9).
 
+**Galat simpan yang meminta muat ulang.** Dipakai saat simpanan klinis ditolak karena catatan sudah berubah atau hasilnya belum pasti (aturan: [../../domains/06-clinical-records/spec.md](../../domains/06-clinical-records/spec.md) §4.18). `ClinicalVersionAlert`: `Alert` `danger` berisi teks lalu satu tombol `outline` "Muat ulang" (`self-start bg-card`), di dekat pekerjaan yang ditolak. Saat pesan baru muncul, fokus pindah ke pesan itu (`tabIndex={-1}`, cincin fokus 2 px `ring` berjarak 2 px) dan bergulir ke dalam pandangan dengan jarak untuk cincinnya; mengetik lagi tidak memindah fokus. Teksnya milik [../05-ux-writing-galat.md](../05-ux-writing-galat.md). Muat ulang tidak pernah terjadi sendiri.
+
 **Aksesibilitas.** Skeleton dan spinner membawa teks atau `role="status"` agar pembaca layar tahu sedang memuat; keadaan kosong dan galat selalu berupa teks.
 
-**Path kode.** `components/ui/skeleton.tsx`, `components/ui/spinner.tsx`, `components/ui/empty-table-expectation.ts`. **Test penjaga.** `components/live/freshness-indicator.test.tsx`; harapan kosong tabel dipakai test tabel (`components/ui/table.test.tsx`).
+**Path kode.** `components/ui/skeleton.tsx`, `components/ui/spinner.tsx`, `components/ui/empty-table-expectation.ts`, `components/clinical-version-alert.tsx`. **Test penjaga.** `components/live/freshness-indicator.test.tsx`, `tests/Browser/ClinicalVersionConflictTest.php`; harapan kosong tabel dipakai test tabel (`components/ui/table.test.tsx`).
 
 ## 9. Halaman galat global
 

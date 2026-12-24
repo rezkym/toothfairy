@@ -8,8 +8,10 @@ use App\Models\DoctorBranch;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\MedicalRecordVisibility;
 use App\Models\Patient;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -137,7 +139,7 @@ it('D-308 U2: tanpa kunjungan wizard nonaktif dengan alasan dan data kosong', fu
     expect($wizard)->toBe([
         'active' => false, 'reason' => 'Catatan pemeriksaan bisa diisi setelah pasien dipanggil.', 'mode' => null,
         'direct_fields' => [], 'request_fields' => [], 'can_manage_visibility' => false, 'can_manage_files' => false,
-        'has_record' => false, 'has_content' => false, 'record' => null, 'fields' => [], 'files' => [],
+        'has_record' => false, 'has_content' => false, 'record' => null, 'record_version' => 0, 'treatment_options' => [], 'fields' => [], 'files' => [],
     ]);
 });
 
@@ -155,7 +157,7 @@ it('D-312 U2 / OQ-67: tanpa delegasi dan catatan belum ada = unavailable', funct
     $wizard = ($this->detail)()['wizard'];
     expect($wizard)->toMatchArray(['active' => true, 'reason' => null, 'mode' => 'unavailable', 'direct_fields' => [], 'request_fields' => [],
         'has_record' => false, 'has_content' => false])
-        ->and($wizard['record'])->toBe(array_fill_keys(DELEGABLE, null))
+        ->and($wizard['record'])->toBe([...array_fill_keys(DELEGABLE, null), 'treatment_choices' => []])
         ->and(array_column($wizard['fields'], 'key'))->toBe(DELEGABLE)
         ->and($wizard['fields'][0])->toBe(['key' => 'complaint', 'label' => 'Keluhan', 'is_visible_to_patient' => false])
         ->and(collect($wizard['fields'])->firstWhere('key', 'summary')['is_visible_to_patient'])->toBeTrue(); // default enum (DL-26)
@@ -169,7 +171,7 @@ it('D-312 U2: tanpa delegasi dan catatan ada = request_change dengan semua field
     $wizard = $json['wizard'];
     expect($wizard)->toMatchArray(['active' => true, 'mode' => 'request_change', 'direct_fields' => [], 'request_fields' => DELEGABLE,
         'has_record' => true, 'has_content' => true, 'can_manage_visibility' => false])
-        ->and($wizard['record'])->toBe(['complaint' => 'Sakit gigi', 'findings' => null, 'diagnosis' => null, 'treatment' => null, 'medication' => null, 'summary' => null, 'recommendation' => null])
+        ->and($wizard['record'])->toBe(['complaint' => 'Sakit gigi', 'findings' => null, 'diagnosis' => null, 'treatment' => null, 'medication' => null, 'summary' => null, 'recommendation' => null, 'treatment_choices' => []])
         ->and($wizard['fields'][0])->toBe(['key' => 'complaint', 'label' => 'Keluhan', 'is_visible_to_patient' => true])
         ->and(json_encode($json))->not->toContain('internal_note')->not->toContain('RAHASIA-DOKTER')->not->toContain('odontogram');
 });
@@ -237,14 +239,24 @@ it('D-308: files hanya bila can_manage_files, bentuk StaffMedicalFile', function
         'uploaded_by_name' => $this->assistant->name, 'download_url' => '/files/'.$media->id.'/download']);
 });
 
-it('D-382: wizard aktif hanya memuat key kontrak domains/08-assistant-calendar/backend.md §5 (JSON wizard), tanpa record_version dan latest_change_request', function () {
+it('D-382: wizard aktif hanya memuat key kontrak domains/08-assistant-calendar/backend.md §5 (JSON wizard), tanpa latest_change_request', function () {
     $visit = ($this->visitOf)($this->appointment);
     MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'Sakit gigi']);
 
     expect(array_keys(($this->detail)()['wizard']))->toBe([
         'active', 'reason', 'mode', 'direct_fields', 'request_fields', 'can_manage_visibility', 'can_manage_files',
-        'has_record', 'has_content', 'record', 'fields', 'files',
+        'has_record', 'has_content', 'record', 'record_version', 'treatment_options', 'fields', 'files',
     ]);
+});
+
+it('PK-40, domains/08-assistant-calendar/spec.md §4.11 butir 8: wizard membawa record_version catatan, nol bila catatan belum ada atau wizard tidak aktif', function () {
+    expect(($this->detail)()['wizard'])->toMatchArray(['active' => false, 'record_version' => 0]);
+
+    $visit = ($this->visitOf)($this->appointment);
+    expect(($this->detail)()['wizard'])->toMatchArray(['active' => true, 'record_version' => 0]);
+
+    MedicalRecord::factory()->create(['visit_id' => $visit->id, 'version' => 5]);
+    expect(($this->detail)()['wizard']['record_version'])->toBe(5);
 });
 
 it('NFR-08, domains/08-assistant-calendar/data.md §2 (Anggaran query), keputusan orchestrator (opsi A): query detail konstan terhadap lampiran, permintaan, dan delegasi, tanpa N+1, ≤ 40', function () {
@@ -320,4 +332,99 @@ it('NFR-08, domains/08-assistant-calendar/data.md §2: di dalam jendela lewat ja
     $outside = $measure();
 
     expect($inside)->toBe($before + 1)->and($inside)->toBeLessThanOrEqual(40)->and($outside)->toBe($before);
+});
+
+/*
+| Pilihan tindakan dari bank di wizard (domains/06-clinical-records/spec.md §4.17 D-1025, D-1026, D-1029;
+| domains/08-assistant-calendar/backend.md §5 JSON wizard).
+*/
+it('D-1026: wizard membawa pilihan berlaku dengan nama salinan, urut dipilih, tanpa yang sudah dilepas', function () {
+    $visit = ($this->visitOf)($this->appointment);
+    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id]);
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi']);
+    $scaling = Treatment::factory()->create(['name' => 'Scaling']);
+    $extraction = Treatment::factory()->create(['name' => 'Cabut gigi']);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $scaling->id]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $extraction->id, 'superseded_at' => now()]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $filling->id]);
+    $filling->update(['name' => 'Tambal gigi komposit', 'is_active' => false]);
+
+    expect(($this->detail)()['wizard']['record']['treatment_choices'])
+        ->toBe([['id' => $scaling->id, 'name' => 'Scaling'], ['id' => $filling->id, 'name' => 'Tambal gigi']]);
+});
+
+it('D-1029: wizard mengirim daftar tindakan hanya bila bagian Tindakan boleh diisi atau diajukan', function (array $delegated, bool $mayRequest, bool $offered) {
+    $visit = ($this->visitOf)($this->appointment);
+    MedicalRecord::factory()->create(['visit_id' => $visit->id]);
+    $second = Treatment::factory()->create(['name' => 'Scaling', 'sort_order' => 2]);
+    $first = Treatment::factory()->forBranch($this->branch)->create(['name' => 'Konsultasi', 'sort_order' => 1]);
+    Treatment::factory()->inactive()->create(['name' => 'Nonaktif']);
+    Treatment::factory()->forBranch(Branch::factory()->create())->create(['name' => 'Cabang lain']);
+    if ($delegated !== []) {
+        ($this->delegate)($delegated);
+    }
+    if (! $mayRequest) {
+        $this->assistant->roles->each(fn ($role) => $role->revokePermissionTo('medical-records.request-change'));
+        ($this->forgetPermissions)();
+    }
+
+    DB::enableQueryLog();
+    $options = ($this->detail)()['wizard']['treatment_options'];
+    $bankQueries = array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $query): bool => str_contains($query, 'from `treatments`'));
+    DB::disableQueryLog();
+
+    expect($options)->toBe($offered ? [['id' => $first->id, 'name' => 'Konsultasi'], ['id' => $second->id, 'name' => 'Scaling']] : [])
+        ->and(count($bankQueries))->toBe($offered ? 1 : 0);
+})->with([
+    'simpan langsung' => [['treatment'], false, true],
+    'lewat permintaan perubahan' => [[], true, true],
+    'delegasi bagian lain, Tindakan lewat permintaan' => [['diagnosis'], true, true],
+    'delegasi bagian lain tanpa izin mengajukan' => [['diagnosis'], false, false],
+    'tanpa delegasi dan tanpa izin mengajukan' => [[], false, false],
+]);
+
+it('D-312 U3 (2): has_content benar juga bila catatan hanya berisi pilihan tindakan yang masih berlaku', function () {
+    $visit = ($this->visitOf)($this->appointment);
+    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id]);
+    $choice = MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'superseded_at' => now()]);
+    expect(($this->detail)()['wizard']['has_content'])->toBeFalse();
+    $choice->update(['superseded_at' => null]);
+    expect(($this->detail)()['wizard']['has_content'])->toBeTrue();
+});
+
+it('D-1013, D-1029: Superadmin tidak menerima pilihan maupun daftar tindakan', function () {
+    $visit = ($this->visitOf)($this->appointment);
+    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => Treatment::factory()->create(['name' => 'Scaling'])->id]);
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+
+    $json = ($this->detail)(null, $superadmin);
+
+    expect($json['wizard'])->toMatchArray(['active' => false, 'record' => null, 'treatment_options' => []])
+        ->and(json_encode($json))->not->toContain('Scaling');
+});
+
+it('NFR-08, domains/08-assistant-calendar/data.md §2: query detail dengan pilihan tindakan konstan terhadap jumlah pilihan dan isi bank, ≤ 40', function () {
+    $visit = ($this->visitOf)($this->appointment);
+    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id]);
+    ($this->delegate)(['treatment'], true);
+    $choose = fn () => MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id]);
+    $choose();
+    $measure = function (): int {
+        ($this->detail)(); // hangatkan izin
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        ($this->detail)();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+    $small = $measure();
+    foreach (range(1, 8) as $ignored) {
+        $choose();
+    }
+    $large = $measure();
+
+    expect($large)->toBe($small)->and($large)->toBeLessThanOrEqual(40);
 });

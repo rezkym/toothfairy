@@ -10,9 +10,11 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
@@ -261,7 +263,7 @@ it('ACCESS-10: hanya dokter pemilik yang mencabut; asisten Superadmin admin dito
 
 it('TC-28, MED-06: asisten berdelegasi menyimpan langsung field tercakup dengan audit method delegation dan rujukan delegasi', function () {
     $delegation = ($this->delegate)(['diagnosis', 'medication']);
-    $this->actingAs($this->assistant)->from('/staff/dashboard')->patch($this->saveUrl, ['diagnosis' => 'Diagnosis asisten', 'medication' => 'Obat asisten'])
+    $this->actingAs($this->assistant)->from('/staff/dashboard')->patch($this->saveUrl, ['diagnosis' => 'Diagnosis asisten', 'medication' => 'Obat asisten', 'base_version' => 0])
         ->assertRedirect('/staff/dashboard')->assertSessionHasNoErrors();
     $record = MedicalRecord::query()->sole();
     expect($record->diagnosis)->toBe('Diagnosis asisten')->and($record->medication)->toBe('Obat asisten')
@@ -282,7 +284,7 @@ it('TC-28, MED-06: asisten berdelegasi menyimpan langsung field tercakup dengan 
 it('MED-06, D-169: update berikutnya menaikkan versi dan audit hanya field berubah', function () {
     $delegation = ($this->delegate)(['diagnosis']);
     $record = MedicalRecord::factory()->for($this->visit)->create(['diagnosis' => 'Awal', 'version' => 2]);
-    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Baru'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Baru', 'base_version' => 2])->assertRedirect()->assertSessionHasNoErrors();
     expect($record->refresh()->diagnosis)->toBe('Baru')->and($record->version)->toBe(3)
         ->and(Activity::query()->sole()->properties->all())->toEqual([
             'old' => ['diagnosis' => 'Awal'], 'new' => ['diagnosis' => 'Baru'], 'version' => 3,
@@ -295,7 +297,7 @@ it('MED-06, D-169: field di luar delegasi yang berubah menolak seluruh simpan 42
     $record = MedicalRecord::factory()->for($this->visit)->create(['diagnosis' => 'Awal', 'treatment' => 'Tindakan awal', 'version' => 4]);
     $before = $record->refresh()->getRawOriginal();
     $this->actingAs($this->assistant)->patchJson($this->saveUrl, [
-        'diagnosis' => 'Diubah sah', 'treatment' => 'Diubah tanpa izin', 'complaint' => 'Keluhan tanpa izin',
+        'diagnosis' => 'Diubah sah', 'treatment' => 'Diubah tanpa izin', 'complaint' => 'Keluhan tanpa izin', 'base_version' => 4,
     ])->assertUnprocessable()->assertJsonValidationErrors(['treatment', 'complaint'])
         ->assertJsonMissingValidationErrors('diagnosis')
         ->assertJsonPath('errors.treatment.0', 'Anda tidak memiliki izin delegasi untuk mengubah Tindakan.')
@@ -314,7 +316,7 @@ it('MED-06, domains/06-clinical-records/backend.md §3.1, D-169: field tak berub
         $payload[$field] = $record->{$field};
     }
     $payload['diagnosis'] = 'Berubah';
-    $this->actingAs($this->assistant)->patch($this->saveUrl, $payload)->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->assistant)->patch($this->saveUrl, [...$payload, 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     expect($record->refresh()->diagnosis)->toBe('Berubah')->and($record->complaint)->toBe('Keluhan')
         ->and(Activity::query()->sole()->properties->all())->toEqual([
             'old' => ['diagnosis' => 'Awal'], 'new' => ['diagnosis' => 'Berubah'], 'version' => 2,
@@ -325,9 +327,9 @@ it('MED-06, domains/06-clinical-records/backend.md §3.1, D-169: field tak berub
 it('D-36, D-169: asisten tidak pernah mengubah catatan internal, nilai sama diabaikan', function () {
     ($this->delegate)(['diagnosis']);
     $record = MedicalRecord::factory()->for($this->visit)->create(['internal_note' => 'Catatan privat']);
-    $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['internal_note' => 'Diubah'])->assertUnprocessable()
+    $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['internal_note' => 'Diubah', 'base_version' => 1])->assertUnprocessable()
         ->assertJsonValidationErrors('internal_note');
-    $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['internal_note' => 'Catatan privat'])->assertRedirect();
+    $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['internal_note' => 'Catatan privat', 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     expect($record->refresh()->internal_note)->toBe('Catatan privat')->and($record->version)->toBe(1);
     $this->assertDatabaseCount('activity_log', 0);
 });
@@ -337,9 +339,9 @@ it('D-169: gabungan field beberapa delegasi efektif berlaku dan audit menyebut d
     $second = ($this->delegate)(['medication']);
     $unused = ($this->delegate)(['summary']);
     $revoked = ($this->delegate)(['treatment'], ['status' => DelegationStatus::Revoked, 'revoked_at' => now('UTC')]);
-    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'A', 'medication' => 'B'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'A', 'medication' => 'B', 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     expect(Activity::query()->sole()->properties->get('delegation_ids'))->toBe([$first->id, $second->id]);
-    $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['treatment' => 'C'])->assertUnprocessable()->assertJsonValidationErrors('treatment');
+    $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['treatment' => 'C', 'base_version' => 1])->assertUnprocessable()->assertJsonValidationErrors('treatment');
     expect($unused->refresh()->status)->toBe(DelegationStatus::Active)->and($revoked->id)->toBeInt();
 });
 
@@ -378,7 +380,7 @@ it('ACCESS-10, TC-28: delegasi dokter lain, cabang lain, dicabut, kedaluwarsa at
 it('D-38, TC-28: delegasi masih berlaku tepat di valid_until dan tidak berlaku sesudahnya', function () {
     ($this->delegate)(['diagnosis']);
     $this->travelTo($this->validUntil);
-    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Tepat batas'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Tepat batas', 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     $this->travelTo($this->validUntil->addSecond());
     $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['diagnosis' => 'Lewat batas'])->assertForbidden();
     expect(MedicalRecord::query()->sole()->diagnosis)->toBe('Tepat batas');
@@ -386,7 +388,7 @@ it('D-38, TC-28: delegasi masih berlaku tepat di valid_until dan tidak berlaku s
 
 it('ACCESS-06, D-86: pencabutan delegasi langsung menutup akses simpan pada request berikutnya', function () {
     $delegation = ($this->delegate)(['diagnosis']);
-    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Sebelum cabut'])->assertRedirect();
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Sebelum cabut', 'base_version' => 0])->assertRedirect();
     $this->actingAs($this->owner)->delete('/staff/delegations/'.$delegation->id)->assertRedirect();
     $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['diagnosis' => 'Setelah cabut'])->assertForbidden();
     expect(MedicalRecord::query()->sole()->diagnosis)->toBe('Sebelum cabut');
@@ -402,16 +404,16 @@ it('ACCESS-10, domains/06-clinical-records/backend.md §4.1: asisten berdelegasi
 it('MED-06, D-165: Action memeriksa ulang delegasi dari DB setelah kunci dan menolak model lama', function () {
     $delegation = ($this->delegate)(['diagnosis']);
     $this->assistant->load('roles');
-    expect(app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Sah'], $this->assistant)->version)->toBe(1);
+    expect(app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Sah'], $this->assistant, 0)->version)->toBe(1);
     $delegation->update(['status' => DelegationStatus::Revoked, 'revoked_at' => now('UTC')]);
-    expect(fn () => app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Ditolak'], $this->assistant))
+    expect(fn () => app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Ditolak'], $this->assistant, 1))
         ->toThrow(AuthorizationException::class);
     expect(MedicalRecord::query()->sole()->diagnosis)->toBe('Sah');
 });
 
 it('MED-06, D-165: sisipan method delegation_ids atau giver_user_id dari input tidak diterapkan pada audit dokter', function () {
     $this->actingAs($this->owner)->patch($this->saveUrl, [
-        'diagnosis' => 'Dokter', 'method' => 'delegation', 'delegation_ids' => [1], 'giver_user_id' => 1,
+        'diagnosis' => 'Dokter', 'method' => 'delegation', 'delegation_ids' => [1], 'giver_user_id' => 1, 'base_version' => 0,
     ])->assertRedirect();
     expect(Activity::query()->sole()->properties->all())->toEqual([
         'old' => null, 'new' => ['diagnosis' => 'Dokter'], 'version' => 1, 'method' => 'direct',
@@ -422,7 +424,7 @@ it('MED-06, D-165, D-169: record belum ada, form penuh asisten dengan field koso
     $delegation = ($this->delegate)(['diagnosis']);
     $payload = array_fill_keys(TEXT_FIELDS, null);
     $payload['diagnosis'] = 'Hanya diagnosis';
-    $this->actingAs($this->assistant)->patch($this->saveUrl, $payload)->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->assistant)->patch($this->saveUrl, [...$payload, 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     expect(MedicalRecord::query()->sole()->diagnosis)->toBe('Hanya diagnosis')
         ->and(Activity::query()->sole()->properties->get('delegation_ids'))->toBe([$delegation->id]);
 });
@@ -431,4 +433,66 @@ it('D-38, D-169: valid_until dengan offset zona disimpan sebagai UTC', function 
     $local = $this->validUntil->setTimezone('Asia/Jakarta');
     ($this->grant)(['valid_until' => $local->format('Y-m-d\TH:i:sP')])->assertRedirect()->assertSessionHasNoErrors();
     expect(MedicalEditDelegation::query()->sole()->valid_until->equalTo($this->validUntil))->toBeTrue();
+});
+
+/** Pilihan berlaku pada seluruh catatan, urut waktu dipilih. */
+function delegationTreatmentChoices(): array
+{
+    return DB::table('medical_record_treatments')->whereNull('superseded_at')->orderBy('id')->pluck('treatment_name')->all();
+}
+
+it('D-1025, D-169: asisten berizin Tindakan boleh mengubah pilihan saja lewat jalur delegasi', function () {
+    $delegation = ($this->delegate)(['treatment']);
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi']);
+    MedicalRecord::factory()->for($this->visit)->create(['treatment' => 'gigi 16', 'version' => 1]);
+
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['treatment' => 'gigi 16', 'treatment_ids' => [$filling->id], 'base_version' => 1])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(delegationTreatmentChoices())->toBe(['Tambal gigi'])
+        ->and(MedicalRecord::query()->sole()->version)->toBe(2)
+        ->and(Activity::query()->sole()->properties->all())->toEqual([
+            'old' => ['treatment_choices' => []], 'new' => ['treatment_choices' => [['treatment_id' => $filling->id, 'treatment_name' => 'Tambal gigi']]],
+            'version' => 2, 'method' => 'delegation', 'delegation_ids' => [$delegation->id], 'giver_user_id' => $this->owner->id,
+        ]);
+});
+
+it('D-1025, D-169: tanpa izin Tindakan perubahan pilihan menolak seluruh simpan di kunci treatment, sebelum ketersediaan diperiksa', function (bool $active) {
+    ($this->delegate)(['diagnosis']);
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi', 'is_active' => $active]);
+    $record = MedicalRecord::factory()->for($this->visit)->create(['treatment' => 'gigi 16', 'diagnosis' => 'Awal', 'version' => 1]);
+    $before = $record->refresh()->getRawOriginal();
+
+    $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['diagnosis' => 'Diubah', 'treatment' => 'gigi 16', 'treatment_ids' => [$filling->id], 'base_version' => 1])
+        ->assertUnprocessable()->assertJsonValidationErrors('treatment')->assertJsonMissingValidationErrors(['diagnosis', 'treatment_ids'])
+        ->assertJsonPath('errors.treatment.0', 'Anda tidak memiliki izin delegasi untuk mengubah Tindakan.');
+
+    expect($record->refresh()->getRawOriginal())->toBe($before)->and(delegationTreatmentChoices())->toBe([]);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with(['tindakan aktif' => true, 'tindakan nonaktif' => false]);
+
+it('D-1025, D-169: pilihan yang sama di luar izin diabaikan sehingga form penuh tetap sukses', function () {
+    $delegation = ($this->delegate)(['diagnosis']);
+    [$scaling, $filling] = [Treatment::factory()->create(['name' => 'Scaling']), Treatment::factory()->create(['name' => 'Tambal gigi'])];
+    $this->actingAs($this->owner)->patch($this->saveUrl, ['treatment_ids' => [$filling->id, $scaling->id], 'base_version' => 0])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Baru', 'treatment_ids' => [$scaling->id, $filling->id], 'base_version' => 1])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(delegationTreatmentChoices())->toBe(['Tambal gigi', 'Scaling'])
+        ->and(Activity::query()->latest('id')->firstOrFail()->properties->all())->toEqual([
+            'old' => ['diagnosis' => null], 'new' => ['diagnosis' => 'Baru'], 'version' => 2,
+            'method' => 'delegation', 'delegation_ids' => [$delegation->id], 'giver_user_id' => $this->owner->id,
+        ]);
+});
+
+it('D-1025, D-169: pada catatan baru daftar pilihan kosong bukan perubahan', function () {
+    ($this->delegate)(['diagnosis']);
+
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Karies', 'treatment_ids' => [], 'base_version' => 0])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(MedicalRecord::query()->sole()->diagnosis)->toBe('Karies')
+        ->and(Activity::query()->sole()->properties->get('new'))->toBe(['diagnosis' => 'Karies']);
+    $this->assertDatabaseCount('medical_record_treatments', 0);
 });

@@ -5,7 +5,9 @@
 | Tujuan | Menjawab: apa saja yang dicatat dan dikerjakan pada kunjungan pasien (catatan medis, visibilitas, permintaan perubahan, delegasi edit, kontrol, lampiran, riwayat, PDF, No. RM), siapa boleh melakukannya, dan alasannya. |
 | Sumber kebenaran | `app/Policies/VisitPolicy.php`, `app/Actions/MedicalRecords/`, `app/Actions/MedicalFiles/`, `app/Actions/Assistants/` (aksi delegasi edit), `app/Enums/MedicalRecordField.php`, `lang/id/medical-records.php`, `lang/id/medical-files.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../07-odontogram/spec.md](../07-odontogram/spec.md) · [../02-access-organization/spec.md](../02-access-organization/spec.md) · [../05-queue/spec.md](../05-queue/spec.md) · [../09-notifications/spec.md](../09-notifications/spec.md) · [../../04-security-privacy.md](../../04-security-privacy.md) |
+| Baca bersama | [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [spec-bank-tindakan.md](spec-bank-tindakan.md) · [../07-odontogram/spec.md](../07-odontogram/spec.md) · [../02-access-organization/spec.md](../02-access-organization/spec.md) · [../05-queue/spec.md](../05-queue/spec.md) · [../09-notifications/spec.md](../09-notifications/spec.md) · [../../04-security-privacy.md](../../04-security-privacy.md) |
+
+Bank tindakan (daftar nama tindakan yang dikelola klinik, hak, aturan nama, dan data bawaannya) ada di [spec-bank-tindakan.md](spec-bank-tindakan.md).
 
 ## 1. Batas domain
 
@@ -38,24 +40,25 @@ Tidak termasuk (ditautkan, tidak disalin):
 
 Definisi role dan permission ada di [02 spec §6](../02-access-organization/spec.md). Ringkasan hak di domain ini:
 
-| Aksi | Dokter pemilik kunjungan | Dokter lain yang pernah menangani pasien | Asisten (penugasan aktif di dokter+cabang kunjungan) | Admin, Superadmin | Pasien (akun pemilik) |
-|---|---|---|---|---|---|
-| Membuka halaman kunjungan | ya | ya, hanya baca; catatan internal disembunyikan; pembukaan dicatat | ya, hanya baca; catatan internal terbaca | tidak (403) | tidak (halaman petugas) |
-| Simpan catatan medis langsung | ya (`medical-records.edit`) | tidak (404) | hanya bagian yang tercakup delegasi berlaku | tidak (403) | tidak |
-| Ajukan permintaan perubahan | tidak | tidak | ya (`medical-records.request-change`) | tidak | tidak |
-| Setujui/tolak permintaan perubahan | ya | tidak | tidak | tidak | tidak |
-| Atur visibilitas catatan | ya | tidak | hanya dengan delegasi `can_manage_visibility` | tidak | tidak |
-| Beri/cabut delegasi, putuskan permintaan delegasi | ya (`assistants.manage`) | tidak | tidak | tidak | tidak |
-| Ajukan permintaan delegasi | tidak | tidak | ya | tidak | tidak |
-| Buat/ubah tindak lanjut | ya | tidak | tidak (tidak ada delegasi tindak lanjut) | tidak | tidak |
-| Unggah, unduh, atur visibilitas lampiran | ya (`medical-files.manage`) | tidak (lampiran dokter lain belum dibuka) | ya (`medical-files.manage`) | tidak | unduh hanya lampiran yang ditandai terlihat |
-| Cetak PDF ringkasan | ya | ya (dicatat sebagai pembacaan lintas dokter) | ya | tidak | tidak |
-| Lihat riwayat kunjungan dan kontrol sendiri | tidak berlaku | tidak berlaku | tidak berlaku | tidak berlaku | ya (`appointments.book-own`) |
+| Aksi | Dokter pemilik kunjungan | Dokter lain yang pernah menangani pasien | Asisten (penugasan aktif di dokter+cabang kunjungan) | Admin | Superadmin (semua cabang) | Pasien (akun pemilik) |
+|---|---|---|---|---|---|---|
+| Membuka halaman kunjungan | ya | ya, hanya baca; catatan internal disembunyikan; pembukaan dicatat | ya, hanya baca; catatan internal terbaca | tidak (403) | ya, hanya baca; catatan internal terbaca; pembukaan dicatat | tidak (halaman petugas) |
+| Simpan catatan medis langsung | ya (`medical-records.edit`) | tidak (404) | hanya bagian yang tercakup delegasi berlaku | tidak (403) | tidak (403) | tidak |
+| Ajukan permintaan perubahan | tidak | tidak | ya (`medical-records.request-change`) | tidak | tidak | tidak |
+| Setujui/tolak permintaan perubahan | ya | tidak | tidak | tidak | tidak (daftar permintaan hanya dibaca) | tidak |
+| Atur visibilitas catatan | ya | tidak | hanya dengan delegasi `can_manage_visibility` | tidak | tidak | tidak |
+| Beri/cabut delegasi, putuskan permintaan delegasi | ya (`assistants.manage`) | tidak | tidak | tidak | tidak | tidak |
+| Ajukan permintaan delegasi | tidak | tidak | ya | tidak | tidak | tidak |
+| Buat/ubah tindak lanjut | ya | tidak | tidak (tidak ada delegasi tindak lanjut) | tidak | tidak | tidak |
+| Unggah, unduh, atur visibilitas lampiran | ya (`medical-files.manage`) | tidak (lampiran dokter lain belum dibuka) | ya (`medical-files.manage`) | tidak | hanya lihat daftar dan unduh | unduh hanya lampiran yang ditandai terlihat |
+| Cetak PDF ringkasan | ya | ya (dicatat sebagai pembacaan lintas dokter) | ya | tidak | ya (dicatat sebagai cetak) | tidak |
+| Lihat riwayat kunjungan dan kontrol sendiri | tidak berlaku | tidak berlaku | tidak berlaku | tidak berlaku | tidak berlaku | ya (`appointments.book-own`) |
 
 Catatan hak:
 
-- Admin dan Superadmin tidak punya akses rekam medis. Policy menolak Superadmin dengan 403 walau diberi permission secara manual; Admin tidak memegang permission `medical-records.*`.
-- Izin klinis hanya berasal dari role (dokter/asisten); izin `medical-*` tidak dapat diberikan per akun. Model hak akses umum: [02 spec §4.1](../02-access-organization/spec.md#41-model-hak-akses). Daftar permission dan pemegangnya (`medical-records.view`: asisten, dokter; `medical-records.edit`: dokter; `medical-records.request-change`: asisten; `medical-files.manage`: asisten, dokter; `assistants.manage`: dokter) ada di `database/seeders/RoleAndPermissionSeeder.php`.
+- Admin tidak punya akses rekam medis dan tidak memegang permission `medical-records.*`.
+- Superadmin membaca semua data medis di semua cabang dan tidak dapat mengubahnya. Aturannya satu tempat: `User::readsAllClinicalRecords` (role `superadmin` **dan** permission `medical-records.view`); tanpa permission itu 403. Role `superadmin` tidak memegang `medical-records.edit`, `medical-records.request-change`, atau `medical-files.manage`, dan semua aksi tulis menolaknya dengan 403 walau permission diberikan manual, juga bila akunnya sekaligus dokter atau asisten. Setiap pembukaan dicatat (§4.14).
+- Izin klinis hanya berasal dari role (dokter/asisten); izin `medical-*` tidak dapat diberikan per akun. Model hak akses umum: [02 spec §4.1](../02-access-organization/spec.md#41-model-hak-akses). Daftar permission dan pemegangnya (`medical-records.view`: asisten, dokter, superadmin; `medical-records.edit`: dokter; `medical-records.request-change`: asisten; `medical-files.manage`: asisten, dokter; `assistants.manage`: dokter) ada di `database/seeders/RoleAndPermissionSeeder.php`.
 - Akun yang berperan dokter sekaligus asisten: lihat §4.4.
 
 ## 3. Kebutuhan
@@ -104,29 +107,39 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test), ya
 1. Dokter pemilik kunjungan: diizinkan.
 2. Dokter lain: diizinkan hanya bila ia punya paling sedikit satu kunjungan dengan pasien yang sama (tanpa batas cabang, tanggal, atau status kunjungan). Selain itu 404.
 3. Asisten: diizinkan bila penugasan aktif pada pasangan dokter+cabang kunjungan dan praktik aktif, yaitu pasangan, dokter, dan cabang aktif (`canOperatePractice`, lihat [02](../02-access-organization/spec.md)). Selain itu 404.
-4. Superadmin dan role lain: 403.
+4. Superadmin: diizinkan untuk semua kunjungan, hanya baca. Role lain: 403.
 5. Syarat tambahan: permission `medical-records.view`.
 6. Akun dokter sekaligus asisten: pada kunjungan miliknya berlaku butir 1; pada kunjungan di praktik tempat ia punya penugasan asisten aktif dan praktik aktif berlaku butir 3 (dibaca sebagai asisten, tidak dicatat sebagai pembacaan lintas dokter, tanpa kartu riwayat dokter lain); di luar keduanya berlaku butir 2. Aturan lengkap: §4.4.
 
 Pembacaan lintas dokter:
 
 - Dokter yang membuka kunjungan milik dokter lain tidak melihat catatan internal (`internal_note` bernilai `null`, kuncinya tetap ada). Asisten dalam lingkup tetap membaca catatan internal.
-- Setiap pembukaan data dokter lain dicatat satu baris audit `view_cross_doctor_history` sebelum halaman dirender. Pencatatan gagal berarti permintaan gagal. Tidak ada deduplikasi. Asisten tidak dicatat.
+- Setiap pembukaan data dokter lain dicatat satu baris audit `view_cross_doctor_history` sebelum halaman dirender atau jawaban dikirim, juga untuk riwayat satu gigi ([07](../07-odontogram/spec.md) §4.12). Pencatatan gagal berarti permintaan gagal. Tidak ada deduplikasi. Asisten tidak dicatat.
 - Lampiran dan kontrol dokter lain tidak dibuka lewat hak lintas dokter (lihat §4.10 dan §4.9).
-- Halaman kunjungan dokter memuat kartu "Riwayat kunjungan dari dokter lain": kunjungan lain pasien itu oleh dokter selain pembaca. Asisten dan role lain tidak menerimanya.
+- Halaman kunjungan dokter memuat kartu "Riwayat kunjungan dari dokter lain": kunjungan lain pasien itu oleh dokter selain pembaca. Asisten tidak menerimanya.
+
+Pembacaan Superadmin:
+
+- Catatan internal terbaca, dan kondisi gigi terakhir memuat semua dokter dan cabang ([07](../07-odontogram/spec.md)).
+- Kartu "Riwayat kunjungan dari dokter lain" berisi kunjungan lain pasien itu yang dokternya bukan dokter kunjungan yang sedang dibuka.
+- Daftar lampiran terkirim dan dapat diunduh (`can_view_files`); `can_manage_files` salah, dan tidak ada tautan permintaan izin ke dokter.
+- Pembukaan dicatat `view_medical_records`, bukan `view_cross_doctor_history`, juga bila akunnya sekaligus dokter.
 
 ### 4.3 Catatan medis
 
 - Satu kunjungan memiliki paling banyak satu catatan (`medical_records.visit_id` unik) dengan delapan field teks (§6) dan `version`.
-- Setiap field menerima teks atau `null`; tidak ada batas panjang bisnis; teks kosong atau `null` membersihkan field. Key lain dalam permintaan (identitas, versi, odontogram, kontrol) diabaikan. Cek versi pada simpanan klinis adalah aturan yang diputuskan: [§4.18](#418-cek-versi-pada-simpanan-klinis).
-- Simpan pertama membuat catatan `version = 1` walau semua field kosong, dan diaudit. Setiap perubahan nyata sesudahnya menaikkan versi satu. Nilai yang sama atau body kosong sukses tanpa menulis, tanpa naik versi, tanpa audit.
-- Simpan bersifat atomik: kunjungan dikunci lebih dulu, lalu catatan; izin diperiksa ulang setelah kunci. Urutan kunci yang sama (kunjungan, catatan, permintaan) dipakai semua aksi yang mengubah catatan.
-- Audit `medical-records` / `save_medical_record` memuat nilai lama dan baru hanya untuk field yang berubah, `version`, dan `method` (`direct`, `delegation`, atau `approval`). Jalur delegasi menambah `delegation_ids` dan `giver_user_id`; jalur persetujuan menambah `change_request_id`.
+- Bagian Tindakan terdiri atas pilihan dari [bank tindakan](spec-bank-tindakan.md) (boleh kosong, tanpa batas jumlah) dan teks `treatment` sebagai rinciannya. Simpan yang tidak membawa pilihan tidak mengubahnya; daftar kosong melepas semua. Yang boleh ditambahkan hanya tindakan aktif yang berlaku di semua cabang atau di cabang kunjungan; yang sudah terpilih tetap boleh disimpan walau kemudian nonaktif.
+- Tiap pilihan menyimpan salinan nama saat dipilih, sehingga mengganti nama di bank tidak mengubah catatan lama. Pilihan yang dilepas ditandai, tidak dihapus.
+- Daftar tindakan untuk dipilih hanya diberikan kepada akun yang boleh mengisi catatan atau mengajukan perubahannya; pembaca lain melihat pilihan yang sudah tersimpan.
+- Setiap field menerima teks atau `null`; tidak ada batas panjang bisnis; teks kosong atau `null` membersihkan field. Key lain dalam permintaan (identitas, `version`, odontogram, kontrol) diabaikan, kecuali `base_version` yang wajib untuk cek versi ([§4.18](#418-cek-versi-pada-simpanan-klinis)).
+- Simpan pertama membuat catatan `version = 1` walau semua field kosong, dan diaudit. Setiap perubahan nyata sesudahnya menaikkan versi satu, termasuk bila hanya pilihan tindakan yang berubah (himpunan yang sama dengan urutan berbeda bukan perubahan). Nilai yang sama atau kiriman tanpa field catatan maupun pilihan sukses tanpa menulis, tanpa naik versi, tanpa audit, bila versinya cocok.
+- Simpan bersifat atomik: setiap aksi yang mengubah catatan mengunci kunjungan lebih dulu. Simpan langsung lalu memeriksa ulang izin dan membaca catatan tanpa kunci baris; ajukan, setujui, tolak, dan atur visibilitas mengunci kunjungan lalu catatan. Urutan kunci lengkap: [data.md §3](data.md#3-transaksi--locking).
+- Audit `medical-records` / `save_medical_record` memuat nilai lama dan baru hanya untuk field yang berubah (pilihan tindakan sebagai `treatment_choices`), `version`, dan `method` (`direct`, `delegation`, atau `approval`). Jalur delegasi menambah `delegation_ids` dan `giver_user_id`; jalur persetujuan menambah `change_request_id`.
 
 ### 4.4 Siapa boleh menyimpan langsung
 
 - Dokter pemilik kunjungan dengan `medical-records.edit`. Dokter lain mendapat 404.
-- Asisten dalam lingkup dengan `medical-records.view` dan minimal satu delegasi berlaku yang memuat salah satu field catatan. Hanya field yang nilainya benar-benar berbeda dari database yang harus tercakup (gabungan semua delegasi berlaku untuk asisten, dokter, dan cabang itu). Pada catatan baru, field kosong bukan perubahan. Bila ada field berubah di luar delegasi, seluruh simpan ditolak (422, `field_not_delegated`).
+- Asisten dalam lingkup dengan `medical-records.view` dan minimal satu delegasi berlaku yang memuat salah satu field catatan. Hanya field yang nilainya benar-benar berbeda dari database yang harus tercakup (gabungan semua delegasi berlaku untuk asisten, dokter, dan cabang itu). Pada catatan baru, field kosong bukan perubahan. Perubahan pilihan tindakan adalah perubahan field `treatment`. Bila ada field berubah di luar delegasi, seluruh simpan ditolak (422, `field_not_delegated`).
 - `internal_note` tidak pernah dapat didelegasikan.
 - Superadmin: 403.
 
@@ -137,7 +150,7 @@ Akun dokter sekaligus asisten:
   1. Kunjungan miliknya sendiri (akun adalah dokter kunjungan itu): aturan dokter pemilik (simpan langsung `method: direct`, catatan internal, tindak lanjut, keputusan permintaan perubahan). Akun itu tidak mengajukan permintaan perubahan atas kunjungannya sendiri (403).
   2. Kunjungan di praktik (dokter + cabang) tempat akun punya penugasan asisten aktif dan praktik aktif (`canOperatePractice`: penugasan `Active`, pasangan dokter-cabang, dokter, dan cabang aktif; dokter pemberi nonaktif berarti praktiknya tertutup): aturan asisten pada tabel §2 sepenuhnya. Halaman kunjungan terbuka dengan catatan internal terbaca, pembukaan dan cetak PDF tidak dicatat sebagai pembacaan lintas dokter, kartu riwayat dokter lain tidak dikirim, dan kondisi terakhir odontogram hanya dari dokter dan cabang yang sama. Simpan catatan, odontogram, periodontal, jenis gigi, dan visibilitas hanya lewat izin edit berlaku dengan audit `method: delegation` (+ `delegation_ids`, `giver_user_id`); field di luar izin 422 `field_not_delegated`; tanpa izin berlaku 403. Mengajukan permintaan perubahan boleh; tindak lanjut 403. Lampiran (unggah, unduh, visibilitas) mengikuti baris asisten: `medical-files.manage` dan lingkup praktik, tanpa izin edit.
   3. Di luar dua keadaan itu: aturan dokter lain (hanya baca bila pernah menangani pasien, catatan internal disembunyikan, pembacaan dicatat; selain itu 404; simpan 404).
-- Titik keputusan peran ada di satu tempat: `VisitPolicy::actsAsAssistant` (dipakai Policy, Action, Resource, `LatestOdontogram`, dan `LogCrossDoctorHistoryRead`); `readsAsOtherDoctor` memakainya ([backend.md §4.1](backend.md#41-visitpolicy-apppoliciesvisitpolicyphp)).
+- Titik keputusan peran ada di satu tempat: `VisitPolicy::actsAsAssistant` (dipakai Policy, Action, Resource, `LatestOdontogram`, `Visit::scopeToothHistoryReadableBy`, dan `LogCrossDoctorHistoryRead`); `readsAsOtherDoctor` memakainya ([backend.md §4.1](backend.md#41-visitpolicy-apppoliciesvisitpolicyphp)).
 - Batas: menyetujui atau menolak permintaan perubahan dan izin edit milik dokter pemberi tetap ditolak bagi akun itu dengan 404 (ia berperan dokter tetapi di luar lingkupnya), bukan 403 seperti asisten murni.
 - Batas: daftar dan agregat belum memakai keputusan per kunjungan ini dan tetap memperlakukan akun itu sebagai dokter: tab Kunjungan, Lampiran, Kontrol, dan ringkasan di profil pasien (`Visit::restrictToClinicalScope`), riwayat di kalender asisten, daftar dan hitungan permintaan perubahan, dashboard, dan wizard kalender. Kalender dan dashboard akun ganda: [OQ-68](../../09-open-items.md#oq-68) di [09-open-items](../../09-open-items.md#oq).
 
@@ -146,23 +159,23 @@ Akun dokter sekaligus asisten:
 Pengajuan (asisten):
 
 - Syarat: role asisten, `medical-records.request-change` dan `medical-records.view`, penugasan aktif pada pasangan dokter+cabang kunjungan (selain itu 404), dan catatan medis kunjungan sudah ada (selain itu 422 `change_request_record_unavailable`).
-- Isi: `proposed_values` (key dari delapan field teks, termasuk `internal_note`, dan `odontogram` berupa daftar entri lengkap pengganti) dan `reason` wajib. Key di luar daftar ditolak (`change_request_invalid_field`).
-- Hanya nilai yang berbeda dari catatan sekarang yang disimpan sebagai perubahan. Tanpa perubahan nyata: 422 `change_request_no_changes`. Bila semua field yang berubah sudah tercakup delegasi berlaku asisten: 422 `change_request_delegated` (asisten diarahkan menyimpan langsung). `internal_note` boleh diusulkan, tetapi tidak pernah tercakup delegasi.
-- Permintaan menyimpan `base_version` (versi catatan saat diajukan), `before_values`, dan `proposed_values`. Untuk odontogram, `before_values.odontogram` adalah snapshot entri kunjungan saat diajukan, dan snapshot itu tetap menjadi dasar konflik jalur ini; versi odontogram per kunjungan dipakai untuk penguncian simpanan langsung ([§4.18](#418-cek-versi-pada-simpanan-klinis)); rincian entri di [07](../07-odontogram/spec.md).
+- Isi: `proposed_values` (key dari delapan field teks, termasuk `internal_note`, `odontogram` berupa daftar entri lengkap pengganti, dan `treatment_ids` berupa daftar pilihan tindakan lengkap pengganti, bentuknya sama dengan simpan langsung: `[]` mengusulkan lepas semua) dan `reason` wajib. Key di luar daftar ditolak (`change_request_invalid_field`). Tindakan yang ditambahkan diperiksa dengan aturan dan pesan simpan langsung, pada key `proposed_values.treatment_ids`.
+- Hanya nilai yang berbeda dari catatan sekarang yang disimpan sebagai perubahan. Pilihan tindakan diusulkan hanya bila himpunannya berbeda dari pilihan berlaku (urutan tidak dihitung) dan termasuk bagian `treatment`. Tanpa perubahan nyata: 422 `change_request_no_changes`. Bila semua field yang berubah sudah tercakup delegasi berlaku asisten: 422 `change_request_delegated` (asisten diarahkan menyimpan langsung). `internal_note` boleh diusulkan, tetapi tidak pernah tercakup delegasi.
+- Permintaan menyimpan `base_version` (versi catatan saat diajukan), `before_values`, dan `proposed_values`. Pilihan tindakan disimpan di keduanya sebagai `treatment_choices`, daftar lengkap id dan salinan nama. Untuk odontogram, `before_values.odontogram` adalah snapshot entri kunjungan saat diajukan, dan snapshot itu tetap menjadi dasar konflik jalur ini; versi odontogram per kunjungan dipakai untuk penguncian simpanan langsung ([§4.18](#418-cek-versi-pada-simpanan-klinis)); rincian entri di [07](../07-odontogram/spec.md).
 - Beberapa permintaan `pending` untuk satu kunjungan diperbolehkan.
 - Dokter pemilik menerima notifikasi pengajuan (lihat [09](../09-notifications/spec.md)); isinya tanpa nilai klinis.
 
 Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Superadmin 403):
 
 - Hanya permintaan `pending` yang dapat diputuskan; permintaan berstatus terminal tidak dapat diputuskan ulang (422 `change_request_already_reviewed`).
-- Setujui: dalam satu transaksi (kunci kunjungan, catatan, permintaan). Bila `medical_records.version` sama dengan `base_version` dan snapshot odontogram (bila ada) masih sama dengan entri kunjungan saat ini, status menjadi `approved` dan perubahan diterapkan atomik: field teks dengan versi naik satu dan audit `save_medical_record` (`method: approval`), odontogram lewat aksi milik 07. Bila tidak, status menjadi `conflict`, tidak ada perubahan klinis, audit `conflict_medical_change_request`, dan asisten perlu mengajukan ulang. Bila kondisi gigi pada usulan odontogram sudah tidak aktif: 422 `change_request_condition_unavailable`, tidak ada perubahan.
+- Setujui: dalam satu transaksi (kunci kunjungan, catatan, permintaan). Bila `medical_records.version` sama dengan `base_version` dan snapshot odontogram (bila ada) masih sama dengan entri kunjungan saat ini, status menjadi `approved` dan perubahan diterapkan atomik: field teks dan pilihan tindakan dengan versi naik satu kali dan satu audit `save_medical_record` (`method: approval`), odontogram lewat aksi milik 07. Nama tindakan yang dicatat adalah nama di permintaan, walau nama di bank sudah berubah. Bila tidak, status menjadi `conflict`, tidak ada perubahan klinis, audit `conflict_medical_change_request`, dan asisten perlu mengajukan ulang. Bila kondisi gigi pada usulan odontogram sudah tidak aktif (422 `change_request_condition_unavailable`), atau tindakan yang ditambahkan sudah tidak aktif (422 `change_request_treatment_unavailable`), tidak ada yang berubah, tanpa audit dan notifikasi, dan permintaan tetap `pending` sehingga masih bisa ditolak. Tindakan nonaktif yang memang sudah terpilih, dan pelepasannya, tidak menghalangi.
 - Tolak: `review_note` wajib; status `rejected`; catatan aktif tidak berubah; audit `reject_medical_change_request`.
 - `reviewed_by_user_id` dan `reviewed_at` diisi pada ketiga hasil. Pengaju menerima notifikasi keputusan (tanpa nilai klinis).
-- Daftar permintaan: dokter melihat semua permintaan atas kunjungannya (riwayat tidak dibatasi praktik aktif); asisten melihat permintaan yang ia ajukan sendiri, hanya pada kunjungan yang masih dalam lingkup bacanya (penugasan aktif pada praktik sah: pasangan, dokter, dan cabang aktif); Superadmin dan role lain tidak (403).
+- Daftar permintaan: dokter melihat semua permintaan atas kunjungannya (riwayat tidak dibatasi praktik aktif); asisten melihat permintaan yang ia ajukan sendiri, hanya pada kunjungan yang masih dalam lingkup bacanya (penugasan aktif pada praktik sah: pasangan, dokter, dan cabang aktif); Superadmin melihat semua permintaan di semua cabang tanpa hak memutuskan; role lain tidak (403).
 
 ### 4.6 Visibilitas catatan ke pasien
 
-- Bagian yang dapat diatur: tujuh field teks selain `internal_note`, ditambah `odontogram`. Bawaan terlihat hanya `summary` dan `recommendation`; lainnya, termasuk odontogram, tersembunyi. `internal_note` tidak pernah terlihat pasien dan menolak diatur (422 `visibility_internal_note`).
+- Bagian yang dapat diatur: tujuh field teks selain `internal_note`, ditambah `odontogram`. Bawaan terlihat hanya `summary` dan `recommendation`; lainnya, termasuk odontogram, tersembunyi. `internal_note` tidak pernah terlihat pasien dan menolak diatur (422 `visibility_internal_note`). Bagian `treatment` mencakup catatan tindakan dan pilihan tindakannya dari bank.
 - Pengaturan satu field per permintaan. Nilai disimpan sebagai baris `medical_record_visibilities` yang menimpa bawaan; baris tidak pernah dihapus. Bila nilai efektif sudah sama: tanpa tulis dan tanpa audit.
 - Syarat: catatan medis kunjungan sudah ada (selain itu 422 `visibility_record_unavailable`).
 - Siapa: dokter pemilik, atau asisten dalam lingkup dengan delegasi berlaku yang `can_manage_visibility = true`. Superadmin 403.
@@ -197,7 +210,7 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 - Satu kunjungan boleh punya banyak tindak lanjut. Isi: `due_on` (tanggal `Y-m-d`, opsional) dan `note` (teks, opsional); paling sedikit salah satu terisi (422 `due_on_or_note_required`).
 - Tanggal baru atau yang diubah tidak boleh sebelum hari ini menurut zona waktu cabang kunjungan (422 `due_on_past`); tanggal yang tidak diubah tidak diperiksa ulang.
 - Status: `scheduled` saat dibuat; dokter dapat mengubahnya ke `completed` atau `cancelled`. Status itu final (422 `final`). Batal berarti status `cancelled`; baris tidak pernah dihapus.
-- Perubahan tanpa beda nyata sukses tanpa menulis, tanpa audit, dan tanpa notifikasi.
+- Mengubah tindak lanjut (isi atau status) memeriksa versi yang dibuka ([§4.18](#418-cek-versi-pada-simpanan-klinis)); membuat yang baru tidak. Perubahan tanpa beda nyata dengan versi cocok sukses tanpa menulis, tanpa naik versi, tanpa audit, dan tanpa notifikasi.
 - Audit `medical-records` / `save_follow_up` memuat nilai lama/baru dan `method: direct`.
 - Notifikasi `FollowUpScheduled` (database, setelah commit) dikirim ke pemilik akun pasien saat tindak lanjut dibuat, diubah, atau dibatalkan; tidak dikirim saat status menjadi selesai atau bila pasien tidak punya akun. Isi dan teks milik [09](../09-notifications/spec.md); pengingat tampil di website, bukan WhatsApp, SMS, atau email.
 - Portal pasien: halaman Kontrol menampilkan tindak lanjut seluruh anggota akun, semua status; urutan `scheduled` lebih dulu (tanggal naik, tanpa tanggal terakhir, lalu `id` naik), lalu `completed` dan `cancelled` (id turun). Kartu "Kontrol berikutnya" di Beranda pasien = tindak lanjut `scheduled` bertanggal terdekat yang `due_on` tidak sebelum hari ini menurut zona cabang, lintas anggota keluarga.
@@ -216,7 +229,7 @@ Unggah:
 
 Unduh (`files.download`):
 
-- Staf: `medical-files.manage` dan kunjungan dalam lingkup; selain itu mengikuti §4.2 untuk kode 403/404 (404 untuk di luar lingkup).
+- Staf: `medical-files.manage` dan kunjungan dalam lingkup; selain itu mengikuti §4.2 untuk kode 403/404 (404 untuk di luar lingkup). Superadmin mengunduh lampiran kunjungan mana pun.
 - Pasien: pemilik akun pasien kunjungan itu dan lampiran ditandai terlihat; selain itu 404 agar keberadaan berkas tidak bocor.
 - Akun berperan pasien sekaligus staf: aturan staf diperiksa lebih dulu; bila staf tidak berhak, aturan pasien berlaku dan penolakan tetap 404.
 - Gambar disajikan inline, PDF attachment; `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`; nama unduhan = nama asli + ekstensi dari berkas di disk.
@@ -226,19 +239,19 @@ Visibilitas per berkas (`staff.files.visibility.update`): `medical-files.manage`
 
 Penyimpanan: lampiran tetap di disk privat server (`medical`, `storage/app/private/medical`, tanpa URL publik, tidak ditautkan lewat `storage:link`, selalu diunduh lewat otorisasi). Cadangan (backup) lampiran wajib diatur saat produksi; prosedurnya di [07-environments](../../07-environments.md) (bagian Produksi).
 
-Lampiran kunjungan dokter lain belum dibuka: pada kunjungan dokter lain daftar lampiran kosong dan `can_manage_files` salah. Tab Lampiran di profil pasien berisi lampiran kunjungan yang boleh dikelola pengguna saja.
+Lampiran kunjungan dokter lain belum dibuka bagi dokter: pada kunjungan dokter lain daftar lampiran kosong dan `can_view_files` serta `can_manage_files` salah. Tab Lampiran di profil pasien berisi lampiran kunjungan yang boleh dilihat pengguna saja (Superadmin: semua kunjungan).
 
 ### 4.11 Riwayat kunjungan
 
-- Portal pasien (`patient.visits.index` dan `patient.visits.show`): kunjungan seluruh anggota akun, terbaru lebih dulu, dapat dicari (nama anggota, dokter, cabang) dan disaring `?patient={id}` untuk satu anggota (ID di luar akun atau bukan angka: 404). Detail kunjungan memuat hanya field catatan yang terlihat, odontogram bila terlihat, lampiran yang terlihat, dan tindak lanjut kunjungan itu. Kunjungan pasien di luar akun: 404.
+- Portal pasien (`patient.visits.index` dan `patient.visits.show`): kunjungan seluruh anggota akun, terbaru lebih dulu, dapat dicari (nama anggota, dokter, cabang) dan disaring `?patient={id}` untuk satu anggota (ID di luar akun atau bukan angka: 404). Detail kunjungan memuat hanya field catatan yang terlihat (bagian Tindakan beserta nama pilihan tindakannya), odontogram bila terlihat, lampiran yang terlihat, dan tindak lanjut kunjungan itu. Kunjungan pasien di luar akun: 404.
 - Detail kunjungan pasien menampilkan arahan MED-12 (teks di [ui.md §4](ui.md#4-teks-ui-khusus-domain)).
-- Petugas: tab Kunjungan di profil pasien berisi kunjungan pasien dalam lingkup baca klinis petugas (tanpa lintas dokter); kartu riwayat dokter lain di halaman kunjungan (§4.2); panel riwayat di kalender asisten hanya menautkan data ini (milik [08-assistant-calendar](../08-assistant-calendar/spec.md)).
-- Tab klinis di profil pasien (Kunjungan, Lampiran, Kontrol) hanya muncul bagi pengguna yang boleh membaca rekam medis (bukan Superadmin; role dokter atau asisten dengan `medical-records.view`). Admin tidak melihatnya dan datanya tidak dimuat.
+- Petugas: tab Kunjungan di profil pasien berisi kunjungan pasien dalam lingkup baca klinis petugas (tanpa lintas dokter; Superadmin: semua kunjungan); kartu riwayat dokter lain di halaman kunjungan (§4.2); panel riwayat di kalender asisten hanya menautkan data ini (milik [08-assistant-calendar](../08-assistant-calendar/spec.md)).
+- Tab klinis di profil pasien (Kunjungan, Lampiran, Kontrol) hanya muncul bagi pengguna yang boleh membaca rekam medis (Superadmin, atau role dokter atau asisten, dengan `medical-records.view`). Admin tidak melihatnya dan datanya tidak dimuat.
 
 ### 4.12 PDF ringkasan kunjungan
 
 - Pengguna yang boleh membuka kunjungan (§4.2) dapat mencetak PDF ringkasan; izinnya sama dengan halaman kunjungan.
-- Isi: judul "Ringkasan Kunjungan", "Dokumen internal klinik", pasien dan No. RM, dokter, cabang, tanggal kunjungan, field catatan medis (tanpa odontogram dan, untuk dokter lain, tanpa catatan internal), tabel kondisi odontogram kunjungan itu, dan baris "Dicetak oleh … pada …". Tanggal berformat Indonesia di zona cabang. Tidak memuat nama klinik.
+- Isi: judul "Ringkasan Kunjungan", "Dokumen internal klinik", pasien dan No. RM, dokter, cabang, tanggal kunjungan, field catatan medis (tanpa odontogram dan, untuk dokter lain, tanpa catatan internal), tabel kondisi odontogram kunjungan itu, dan baris "Dicetak oleh … pada …". Bagian "Tindakan" memuat nama pilihan tindakan yang berlaku, satu per baris, lalu catatannya tanpa label tambahan; teks kosong tampil hanya bila keduanya kosong. Tanggal berformat Indonesia di zona cabang. Tidak memuat nama klinik.
 - Nama berkas: `ringkasan-kunjungan-{No. RM}-{tanggal}.pdf` tanpa nama pasien. Disajikan inline dengan `nosniff` dan `Cache-Control: private, no-store`.
 - Audit `print_visit_summary` (hanya `patient_id`, tanpa isi klinis, tanpa deduplikasi) ditulis bersama log pembacaan lintas dokter (bila pencetak dokter lain) dalam satu transaksi setelah PDF berhasil dibuat. Gagal log berarti tidak ada PDF yang keluar; gagal render berarti tidak ada log.
 - Format PDF: A4 potret, monokrom, font DejaVu Sans.
@@ -258,15 +271,19 @@ Setiap aksi tulis dan pembacaan sensitif menulis audit (`activity()`), atomik de
 
 | Kelompok (`log_name`) | Aksi (`description`) |
 |---|---|
-| `medical-records` | `save_medical_record`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `save_follow_up`, `view_cross_doctor_history`, `print_visit_summary` |
+| `medical-records` | `save_medical_record`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `save_follow_up`, `view_cross_doctor_history`, `view_medical_records`, `print_visit_summary` |
 | `medical-files` | `upload_medical_file`, `update_medical_file_visibility`, `download_medical_file` |
 | `medical-edit-rights` | `grant_medical_edit_delegation`, `revoke_medical_edit_delegation` (termasuk pencabutan berantai dari `revoke_assignment`), `request_medical_edit_delegation`, `approve_medical_edit_delegation_request`, `reject_medical_edit_delegation_request` |
 | `medical-records` | `update_patient_dentition` (jenis gigi, milik [07](../07-odontogram/spec.md)) |
 
 Aturan isi dan jejak:
 
+- Perubahan pilihan tindakan dicatat pada `save_medical_record` sebagai `treatment_choices` (id dan salinan nama) di nilai lama dan baru, hanya bila pilihan berubah. Halaman audit log hanya menampilkan bahwa bagian itu berubah, tanpa nama tindakannya.
 - Audit delegasi memuat `giver_user_id`, `receiver_user_id`, `scope` (dokter, cabang, ID delegasi atau permintaan), dan `before`/`after`. Alasan dan catatan bebas hanya di tabel permintaan, tidak disalin ke audit.
 - Audit pembacaan tidak memuat isi klinis.
+- `view_medical_records` ditulis setiap kali Superadmin membuka data medis: halaman kunjungan, tab Lampiran dan Kontrol di profil pasien, daftar permintaan perubahan, riwayat kunjungan di kalender, dan riwayat satu gigi ([07](../07-odontogram/spec.md) §4.12). Ditulis sebelum respons; gagal menulis berarti permintaan gagal; tanpa deduplikasi. Isi barisnya di [10 spec-audit-aksi](../10-reports-audit/spec-audit-aksi.md). Unduh lampiran dan cetak PDF hanya menulis `download_medical_file` dan `print_visit_summary`. Tab Kunjungan dan Ringkasan, daftar pasien, tautan ke kunjungan, dan angka laporan tidak dicatat.
+- Muat ulang sebagian yang hanya meminta `notifications` (lonceng) tidak mengirim data medis dan tidak dicatat; bentuk permintaan lain apa pun dicatat.
+- Detail pendaftaran di kalender tidak mengirim isi wizard pemeriksaan ke Superadmin (tautan ke kunjungan tetap ada), jadi tidak dicatat.
 - Jejak medis (berlaku): jejak lima aksi delegasi edit medis disimpan selamanya di kelompok `medical-edit-rights` ("Hak ubah rekam medis"), yang terkunci, dan catatan lama dipindahkan ke kelompok itu satu kali (hanya nama kelompok). `revoke_assignment` sendiri tetap di `access`. Audit perubahan jenis gigi disimpan di kelompok `medical-records` yang tidak dibersihkan, termasuk jejak lama yang dipindah dari `patients`. Rincian: [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4.
 - Aturan masa simpan per kelompok ada di [04-security-privacy](../../04-security-privacy.md#audit). Halaman audit log: [10-reports-audit](../10-reports-audit/spec.md).
 
@@ -274,6 +291,7 @@ Aturan isi dan jejak:
 
 - Semua keluaran lewat Resource dengan whitelist field; model mentah tidak pernah dikirim ke halaman. `internal_note` tidak pernah masuk resource pasien dan tidak pernah terlihat pasien walau ada baris visibilitas.
 - Resource tab Lampiran dan Visibilitas tidak memuat path disk, `file_name` acak, ID teknis, atau `custom_properties`.
+- Pasien menerima pilihan tindakan hanya sebagai nama, di bagian Tindakan yang terlihat; bila bagian itu tersembunyi, nama tindakan tidak dikirim di mana pun, dan daftar tindakan bank tidak pernah dikirim ke pasien. Nama yang tampil selalu salinan yang tersimpan di catatan.
 - Notifikasi (pengajuan, keputusan, kontrol) tidak memuat nilai klinis.
 - Portal pasien hanya menampilkan data pasien dalam akunnya; pasien hanya mengakses lampiran yang terlihat.
 
@@ -284,19 +302,23 @@ Aturan isi dan jejak:
 
 ### 4.17 Angka tindakan
 
-Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai katalog ada, laporan menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)). Rancangan katalog: hal terbuka di §8.
+Kolom `treatment` adalah teks bebas. Angka tindakan di laporan sah bila berasal dari [bank tindakan](spec-bank-tindakan.md#1-batas): pilihan dihitung per nama, dan kunjungan yang hanya berisi teks bebas dihitung di satu baris terpisah bertanda "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)).
 
 ### 4.18 Cek versi pada simpanan klinis
 
-Aturan yang diputuskan: setiap simpanan klinis memeriksa bahwa catatan yang dibuka pengguna masih sama dengan yang tersimpan, agar perubahan orang lain tidak tertimpa diam-diam.
+Setiap simpanan klinis memeriksa bahwa catatan yang dibuka pengguna masih sama dengan yang tersimpan, agar perubahan orang lain tidak tertimpa diam-diam.
 
-- Berlaku untuk semua simpanan klinis: rekam medis langsung dan tindak lanjut (aturannya di domain ini), odontogram dan data periodontal ([07-odontogram](../07-odontogram/spec.md)), dan wizard pemeriksaan ([08-assistant-calendar](../08-assistant-calendar/spec.md)). Domain 07 dan 08 menautkan ke sini untuk prinsipnya dan memiliki aturan di jalur masing-masing.
-- Klien mengirim versi yang dibuka saat form dimuat. Server menolak simpanan bila versi itu berbeda dengan versi tersimpan, tanpa menulis apa pun, dengan pesan "Catatan sudah diubah orang lain, muat ulang". Teks final ikut [design/05-ux-writing](../../design/05-ux-writing.md). Kode HTTP dan kunci pesan ditetapkan saat tiket.
-- Jalur permintaan perubahan sudah memakai pembanding versi sendiri (`base_version`, hasil `conflict`; §4.5) dan tidak berubah; untuk odontogram jalur itu tetap memakai snapshot entri.
-- Bentuk penanda versi odontogram (per kunjungan) dan periodontal (per gigi) ditetapkan di [07-odontogram §4.11](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi).
-- Keadaan aplikasi, rekam medis langsung: `SaveMedicalRecord.php:29–43` mengunci kunjungan dan catatan, mengisi semua field yang dikirim, dan hanya menaikkan versi (`$record->version + 1`) tanpa membandingkannya; `SaveMedicalRecordRequest.php:20–23` tidak punya aturan `version`; `resources/js/components/visits/medical-record-form.tsx:147–151` (`<Form>` Inertia) mengirim seluruh isian form. Contoh yang terjadi: asisten berdelegasi dan dokter membuka kunjungan yang sama; dokter menyimpan diagnosis; asisten kemudian menyimpan tindakan dari form lama yang masih memuat diagnosis lama, dan nilai lama itu ikut tersimpan. Audit mencatat dua perubahan dan tidak ada yang diberi tahu.
-- Keadaan aplikasi, tindak lanjut: `SaveFollowUp.php:27–58` mengunci kunjungan dan baris tindak lanjut dan menimpa isian tanpa pembanding; tabel `follow_ups` tidak punya kolom versi ([data.md §1.7](data.md)). Bentuk penanda versi (kolom versi baru atau `updated_at`) ditetapkan saat pekerjaan kode terpisah.
-- Aplikasi belum mengikuti aturan ini; pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md). Pekerjaan itu dimulai dengan test yang membuktikan lost update: simpan A (mengubah field X), lalu simpan B dengan payload penuh berisi X lama dan Y baru; harapannya B ditolak dan X tetap bernilai A. Belum ada test ([tests.md §1.3](tests.md#13-aturan-yang-belum-punya-test)).
+- Berlaku untuk rekam medis langsung dan perubahan tindak lanjut (aturannya di domain ini), odontogram dan data periodontal ([07-odontogram §4.11](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi)), dan wizard pemeriksaan yang menyimpan lewat jalur rekam medis ([08-assistant-calendar](../08-assistant-calendar/spec.md)). Domain 07 dan 08 menautkan ke sini untuk prinsipnya dan memiliki aturan di jalur masing-masing.
+- Klien mengirim versi yang dibuka sebagai `base_version` (bilangan bulat, 0 atau lebih). Kiriman tanpa `base_version`, bukan bilangan bulat, atau negatif ditolak. Versi yang berbeda dari versi tersimpan ditolak, lebih lama maupun lebih besar.
+- Penolakan tidak menulis apa pun: tanpa perubahan data, tanpa naik versi, tanpa audit, tanpa notifikasi. Galatnya galat validasi pada kunci `base_version`; teksnya di [backend.md §7.2](backend.md#72-pesan-langidmedical-recordsphp).
+- Urutan pemeriksaan: kunci kunjungan, izin, baca baris yang disimpan (kuncinya di [data.md §3](data.md#3-transaksi--locking)), versi, isi, lalu tulis dan audit. Karena itu tanpa hak tetap 403 dan di luar lingkup tetap 404 walau versi tidak sesuai, asisten berdelegasi dengan layar lama mendapat galat versi (bukan galat delegasi), dan tindak lanjut yang sudah final mendapat galat versi bila layarnya lama.
+- Isi yang sama dengan versi lama tetap ditolak. Isi yang sama dengan versi cocok sukses tanpa naik versi.
+- Versi rekam medis: `medical_records.version`, 0 bila catatan belum ada. Versi tindak lanjut: `follow_ups.version`, mulai 1 dan naik satu tiap perubahan isi atau status. Versi odontogram dan periodontal milik [07](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi).
+- Sesudah simpan berhasil, server mengirim versi terbaru beserta identitas catatan yang disimpan ([backend.md §3.5](backend.md#35-cek-versi-simpanan-klinis)), agar pengguna yang sama dapat menyimpan lagi.
+- Jalur permintaan perubahan memakai pembanding versi sendiri (`base_version` pada permintaan, hasil `conflict`; §4.5); untuk odontogram jalur itu memakai snapshot entri.
+- Layar memegang versi yang dibukanya, bersama isi yang ditampilkan. Sesudah penolakan versi lama itu tetap dipakai, sehingga menekan Simpan lagi tetap ditolak sampai layar dimuat ulang. Versi hanya diganti oleh `saved_version` yang identitasnya cocok dengan catatan yang baru disimpan.
+- Jawaban berhasil tanpa `saved_version` yang cocok diperlakukan sebagai belum pasti: versi lama tetap dipegang, layar tidak menyatakan tersimpan, dan pesan "belum pasti" tampil. Alasannya, flash dan galat dititipkan di sesi dan dapat terambil permintaan lain, sehingga simpanan yang ditolak pun dapat terlihat berhasil.
+- Isian tetap ada di layar sesudah penolakan atau keadaan belum pasti. Muat ulang hanya terjadi dari tombol "Muat ulang".
 
 ## 5. Status & transisi
 
@@ -327,6 +349,8 @@ Tindak lanjut (`FollowUpStatus`): `scheduled` → `completed` atau `cancelled`. 
 Kunjungan tidak punya status; keadaannya ditentukan `finished_at` (kosong = sedang berlangsung).
 
 ## 6. Istilah & enum
+
+Istilah bank tindakan didefinisikan di berkas pecahan: "Bank tindakan" di pengantar [spec-bank-tindakan.md](spec-bank-tindakan.md), "Tindakan bawaan" di [§2](spec-bank-tindakan.md#2-tiga-asal-tindakan); enum `TreatmentOrigin` di [data.md §6](data.md#6-bank-tindakan).
 
 Istilah (definisi milik domain ini):
 
@@ -385,7 +409,13 @@ Keputusan di bawah menjaga perilaku yang disengaja; jangan "memperbaiki balik" t
 
 Hak akses dan peran:
 
-- D-439 — Superadmin tetap tanpa akses rekam medis dan izin klinis `medical-*` tidak dapat diberikan per akun; hak klinis hanya dari role dan penugasan, agar batas wewenang klinis jelas.
+- D-439 — Izin klinis `medical-*` tidak dapat diberikan per akun; hak klinis hanya dari role dan penugasan, agar batas wewenang klinis jelas. Bagian "Superadmin tetap tanpa akses rekam medis" pada keputusan itu digantikan D-1010.
+- D-1010 — Superadmin membaca semua data medis di semua cabang dan tidak dapat mengubahnya; alasan: keputusan user 23 Des 2026, Superadmin adalah pemilik klinik.
+- D-1011 — Setiap pembukaan data medis oleh Superadmin dicatat `view_medical_records`, dan gagal mencatat berarti gagal membuka; alasan: hak baca seluruh klinik harus bisa ditelusuri.
+- D-1012 — Muat ulang sebagian yang hanya meminta notifikasi bukan pembukaan; alasan: lonceng memuat ulang halaman yang sedang terbuka tanpa membawa isi klinis, sedangkan bentuk lain tetap dicatat sehingga salah tebak tidak menghilangkan catatan.
+- D-1013 — Isi wizard pemeriksaan di kalender tidak dikirim ke Superadmin; alasan: wizard adalah alat mengisi, dan Superadmin membaca lewat halaman kunjungan yang dicatat.
+- D-1014 — Superadmin membaca catatan internal dan kondisi gigi terakhir semua dokter dan cabang, dan kartu riwayatnya berisi kunjungan dokter selain dokter kunjungan yang dibuka; alasan: batas asisten akan menampilkan kondisi gigi yang tidak lengkap, dan judul kartu tetap benar.
+- D-1015 — Hak melihat lampiran dipisah dari hak mengelolanya, sehingga Superadmin melihat dan mengunduh tanpa kartu unggah dan sakelar; tab Visibilitas menampilkan status tanpa sakelar bagi Superadmin beserta keterangan siapa yang dapat mengatur; alasan: hak baca tidak memberi hak ubah, dan sakelar mati dengan "belum punya izin" memberi kesan akun itu bisa diberi izin.
 - D-25 — Dokter, atau asisten dengan delegasi izin tampilan, mengatur visibilitas catatan; lampiran memakai izin sendiri karena delegasi hanya untuk field catatan.
 - D-36 — Catatan internal tidak pernah didelegasikan dan tersembunyi dari pasien; odontogram tersembunyi bawaan dan dapat ditampilkan lewat delegasi izin tampilan tanpa field edit.
 - D-37 — Izin asisten menampilkan catatan atau odontogram adalah delegasi tetap yang mencakup dokter dan cabang, bukan izin umum.
@@ -421,7 +451,21 @@ Data, audit, dan penyimpanan:
 - D-477 — Lampiran tetap di disk privat server, bukan penyimpanan awan; cadangan wajib diatur saat produksi.
 - D-473 (butir 12.22) — Hapus permanen hanya untuk data bukan medis; rekam medis tidak pernah dihapus permanen.
 - D-28 — Riwayat versi tindak lanjut memakai audit `medical-records`, dan cetak PDF kunjungan tercatat di audit.
-- D-495 — Semua simpanan klinis memeriksa versi yang dibuka pengguna dan ditolak bila berbeda, agar perubahan orang lain tidak tertimpa diam-diam (lost update); pekerjaan kode dimulai dengan test yang membuktikan lost update; aplikasi belum mengikuti.
+- D-495 — Semua simpanan klinis memeriksa versi yang dibuka pengguna dan ditolak bila berbeda, agar perubahan orang lain tidak tertimpa diam-diam (lost update).
+- D-980 — Penanda versi: rekam medis memakai `medical_records.version`, odontogram kolom `visits.odontogram_version` (per kunjungan), periodontal tabel `periodontal_tooth_versions` (per kunjungan dan gigi), tindak lanjut kolom `follow_ups.version`; alasan: tiap satuan yang disimpan sendiri punya angkanya sendiri, sehingga dua orang yang mengisi gigi berbeda tidak saling menolak, dan angka tetap naik saat isian dikosongkan.
+- D-981 — Versi dikirim sebagai `base_version`, dibandingkan setelah izin dan kunci dan sebelum pemeriksaan isi, dan isi yang sama dengan versi lama tetap ditolak; alasan: orang tanpa hak tidak memperoleh informasi dari galat versi, dan pengguna diberi tahu layarnya lama sebelum galat lain yang dihitung dari data yang tidak ia lihat.
+- D-982 — Simpan berhasil mengirim flash `saved_version` berisi jenis, identitas catatan, dan versi hasil simpan, juga pada simpan tanpa perubahan; alasan: flash dititipkan di sesi dan bisa terambil jawaban permintaan lain (mis. pindah cepat dari gigi 16 ke 17), sehingga klien harus bisa memastikan versi itu milik catatan yang mana.
+- D-983 — Teks galat versi: "Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang." dan "Versi catatan tidak ikut terkirim. Muat ulang halaman, lalu simpan lagi."; hanya dilihat petugas. User menyetujui teks dasar "Catatan sudah diubah orang lain, muat ulang" pada 23 Des 2026; bentuk akhir dan teks kedua ditetapkan saat paket dikerjakan.
+- D-985 — Layar memegang versi yang dibukanya, menganggap jawaban berhasil tanpa `saved_version` yang cocok sebagai belum pasti, dan memuat ulang hanya dari klik (§4.18); alasan: props ikut dimuat ulang sesudah penolakan sehingga membacanya akan menimpa data orang lain, dan muat ulang otomatis akan membuang ketikan.
+- D-986 — Simpan langsung rekam medis membaca catatan tanpa kunci baris sesudah kunci kunjungan, dan simpan odontogram serta periodontal menandai isi lama hanya bila ada ([data.md §3](data.md#3-transaksi--locking), [07 data.md §3](../07-odontogram/data.md#3-transaksi--locking)); alasan: `SELECT … FOR UPDATE` atau `UPDATE` yang tidak mengenai baris mengambil gap lock, sehingga simpan pertama serentak di dua kunjungan berbeda saling menunggu dan satu dibatalkan MySQL (galat 1213).
+- D-1025 — Pilihan tindakan dan catatannya satu bagian (`treatment`), sehingga memakai satu versi dan satu izin edit; `treatment_ids` yang tidak dikirim tidak mengubah pilihan dan `[]` melepas semua; alasan: kiriman yang tidak membawa pilihan, misalnya layar yang hanya menyimpan teks, tidak boleh menghapusnya.
+- D-1026 — Pilihan disimpan dengan salinan nama, dilepas dengan penanda `superseded_at`, tidak dihapus, dan yang tetap terpilih tidak ditulis ulang; alasan: catatan medis harus tetap terbaca seperti saat ditulis walau bank berubah, dan jejak siapa memilih kapan tidak boleh hilang.
+- D-1027 — Simpan pilihan menulis menurut urutan tetap di bawah kunci kunjungan saja (catatan, penandaan baris yang dilepas menurut `id`, satu `INSERT`, audit), tanpa mengunci catatan, pilihan, bank, atau klinik; alasan: mengunci baris yang belum ada mengambil gap lock, dan mengunci klinik membuat semua dokter saling menunggu ([data.md §3](data.md#3-transaksi--locking)).
+- D-1028 — Permintaan perubahan menyimpan salinan nama tindakan dan nama itu yang dicatat saat disetujui; tindakan yang ditambahkan tetapi sudah nonaktif menahan persetujuan; alasan: yang tercatat harus sama dengan yang dibaca dokter saat menyetujui, dan tindakan nonaktif tidak boleh masuk catatan sebagai pilihan baru.
+- D-1029 — Daftar tindakan hanya dikirim kepada akun yang boleh mengisi atau mengajukan; alasan: pembaca tidak memerlukannya, dan data yang tidak dipakai layar tidak dikirim.
+- D-1032 — Di layar, Tindakan satu kartu dengan satu badge berisi "Pilihan tindakan" dan "Catatan tindakan"; bacaan menampilkan nama lalu catatan tanpa label, sedangkan perbandingan permintaan perubahan memberi label tiap pasang ([ui.md §2.1](ui.md#21-kunjungan-petugas-staffvisitsshow), §2.5); alasan: keduanya satu bagian dengan satu izin tampil (D-1025), dan dokter yang menyetujui harus tahu mana yang berasal dari bank dan mana teks bebas.
+- D-1034 — Menyimpan rekam medis dan memilih tindakan tanpa rate limit; alasan: keputusan user 24 Des 2026.
+- D-1035 — Simpanan rekam medis, persetujuan permintaan perubahan, dan ketiga penulis bank tindakan mengulang transaksinya paling banyak tiga kali bila dibatalkan deadlock ([data.md §3](data.md#3-transaksi--locking), [§6.3](data.md#63-transaksi--locking)); alasan: keputusan orchestrator 24 Des 2026, karena MySQL memilih korban menurut berat transaksi saat itu, yang bisa penulis bank maupun simpanan dokter, dan tidak boleh ada simpanan yang gagal karena itu.
 - D-493 — Pencegahan pasien ganda (peringatan pasien mirip dan NIK unik) dimiliki 01-auth-account; bagian No. RM hanya menautkannya agar aturannya tidak ditulis dua kali.
 - D-56 — No. RM memakai tahun menurut zona klinik, dibuat dalam transaksi yang sama dengan pembuatan pasien, dan diuji dengan proses paralel.
 - D-146 — Factory pasien memilih nomor dari rentang 50000–99999 agar tidak bentrok dengan nomor yang dialokasikan generator; diganti D-547.
@@ -431,7 +475,7 @@ Tampilan dan keluaran:
 
 - D-193 — PDF ringkasan kunjungan internal: tanpa nama klinik, nama berkas tanpa nama pasien, audit cetak, format A4 monokrom.
 - D-194 — Detail kunjungan pasien memuat arahan MED-12 sebagai alert info; prosedur formal tetap terbuka di [OQ-10](../../09-open-items.md#oq-10).
-- D-476 — Angka tindakan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai itu laporan menandainya "dari teks bebas".
+- D-476 — Angka tindakan sah bila berasal dari [bank tindakan](spec-bank-tindakan.md).
 - D-168, D-182, D-183, D-187, D-190, D-192 — Susunan tab halaman kunjungan dan riwayat dibakukan di [ui.md](ui.md): Pemeriksaan, Odontogram, Lampiran, Kontrol, Visibilitas; profil pasien Ringkasan, Kunjungan, Lampiran, Kontrol.
 - D-255, D-189 — Daftar tab Kunjungan, Lampiran, dan Kontrol pada profil pasien petugas berurutan tetap, dengan `id` sebagai pemecah seri dan Kontrol `id` turun, supaya paginasi stabil.
 
@@ -442,6 +486,4 @@ Tampilan dan keluaran:
 | Cakupan edit dan persetujuan klinis oleh asisten secara umum (masa berlaku sudah diwajibkan) | [09-open-items](../../09-open-items.md#oq) ([OQ-09](../../09-open-items.md#oq-09)) |
 | Kebijakan retensi, hak pasien atas salinan rekam medis, dan prosedur penghapusan data nyata; prosedur formal MED-12 | [09-open-items](../../09-open-items.md#oq) ([OQ-10](../../09-open-items.md#oq-10)) |
 | Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) ([OQ-68](../../09-open-items.md#oq-68)) |
-| Katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [OQ-160](../../09-open-items.md#oq-160) |
 | Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
-| Pekerjaan kode terpisah: cek versi simpanan klinis (§4.18) | [09-open-items](../../09-open-items.md) |

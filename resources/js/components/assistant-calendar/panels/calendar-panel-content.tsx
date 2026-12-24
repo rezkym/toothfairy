@@ -104,6 +104,7 @@ export function CalendarPanelContent({
             return (
                 <ExamWizardPanel
                     detail={detail.data}
+                    detailStatus={detail.status}
                     startStep={entry.start_step}
                     isFirst={isFirst}
                     onClose={() => requestClose(isFirst ? 'all' : 'top')}

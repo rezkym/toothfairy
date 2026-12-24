@@ -22,6 +22,11 @@ export function MedicalRecordReadonly({
                     key={field.key}
                     field={field}
                     value={medicalRecord[field.key]}
+                    choices={
+                        field.key === 'treatment'
+                            ? medicalRecord.treatment_choices
+                            : undefined
+                    }
                 />
             ))}
         </ul>

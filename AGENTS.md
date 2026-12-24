@@ -89,31 +89,32 @@ Aturan user; wajib diikuti tanpa pengecualian. Bila sebuah butir tidak bisa dipe
 
 **Orchestrator**
 
-- Orchestrator utama dan mandor selalu memakai Claude Opus 5.5, effort high (`claude-opus-5-5`). Ini berlaku juga untuk pengganti saat handoff: sesi pengganti dimulai dengan model dan effort yang sama.
+- Orchestrator utama dan mandor selalu memakai Claude Opus 5.6, effort high (`claude-opus-5-6`). Ini berlaku juga untuk pengganti saat handoff: sesi pengganti dimulai dengan model dan effort yang sama.
 - Orchestrator utama hanya merencanakan gelombang, memulai mandor, memeriksa silang hasilnya, menggabungkan ke `pre-staging` dan `staging` sesuai izin, mencatat status, dan melapor ke user. Pekerjaan diserahkan ke mandor.
 - Mandor memegang satu paket pekerjaan dari tabel pelacakan ([`08-roadmap-status.md`](project_doc/08-roadmap-status.md#pelacakan-pekerjaan-kode-terpisah)): membaca dokumen, menulis spec kerja, menjalankan tukang, memastikan TDD, memperbarui dokumen pemilik dan status, membuka PR paket, dan melapor. Mandor tidak menulis kode sendiri.
-- Tukang adalah worker yang dijalankan mandor menurut tabel di bawah; peninjau (Opus 5.5 medium, baca-saja) wajib meninjau hasil paket sebelum mandor melapor.
+- Tukang adalah worker yang dijalankan mandor menurut tabel di bawah; peninjau (Opus 5.6 medium, baca-saja) wajib meninjau hasil paket sebelum mandor melapor.
 - Prosedur rinci: skill [`mulai-gelombang`](.claude/skills/mulai-gelombang/SKILL.md) (orchestrator utama) dan [`mandor`](.claude/skills/mandor/SKILL.md) (mandor).
 
 **Pembagian model worker**
 
 | Pekerjaan | Model (Orca `--agent` / `--model` / `--effort`) |
 |---|---|
-| Menulis kode, biasa | Prioritas: GPT Astra 6.3 medium atau high (`codex` / `gpt-6.3-astra` / `medium` atau `high`). Cadangan bila kuota Codex habis: Claude Sonnet 5.5 medium (`claude` / `claude-sonnet-5-5` / `medium`) |
-| Menulis kode, kompleks | Claude Sonnet 5.5 high (`claude` / `claude-sonnet-5-5` / `high`) |
-| Menulis kode, sangat kompleks | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
-| Menelusuri berkas/folder (pencarian dan penelusuran) | Urutan prioritas: (1) Gemini 4 Hydrogen medium atau high (`antigravity` / `gemini-4-hydrogen` / `medium` atau `high`); (2) Gemini 4 Neon medium (`antigravity` / `gemini-4-neon` / `medium`) bila pencarian, penelusuran, dan analisanya sangat kompleks; (3) Claude Haiku 5.5 (`claude` / `claude-haiku-5-5` / effort sesuai kebutuhan, **maksimal `high`**); (4) GPT Astra 6.3 low atau medium (`codex` / `gpt-6.3-astra` / `low` atau `medium`) |
-| Menjalankan test | Prioritas: GPT Astra 6.3 low atau medium (`codex` / `gpt-6.3-astra` / `low` atau `medium`). Cadangan bila kuota Codex habis: Claude Haiku 5.5 (`claude` / `claude-haiku-5-5` / effort sesuai kebutuhan, **maksimal `high`**) |
-| Meninjau (baca-saja, mis. sebelum merge ke `staging`) | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
-| Menganalisa gambar/video (tangkapan layar, video referensi, cek visual hasil UI) | Claude Opus 5.5 medium (`claude` / `claude-opus-5-5` / `medium`) |
+| Menulis kode, biasa | Prioritas: GPT Sol 6.2 medium (`codex` / `gpt-6.2-sol` / `medium`). Cadangan bila kuota Codex habis: Claude Sonnet 5.6 medium (`claude` / `claude-sonnet-5-6` / `medium`) |
+| Menulis kode, kompleks | Prioritas: GPT Astra 6.3 low (`codex` / `gpt-6.3-astra` / `low`). Cadangan bila kuota Codex habis: Claude Sonnet 5.6 high (`claude` / `claude-sonnet-5-6` / `high`) |
+| Menulis kode, sangat kompleks | Claude Opus 5.6 medium (`claude` / `claude-opus-5-6` / `medium`) |
+| Menelusuri berkas/folder (pencarian dan penelusuran) | Urutan prioritas: (1) Gemini 4 Hydrogen medium atau high (`antigravity` / `gemini-4-hydrogen` / `medium` atau `high`); (2) Claude Haiku 5.5 (`claude` / `claude-haiku-5-5` / effort sesuai kebutuhan, **maksimal `high`**); (3) GPT Terra 6.1 low (`codex` / `gpt-6.1-terra` / `low`) |
+| Menjalankan test | Prioritas: GPT Terra 6.1 low (`codex` / `gpt-6.1-terra` / `low`). Cadangan bila kuota Codex habis: Claude Haiku 5.5 (`claude` / `claude-haiku-5-5` / effort sesuai kebutuhan, **maksimal `high`**) |
+| Meninjau (baca-saja, mis. sebelum merge ke `staging`) | Claude Opus 5.6 medium (`claude` / `claude-opus-5-6` / `medium`) |
+| Menganalisa gambar/video (tangkapan layar, video referensi, cek visual hasil UI) | Claude Opus 5.6 medium (`claude` / `claude-opus-5-6` / `medium`) |
 
-- Untuk baris yang punya prioritas Codex (menulis kode biasa dan menjalankan test): Codex dipakai lebih dulu sampai kuota pemakaiannya habis (worker gagal dimulai atau berhenti karena batas pemakaian); selanjutnya model cadangan Claude pada baris yang sama, dan kembali ke Codex setelah kuota pulih. Baris lain memakai model yang tertulis dan tidak punya cadangan; baris penelusuran memakai urutan prioritasnya sendiri (butir berikut).
-- Penelusuran berkas/folder: model berikutnya pada urutan dipakai bila model sebelumnya tidak tersedia atau kuotanya habis, dan kembali ke model yang lebih tinggi setelah tersedia lagi. Gemini 4 Neon dipilih menggantikan Hydrogen hanya untuk penelusuran yang sangat kompleks.
-- Gemini 4 Hydrogen dan Gemini 4 Neon **hanya** untuk pencarian dan penelusuran berkas/folder; tidak dipakai untuk menulis kode atau dokumen, menjalankan test, meninjau, maupun menganalisa gambar/video.
+- Untuk baris yang punya prioritas Codex (menulis kode biasa, menulis kode kompleks, dan menjalankan test): Codex dipakai lebih dulu sampai kuota pemakaiannya habis (worker gagal dimulai atau berhenti karena batas pemakaian); selanjutnya model cadangan Claude pada baris yang sama, dan kembali ke Codex setelah kuota pulih. Baris lain memakai model yang tertulis dan tidak punya cadangan; baris penelusuran memakai urutan prioritasnya sendiri (butir berikut).
+- GPT Astra 6.3 dengan effort medium atau lebih tinggi tidak dipakai tanpa persetujuan orchestrator utama, karena boros kuota.
+- Penelusuran berkas/folder: model berikutnya pada urutan dipakai bila model sebelumnya tidak tersedia atau kuotanya habis, dan kembali ke model yang lebih tinggi setelah tersedia lagi.
+- Gemini 4 Hydrogen **hanya** untuk pencarian dan penelusuran berkas/folder; tidak dipakai untuk menulis kode atau dokumen, menjalankan test, meninjau, maupun menganalisa gambar/video. Model `antigravity` lain tidak dipakai.
 - "Menulis kode" mencakup setiap pekerjaan yang mengubah berkas di repo (kode, test, dokumen).
 - Worker penelusur/test **tidak memperbaiki** kode. Hasil test dilaporkan ke yang menjalankannya (mandor); mandor meneruskannya ke tukang penulis bila masih perlu perbaikan.
 - Worker peninjau hanya membaca dan menulis laporannya sendiri; temuan diteruskan mandor ke tukang penulis.
-- Haiku 5.5, GPT Astra 6.3, Gemini 4 Hydrogen, dan Gemini 4 Neon **tidak dipakai** untuk menganalisa gambar/video. Bila hasil analisa visual sudah terlanjur dibuat model lain, hasil itu diverifikasi ulang oleh Opus 5.5 medium sebelum dipakai.
+- Haiku 5.5, semua model GPT, dan Gemini 4 Hydrogen **tidak dipakai** untuk menganalisa gambar/video. Bila hasil analisa visual sudah terlanjur dibuat model lain, hasil itu diverifikasi ulang oleh Opus 5.6 medium sebelum dipakai.
 
 **Rantai bertanya dan yang wajib naik ke user**
 
@@ -166,7 +167,9 @@ Rujukan D-xx hanya di bagian ini.
 - D-537 — penelusur/test Codex memakai `gpt-6.1-terra`; alasan: `gpt-6.2-terra` tidak ada di daftar model Codex mesin ini, sedangkan `gpt-6.1-terra` ada; diganti D-574.
 - DL-51 — berkas aturan akar bernama huruf besar dan `CLAUDE.md` memuat `@AGENTS.md`; alasan: alat mencari `AGENTS.md` secara otomatis.
 - D-543 — Berkas ini tanpa header metadata dan dibentuk ringkas (judul dan butir, tebal hanya untuk larangan keras), karena dimuat otomatis setiap sesi AI; rumusan aturan dokumen dimiliki README dan di sini hanya diringkas dan ditautkan.
-- D-574 — penulis kode biasa dan penelusur/test memakai Codex `gpt-6.3-astra` lebih dulu sampai kuotanya habis lalu model cadangan Claude pada baris yang sama, menggantikan D-537 dan `gpt-6.2-sol`; alasan: keputusan user 13 Des 2026, dan `gpt-6.3-astra` ada di daftar model Codex mesin ini.
+- D-574 — penulis kode biasa dan penelusur/test memakai Codex `gpt-6.3-astra` lebih dulu sampai kuotanya habis lalu model cadangan Claude pada baris yang sama, menggantikan D-537 dan `gpt-6.2-sol`; alasan: keputusan user 13 Des 2026, dan `gpt-6.3-astra` ada di daftar model Codex mesin ini; pilihan model dan effort diganti D-978.
 - D-575 — Pekerjaan kode dikerjakan per paket oleh mandor dengan tukang, hasil tiap paket diperiksa user sebelum digabung, rantai bertanya naik berurutan sampai user, dan prosedurnya ditulis di dua skill; ini mempersempit D-35 (merge ke `staging` tidak lagi langsung dari branch kerja) dan memperjelas D-380; alasan: keputusan user 13 Des 2026 (rencana tidak berubah, pekerjaan terpisah per paket, user memeriksa tiap hasil, dan gabungan diuji di `pre-staging` sebelum `staging`).
 - D-701 — paling banyak 3 mandor bersamaan; syarat berkas tidak bertabrakan, batas 2 proses test di seluruh mesin, dan suite penuh hanya di GitHub tidak berubah; alasan: keputusan user 17 Des 2026, pekerjaan yang bisa berjalan bersamaan selesai lebih cepat dan user menerima pemakaian kuota yang lebih besar.
-- D-795 — penelusuran berkas/folder memakai Gemini 4 Hydrogen (medium atau high) lebih dulu, Gemini 4 Neon medium untuk penelusuran yang sangat kompleks, lalu Haiku 5.5, lalu GPT Astra 6.3; kedua model Gemini hanya untuk penelusuran; menjalankan test tidak berubah; mempersempit D-574 untuk penelusuran; alasan: keputusan user 17 Des 2026.
+- D-795 — penelusuran berkas/folder memakai Gemini 4 Hydrogen (medium atau high) lebih dulu, Gemini 4 Neon medium untuk penelusuran yang sangat kompleks, lalu Haiku 5.5, lalu GPT Astra 6.3; kedua model Gemini hanya untuk penelusuran; menjalankan test tidak berubah; mempersempit D-574 untuk penelusuran; alasan: keputusan user 17 Des 2026; diganti D-977 untuk model Gemini 4 Neon.
+- D-977 — model `antigravity` yang dipakai hanya Gemini 4 Hydrogen (medium atau high) dan khusus pencarian, Opus 5.5 diganti Opus 5.6, dan Sonnet 5.5 diganti Sonnet 5.6; alasan: keputusan user 23 Des 2026, karena model `antigravity` lain sudah tidak bisa digunakan.
+- D-978 — Codex tetap pilihan pertama tetapi hemat: kode biasa `gpt-6.2-sol` medium, kode kompleks `gpt-6.3-astra` low, test dan penelusuran cadangan `gpt-6.1-terra` low; alasan: keputusan user 20 Des 2026 karena `gpt-6.3-astra` medium boros kuota, disetujui untuk ditulis di sini 23 Des 2026.

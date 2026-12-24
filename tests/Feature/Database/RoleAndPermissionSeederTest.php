@@ -80,16 +80,17 @@ it('ACCESS-01, ACCESS-09, DL-05: memberi permission bawaan role persis matriks d
     'superadmin' => ['superadmin', [
         'appointments.manage', 'patients.manage', 'patients.move-account', 'schedules.manage',
         'queue.manage', 'reports.view', 'reports.export', 'users.manage', 'branches.manage',
-        'settings.manage', 'consent-texts.manage', 'audit-log.view', 'whatsapp.manage',
+        'settings.manage', 'consent-texts.manage', 'audit-log.view', 'whatsapp.manage', 'medical-records.view',
     ]],
 ]);
 
-it('ACCESS-02, domains/02-access-organization/spec.md §6.3: superadmin tidak mendapat permission medical-records', function () {
+it('ACCESS-02, domains/02-access-organization/spec.md §6.3: superadmin hanya mendapat hak baca medical-records, tanpa hak ubah atau ajukan perubahan', function () {
     $this->seed(RoleAndPermissionSeeder::class);
 
     $superadmin = Role::findByName('superadmin', 'web');
 
-    foreach (['medical-records.view', 'medical-records.edit', 'medical-records.request-change'] as $permissionName) {
+    expect($superadmin->hasPermissionTo('medical-records.view', 'web'))->toBeTrue();
+    foreach (['medical-records.edit', 'medical-records.request-change', 'medical-files.manage'] as $permissionName) {
         expect($superadmin->hasPermissionTo($permissionName, 'web'))->toBeFalse();
     }
 });
@@ -107,7 +108,7 @@ it('T1.3: dua kali seed tidak menggandakan role permission atau pemberian izin',
         ->and(DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all())->toEqual($assignments);
     $this->assertDatabaseCount('roles', 5);
     $this->assertDatabaseCount('permissions', 19);
-    $this->assertDatabaseCount('role_has_permissions', 47);
+    $this->assertDatabaseCount('role_has_permissions', 48);
 });
 
 it('ACCESS-09: seed ulang mempertahankan permission admin yang sudah dikonfigurasi', function () {
