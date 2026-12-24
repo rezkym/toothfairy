@@ -99,3 +99,38 @@ Test berikut wajib ada dan hijau; menghapus atau melonggarkannya melanggar atura
 - **Keterbatasan server uji multipart (Pest Browser).** Server uji Pest Browser (`LaravelHttpServer::parseMultipartBody`) meratakan nama bertingkat `files[0]` dan `files[1]`, sehingga server tidak pernah menerima array `files` dan selalu membalas 422 pada key `files`. Karena itu `tests/Browser/StaffVisitFilesTest.php` hanya membuktikan isi permintaan dari sisi browser dan tampilan 422 nyata. Unggah banyak berkas dengan toast sukses dibuktikan oleh `tests/Feature/MedicalFiles/UploadMedicalFileTest.php`, urutan pesan `files.N` oleh `components/medical-files/medical-file-upload.test.tsx`, dan unggah nyata dicek manual saat uji penerimaan pengguna.
 - **Vitest.** Komponen domain di `resources/js/components/{visits,change-requests,delegations,follow-ups,medical-files,visits-history}/*.test.tsx` dan halaman di `resources/js/pages/{staff/visits,staff/change-requests,staff/delegations,patient/visits,patient/follow-ups}/*.test.tsx` diuji dengan Vitest dan Testing Library: peran dan nama aksesibel, teks UI pada [ui.md](ui.md) bagian 2 dan 4, serta keadaan kosong.
 - **Browser (Pest Browser).** Berkas `tests/Browser/{StaffVisit*,StaffChangeRequestsIndexTest,StaffDelegations*,AssistantDelegationsIndexTest,PatientVisitsTest,PatientFollowUpsTest,StaffPatientShowTest,StaffPatientProfileLayoutTest}.php` memeriksa alur nyata, fokus keyboard, dan lebar 390/768/1440. Browser dijalankan hanya di GitHub Actions (tiga shard), bukan di Mac.
+
+## 4. Bank tindakan
+
+Harapan dari [spec-bank-tindakan.md](spec-bank-tindakan.md). Matriks pelaku ada di dataset `pelaku bank tindakan` di `tests/Feature/Admin/TreatmentManagementTest.php`: Superadmin, Admin cabang pemilik, Admin cabang lain, Admin tanpa cabang, dokter, asisten, pasien, Admin sekaligus dokter tanpa cabang, dan Superadmin tanpa `settings.manage`.
+
+### 4.1 Siapa boleh apa
+
+| Aksi ([spec-bank-tindakan.md §3](spec-bank-tindakan.md#3-siapa-boleh-apa)) | Berkas test |
+|---|---|
+| Melihat halaman | `tests/Feature/Admin/TreatmentManagementTest.php` (hak lihat tiap pelaku, tamu, saringan cabang, isi halaman) |
+| Menambah | `tests/Feature/Admin/TreatmentManagementTest.php` (hak menambah tiap pelaku, cabang yang dipilih atau terisi otomatis, semua cabang nonaktif) |
+| Menonaktifkan dan mengaktifkan tindakan bawaan | `tests/Feature/Admin/TreatmentManagementTest.php` (hak mengubah tiap pelaku), `tests/Browser/TreatmentManagementFlowTest.php` |
+| Mengganti nama tindakan bawaan | `tests/Feature/Admin/TreatmentManagementTest.php` (nama bawaan, cabang, dan kode ditolak), `resources/js/components/admin/treatment-sheet.test.tsx` |
+| Mengubah tindakan tambahan Superadmin | `tests/Feature/Admin/TreatmentManagementTest.php` (hak mengubah tiap pelaku) |
+| Mengubah tindakan cabang | `tests/Feature/Admin/TreatmentManagementTest.php` (hak mengubah tiap pelaku), `tests/Feature/Access/IdorTest.php` |
+| Menghapus (tidak ada) | `tests/Feature/Admin/TreatmentManagementTest.php` (tidak ada route hapus), `resources/js/components/admin/treatment-sheet.test.tsx`, `resources/js/pages/admin/treatments.test.tsx` |
+
+### 4.2 Perilaku
+
+| Perilaku | Berkas test |
+|---|---|
+| Data bawaan pada instalasi baru; dijalankan dua kali tidak menggandakan atau menimpa; kode baru ditambahkan; nama bentrok masuk nonaktif dan dilaporkan; berkas tidak sah ditolak | `tests/Feature/Database/TreatmentSeederTest.php`, `tests/Feature/Database/DatabaseSeederTest.php` |
+| Bentuk tabel, indeks unik nama aktif, dan cabang yang punya tindakan tidak dapat dihapus | `tests/Feature/Database/TreatmentsSchemaTest.php` |
+| Nama: rapi spasi, wajib, paling panjang 100, kembar ditolak per lingkup, pesan menyebut cabang hanya untuk Superadmin | `tests/Feature/Admin/TreatmentManagementTest.php` |
+| Dua orang menambah nama sama bersamaan: tepat satu berhasil | `tests/Concurrency/ParallelTreatmentNameTest.php` dengan `tests/Support/attempt-treatment-name.php` |
+| Kiriman dipalsukan (ID tindakan cabang lain, cabang lain saat menambah, `code`, status, urutan) | `tests/Feature/Access/IdorTest.php`, `tests/Feature/Admin/TreatmentManagementTest.php` |
+| Catatan aktivitas: dicatat, batal bila catatan gagal, tidak dicatat bila nilai sama; hanya terlihat Superadmin | `tests/Feature/Admin/TreatmentManagementTest.php`, `tests/Feature/Admin/AuditLogTest.php`, `tests/Feature/Admin/AuditLogBranchScopeTest.php`, `tests/Feature/Admin/AuditLogPracticeScopeTest.php` |
+| Masa simpan catatan kelompok `treatments` | `tests/Unit/Support/AuditRetentionTest.php` |
+| Jumlah query daftar tetap | `tests/Feature/Admin/TreatmentManagementTest.php` |
+| Menu per peran | `tests/Browser/AuditLogFlowTest.php`, `resources/js/components/app-sidebar.test.tsx`, `resources/js/components/app-sidebar-nested.test.tsx` |
+| Halaman, tabel, saringan, dan panel | `resources/js/pages/admin/treatments.test.tsx`, `resources/js/components/admin/{treatment-table,treatment-filters,treatment-sheet}.test.tsx`, `resources/js/lib/data-table-adoption.test.tsx` |
+| Alur nyata, keyboard, dan lebar 390/768/1440 halaman | `tests/Browser/TreatmentManagementFlowTest.php` |
+| [Kotak pilihan banyak](../../design/04-components/01-buttons-forms.md#12-kotak-pilihan-banyak-multicombobox): keyboard, fokus, pengumuman pembaca layar, petunjuk tidak ditemukan | `resources/js/components/multi-combobox.test.tsx`, `resources/js/components/ui/command.test.tsx` |
+| Kotak pilihan banyak di browser pada lebar 390/768/1440 | belum ada test (komponen belum dipakai halaman mana pun) |
+| Tindakan cabang tidak dapat dipakai di cabang lain; tindakan Superadmin dapat dipilih di semua cabang | belum ada test (belum ada form yang memilih tindakan) |

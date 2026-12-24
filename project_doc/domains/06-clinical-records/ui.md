@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: halaman dan komponen rekam medis (kunjungan, permintaan perubahan, delegasi, lampiran, kontrol, riwayat pasien), teks UI khusus domain, keadaan kosong/galat, dan perilaku responsif. |
-| Sumber kebenaran | `resources/js/pages/staff/{visits/show,change-requests/index,delegations/index}.tsx`, `resources/js/pages/patient/{visits/index,visits/show,follow-ups/index}.tsx`, `resources/js/components/{visits,change-requests,delegations,follow-ups,medical-files,visits-history}/`, `resources/js/components/patients/patient-tabs.tsx`, `resources/js/components/form-sheet.tsx` |
+| Sumber kebenaran | `resources/js/pages/staff/{visits/show,change-requests/index,delegations/index}.tsx`, `resources/js/pages/patient/{visits/index,visits/show,follow-ups/index}.tsx`, `resources/js/components/{visits,change-requests,delegations,follow-ups,medical-files,visits-history}/`, `resources/js/components/patients/patient-tabs.tsx`, `resources/js/components/form-sheet.tsx`, `resources/js/pages/admin/treatments.tsx`, `resources/js/components/admin/treatment-{table,sheet,filters,actions-context}.tsx`, `resources/js/components/multi-combobox.tsx` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [data.md](data.md) · [tests.md](tests.md) · [../07-odontogram/ui.md](../07-odontogram/ui.md) · [../08-assistant-calendar/ui.md](../08-assistant-calendar/ui.md) · [../../design/04-components/README.md](../../design/04-components/README.md) · [../../design/05-ux-writing.md](../../design/05-ux-writing.md) |
 

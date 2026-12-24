@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 320.
+Jumlah baris: 323.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
@@ -42,6 +42,7 @@ Jumlah baris: 320.
 | `audit-log.view` | izin | [02-access-organization/spec 6.3 Permission](domains/02-access-organization/spec.md#63-permission-19-roleandpermissionseeder) |
 | Badge gabungan | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
 | Badge hitungan | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
+| Bank tindakan | istilah | [06-clinical-records/spec-bank-tindakan](domains/06-clinical-records/spec-bank-tindakan.md) |
 | Bar atas | istilah komponen | [design/04/04-data-table Bar atas, pencarian, dan Reset](design/04-components/04-data-table.md#bar-atas-pencarian-dan-reset) |
 | Baris kosong tabel | istilah komponen | [design/04/03-tables-lists Tabel dan bingkai gulir](design/04-components/03-tables-lists.md#tabel-dan-bingkai-gulir) |
 | Baris per halaman | istilah komponen | [design/04/04-data-table Baris per halaman](design/04-components/04-data-table.md#baris-per-halaman) |
@@ -314,11 +315,13 @@ Jumlah baris: 320.
 | `temporary_filling` | nilai kondisi gigi bawaan | [07-odontogram/spec 6.7 Kondisi gigi bawaan](domains/07-odontogram/spec.md#67-kondisi-gigi-bawaan-seed-tooth_conditions) |
 | Tidak dikirim | istilah | [12-whatsapp-service/spec 6. Istilah & enum](domains/12-whatsapp-service/spec.md#6-istilah--enum) |
 | Tidak tersedia / Cuti | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
+| Tindakan bawaan | istilah | [06-clinical-records/spec-bank-tindakan 2. Tiga asal tindakan](domains/06-clinical-records/spec-bank-tindakan.md#2-tiga-asal-tindakan) |
 | Toleransi pasien terlambat (pengaturan dokter) | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |
 | Tombol pembuka submenu | istilah navigasi | [design/03-layout-navigation Istilah navigasi](design/03-layout-navigation.md#istilah-navigasi) |
 | Tombol teks "+N lainnya" | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | `ToothSurface` | enum | [07-odontogram/spec 6.3 Permukaan gigi](domains/07-odontogram/spec.md#63-permukaan-gigi--toothsurface-appenumstoothsurfacephp) |
 | `treatment` | nilai `MedicalRecordField` | [06-clinical-records/spec 6. Istilah & enum](domains/06-clinical-records/spec.md#6-istilah--enum) |
+| `TreatmentOrigin` | enum | [06-clinical-records/data 6. Bank tindakan](domains/06-clinical-records/data.md#6-bank-tindakan) |
 | Ukuran aktif | istilah | [07-odontogram/spec 6.8 Istilah periodontal](domains/07-odontogram/spec.md#68-istilah-periodontal) |
 | Ukuran periodontal | istilah | [07-odontogram/spec 6.1 Istilah umum](domains/07-odontogram/spec.md#61-istilah-umum) |
 | Undangan / kode join | istilah | [02-access-organization/spec 6.1 Istilah](domains/02-access-organization/spec.md#61-istilah) |

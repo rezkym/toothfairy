@@ -5,7 +5,9 @@
 | Tujuan | Menjawab: apa saja yang dicatat dan dikerjakan pada kunjungan pasien (catatan medis, visibilitas, permintaan perubahan, delegasi edit, kontrol, lampiran, riwayat, PDF, No. RM), siapa boleh melakukannya, dan alasannya. |
 | Sumber kebenaran | `app/Policies/VisitPolicy.php`, `app/Actions/MedicalRecords/`, `app/Actions/MedicalFiles/`, `app/Actions/Assistants/` (aksi delegasi edit), `app/Enums/MedicalRecordField.php`, `lang/id/medical-records.php`, `lang/id/medical-files.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../07-odontogram/spec.md](../07-odontogram/spec.md) · [../02-access-organization/spec.md](../02-access-organization/spec.md) · [../05-queue/spec.md](../05-queue/spec.md) · [../09-notifications/spec.md](../09-notifications/spec.md) · [../../04-security-privacy.md](../../04-security-privacy.md) |
+| Baca bersama | [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [spec-bank-tindakan.md](spec-bank-tindakan.md) · [../07-odontogram/spec.md](../07-odontogram/spec.md) · [../02-access-organization/spec.md](../02-access-organization/spec.md) · [../05-queue/spec.md](../05-queue/spec.md) · [../09-notifications/spec.md](../09-notifications/spec.md) · [../../04-security-privacy.md](../../04-security-privacy.md) |
+
+Bank tindakan (daftar nama tindakan yang dikelola klinik, hak, aturan nama, dan data bawaannya) ada di [spec-bank-tindakan.md](spec-bank-tindakan.md).
 
 ## 1. Batas domain
 
@@ -284,7 +286,7 @@ Aturan isi dan jejak:
 
 ### 4.17 Angka tindakan
 
-Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai katalog ada, laporan menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)). Rancangan katalog: hal terbuka di §8.
+Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai katalog ada, laporan menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)). Rancangan katalog: hal terbuka di §8. [Bank tindakan](spec-bank-tindakan.md#1-batas) ada, tetapi rekam medis dan laporan belum memakainya, sehingga penandaan itu tetap berlaku.
 
 ### 4.18 Cek versi pada simpanan klinis
 
@@ -327,6 +329,8 @@ Tindak lanjut (`FollowUpStatus`): `scheduled` → `completed` atau `cancelled`. 
 Kunjungan tidak punya status; keadaannya ditentukan `finished_at` (kosong = sedang berlangsung).
 
 ## 6. Istilah & enum
+
+Istilah bank tindakan didefinisikan di berkas pecahan: "Bank tindakan" di pengantar [spec-bank-tindakan.md](spec-bank-tindakan.md), "Tindakan bawaan" di [§2](spec-bank-tindakan.md#2-tiga-asal-tindakan); enum `TreatmentOrigin` di [data.md §6](data.md#6-bank-tindakan).
 
 Istilah (definisi milik domain ini):
 

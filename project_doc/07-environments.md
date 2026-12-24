@@ -134,13 +134,13 @@ Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona apl
 
 | Seeder | Lokal | Testing | Docker staging | Produksi |
 |---|---|---|---|---|
-| Inti (`DatabaseSeeder`: `RoleAndPermissionSeeder`, `ClinicSeeder`, `ToothConditionSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`; `DatabaseSeeder.php:14–21`) | berjalan | berjalan | berjalan | berjalan |
+| Inti (`DatabaseSeeder`: `RoleAndPermissionSeeder`, `ClinicSeeder`, `ToothConditionSeeder`, `TreatmentSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`; `DatabaseSeeder.php:14–21`) | berjalan | berjalan | berjalan | berjalan |
 | `DemoDataSeeder` (akun dan pasien fiktif; dipanggil `DatabaseSeeder.php:23–25`) | berjalan | berjalan | berjalan | tidak berjalan; langsung kembali tanpa query dan tanpa keluaran (`DemoDataSeeder.php:37–38`) |
 | `NearNowScheduleSeeder` (jadwal dan sesi uji dekat jam sekarang; manual, tidak dipanggil `DatabaseSeeder`) | berjalan | berjalan | berjalan | tanpa query; satu peringatan lalu kembali (`NearNowScheduleSeeder.php:41–44`) |
 
 - `NearNowScheduleSeeder` dijalankan manual: `php artisan db:seed --class=NearNowScheduleSeeder`. Isi seeder dan tabel yang dibuatnya: [domains/03-schedule-sessions/data.md](domains/03-schedule-sessions/data.md) §5 Seeder/factory terkait; akun demo: [domains/02-access-organization/data.md](domains/02-access-organization/data.md) §5 dan [domains/01-auth-account/data.md](domains/01-auth-account/data.md) §5.
 - `DemoDataSeeder` membuat akun demo semua peran (`DemoDataSeeder.php:23–29`) dan mensyaratkan `RoleAndPermissionSeeder` sudah berjalan. Sandi awal akun demo dan akun buatan petugas dipakai bersama (risiko diterima; lihat [04-security-privacy.md](04-security-privacy.md)).
-- Seeder inti dapat dijalankan ulang: `ClinicSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`, dan `ToothConditionSeeder` memakai `firstOrCreate`, sehingga pengaturan yang sudah diubah admin dipertahankan. `RoleAndPermissionSeeder` memakai `findOrCreate` dan `givePermissionTo` (`RoleAndPermissionSeeder.php:17,43,51`), sehingga aman dijalankan ulang.
+- Seeder inti dapat dijalankan ulang: `ClinicSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`, dan `ToothConditionSeeder` memakai `firstOrCreate`, sehingga pengaturan yang sudah diubah admin dipertahankan. `TreatmentSeeder` hanya menambah kode tindakan bawaan yang belum ada dan memasukkan yang namanya bentrok dalam keadaan nonaktif ([spec-bank-tindakan.md §7](domains/06-clinical-records/spec-bank-tindakan.md#7-data-bawaan)). `RoleAndPermissionSeeder` memakai `findOrCreate` dan `givePermissionTo` (`RoleAndPermissionSeeder.php:17,43,51`), sehingga aman dijalankan ulang.
 - Seeder inti berjalan juga di produksi, termasuk teks persetujuan versi 1 yang aktif dengan tempat kosong (lihat §Produksi).
 - Superadmin pertama dibuat dengan perintah interaktif `php artisan app:create-superadmin` (`CreateSuperadminCommand.php:18`) saat instalasi di lingkungan mana pun; seeder inti hanya membuat peran. Akun Superadmin demo hanya dari `DemoDataSeeder`. Nama cabang awal diatur `CLINIC_PILOT_BRANCH_NAME` (`config/clinic.php:10`, dipakai `ClinicSeeder.php:14`). Aturan Superadmin utama: [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) §4.
 - Aturan lingkungan dengan data: tanpa data pasien nyata di lokal, testing, dan staging; data demo fiktif. Migrasi bersih harus dapat diulang. Data nyata hanya dipindah dengan kontrol (lihat §Produksi).
@@ -149,6 +149,8 @@ Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona apl
 ### Cek collation database
 
 Keunikan label kondisi gigi tanpa membedakan huruf besar/kecil bergantung pada collation kolom `tooth_conditions.label`: validasi aplikasi memakai `Rule::unique` (`StoreToothConditionRequest.php:20`, `UpdateToothConditionRequest.php:24`), kolom tidak mendeklarasikan collation, dan tidak ada indeks unik di database (`create_tooth_conditions_table.php:13–14`). Collation yang dibutuhkan: tidak peka huruf besar/kecil, mis. `utf8mb4_unicode_ci`. Rincian aturan: [domains/07-odontogram/data.md](domains/07-odontogram/data.md) §2.4.
+
+Keunikan nama tindakan (`treatments.name`) juga bergantung pada collation: kolom tidak mendeklarasikan collation sendiri (`create_treatments_table.php:16`) dan mengikuti collation tabel, yang diisi dari `DB_COLLATION` koneksi (bawaan `utf8mb4_unicode_ci`); indeks unik `(active_scope, name)` dan pencarian bentrok memakainya. Tabel pemeriksaan di bawah berlaku juga untuk kolom ini. Rincian aturan: [domains/06-clinical-records/data.md](domains/06-clinical-records/data.md#6-bank-tindakan).
 
 | Lingkungan | Sumber collation | Pemeriksaan |
 |---|---|---|
@@ -163,9 +165,10 @@ Pemeriksaan (baca-saja; kueri ini ditulis untuk dokumen ini dan `[VERIFIKASI]` b
 ```sql
 SELECT @@character_set_database, @@collation_database;
 SELECT TABLE_COLLATION FROM information_schema.TABLES
- WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tooth_conditions';
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('tooth_conditions', 'treatments');
 SELECT COLLATION_NAME FROM information_schema.COLUMNS
- WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tooth_conditions' AND COLUMN_NAME = 'label';
+ WHERE TABLE_SCHEMA = DATABASE() AND ((TABLE_NAME = 'tooth_conditions' AND COLUMN_NAME = 'label')
+     OR (TABLE_NAME = 'treatments' AND COLUMN_NAME = 'name'));
 ```
 
 Hasil yang menunjukkan collation peka huruf (akhiran `_cs` atau `_bin`) berarti aturan keunikan nama tidak berlaku di lingkungan itu.
