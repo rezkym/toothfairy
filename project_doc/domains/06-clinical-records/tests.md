@@ -123,7 +123,7 @@ Harapan dari [spec-bank-tindakan.md](spec-bank-tindakan.md). Matriks pelaku ada 
 | Data bawaan pada instalasi baru; dijalankan dua kali tidak menggandakan atau menimpa; kode baru ditambahkan; nama bentrok masuk nonaktif dan dilaporkan; berkas tidak sah ditolak | `tests/Feature/Database/TreatmentSeederTest.php`, `tests/Feature/Database/DatabaseSeederTest.php` |
 | Bentuk tabel, indeks unik nama aktif, dan cabang yang punya tindakan tidak dapat dihapus | `tests/Feature/Database/TreatmentsSchemaTest.php` |
 | Nama: rapi spasi, wajib, paling panjang 100, kembar ditolak per lingkup, pesan menyebut cabang hanya untuk Superadmin | `tests/Feature/Admin/TreatmentManagementTest.php` |
-| Dua orang menambah nama sama bersamaan: tepat satu berhasil | `tests/Concurrency/ParallelTreatmentNameTest.php` dengan `tests/Support/attempt-treatment-name.php` |
+| Nama sama bersamaan (dua orang menambah, atau satu menambah dan satu mengaktifkan): tepat satu berhasil | `tests/Concurrency/ParallelTreatmentNameTest.php` dengan `tests/Support/attempt-treatment-name.php` |
 | Kiriman dipalsukan (ID tindakan cabang lain, cabang lain saat menambah, `code`, status, urutan) | `tests/Feature/Access/IdorTest.php`, `tests/Feature/Admin/TreatmentManagementTest.php` |
 | Catatan aktivitas: dicatat, batal bila catatan gagal, tidak dicatat bila nilai sama; hanya terlihat Superadmin | `tests/Feature/Admin/TreatmentManagementTest.php`, `tests/Feature/Admin/AuditLogTest.php`, `tests/Feature/Admin/AuditLogBranchScopeTest.php`, `tests/Feature/Admin/AuditLogPracticeScopeTest.php` |
 | Masa simpan catatan kelompok `treatments` | `tests/Unit/Support/AuditRetentionTest.php` |
