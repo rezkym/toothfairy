@@ -196,6 +196,7 @@ return [
         'change_request_id' => 'ID permintaan perubahan',
         'delegation_ids' => 'ID delegasi',
         'field' => 'Bagian catatan',
+        'treatment_choices' => 'Pilihan tindakan',
         'size' => 'Ukuran (byte)',
         'mime_type' => 'Jenis berkas',
         'key' => 'Pengaturan',

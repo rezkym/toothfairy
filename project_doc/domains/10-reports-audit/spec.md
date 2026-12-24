@@ -341,6 +341,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, supaya keberadaan data yang tidak berhak diketahui tidak bocor.
 - D-439 — Hak hanya dari role dan lingkup, izin langsung dihapus. Bagian "Superadmin tanpa akses rekam medis" pada keputusan itu digantikan D-1010.
 - D-1010, D-1011 — Superadmin membaca semua data medis tanpa mengubahnya, dan setiap pembukaannya dicatat; alasan di [06](../06-clinical-records/spec.md).
+- D-1030 — Perubahan pilihan tindakan dicatat pada `save_medical_record` sebagai `treatment_choices`; halaman Audit log hanya menampilkan bahwa bagian itu berubah; alasan: tindakan adalah isi rekam medis, yang tidak ditampilkan di Audit log.
 - D-584 — gerbang halaman audit adalah ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` dan role petugas, D-581) yang dipanggil `IndexAuditLogRequest` lewat Gate, karena 05-code-style-laravel §3.6 melarang logika izin ditulis di FormRequest; perilaku tidak berubah.
 - D-581 — akun tanpa role petugas yang memegang izin lihat audit mendapat 403, dan lingkup lihatnya gagal-tertutup sebagai lapis kedua; alasan: hak hanya dari role (D-439) dan tanpa peran berarti 403 (D-444).
 - D-441 — Riwayat jenis gigi disimpan di jejak medis permanen karena jenis gigi adalah bagian rekam medis.

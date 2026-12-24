@@ -16,6 +16,8 @@ return [
     'version_missing' => 'Versi catatan tidak ikut terkirim. Muat ulang halaman, lalu simpan lagi.',
     'change_request_condition_unavailable' => 'Kondisi gigi pada permintaan ini sudah tidak tersedia. Minta asisten mengajukan ulang.',
     'field_not_delegated' => 'Anda tidak memiliki izin delegasi untuk mengubah :field.',
+    'treatment_inactive' => 'Tindakan :names sudah tidak aktif. Lepas pilihan itu, lalu simpan lagi.',
+    'treatment_unavailable' => 'Tindakan yang dipilih tidak tersedia.',
     'change_request_invalid_field' => 'Field perubahan yang dipilih tidak valid.',
     'change_request_record_unavailable' => 'Catatan medis kunjungan ini belum tersedia. Minta dokter menyimpan catatan medis terlebih dahulu.',
     'change_request_no_changes' => 'Tidak ada perubahan catatan medis yang diajukan.',

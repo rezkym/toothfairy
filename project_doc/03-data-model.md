@@ -79,7 +79,7 @@ Aturan umum "kolom tabel hanya di `data.md` domain pemilik" punya satu pengecual
 ## 2. Indeks tabel → domain pemilik
 <a id="indeks-tabel"></a>
 
-Satu baris per tabel (56 tabel di aplikasi, termasuk lima tabel paket role dan izin). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
+Satu baris per tabel (57 tabel di aplikasi, termasuk lima tabel paket role dan izin). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
 
 | Tabel | Domain pemilik | Berkas kolom | Catatan lintas domain |
 |---|---|---|---|
@@ -109,6 +109,7 @@ Satu baris per tabel (56 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `visits` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Satu kunjungan per pendaftaran (`appointment_id` unik). Merujuk `patients`, `doctors`, `branches`. |
 | `medical_records` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Satu rekam per kunjungan. |
 | `medical_record_visibilities` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Pengaturan tampil ke pasien per bagian rekam. |
+| `medical_record_treatments` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md#110-medical_record_treatments) | Tindakan dari bank yang dipilih pada rekam; yang dilepas ditandai, tidak dihapus. |
 | `medical_edit_delegations` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Izin tetap asisten mengedit rekam dokter di cabang tertentu. |
 | `medical_edit_delegation_requests` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Permintaan delegasi; merujuk delegasi hasil persetujuan. |
 | `medical_change_requests` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Permintaan perubahan rekam yang sudah dikunci. |
@@ -188,6 +189,8 @@ erDiagram
     visits ||--o| medical_records : "rekam"
     medical_records ||--o{ medical_record_visibilities : "tampil ke pasien"
     medical_records ||--o{ medical_change_requests : "permintaan ubah"
+    medical_records ||--o{ medical_record_treatments : "tindakan dipilih"
+    treatments ||--o{ medical_record_treatments : "dipakai di rekam"
     visits ||--o{ follow_ups : "tindak lanjut"
     branches |o--o{ treatments : "tindakan cabang"
     visits ||--o{ media : "lampiran"

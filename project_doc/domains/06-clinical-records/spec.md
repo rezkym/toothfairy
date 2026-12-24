@@ -128,15 +128,18 @@ Pembacaan Superadmin:
 ### 4.3 Catatan medis
 
 - Satu kunjungan memiliki paling banyak satu catatan (`medical_records.visit_id` unik) dengan delapan field teks (§6) dan `version`.
+- Bagian Tindakan terdiri atas pilihan dari [bank tindakan](spec-bank-tindakan.md) (boleh kosong, tanpa batas jumlah) dan teks `treatment` sebagai rinciannya. Simpan yang tidak membawa pilihan tidak mengubahnya; daftar kosong melepas semua. Yang boleh ditambahkan hanya tindakan aktif yang berlaku di semua cabang atau di cabang kunjungan; yang sudah terpilih tetap boleh disimpan walau kemudian nonaktif.
+- Tiap pilihan menyimpan salinan nama saat dipilih, sehingga mengganti nama di bank tidak mengubah catatan lama. Pilihan yang dilepas ditandai, tidak dihapus.
+- Daftar tindakan untuk dipilih hanya diberikan kepada akun yang boleh mengisi catatan atau mengajukan perubahannya; pembaca lain melihat pilihan yang sudah tersimpan.
 - Setiap field menerima teks atau `null`; tidak ada batas panjang bisnis; teks kosong atau `null` membersihkan field. Key lain dalam permintaan (identitas, `version`, odontogram, kontrol) diabaikan, kecuali `base_version` yang wajib untuk cek versi ([§4.18](#418-cek-versi-pada-simpanan-klinis)).
-- Simpan pertama membuat catatan `version = 1` walau semua field kosong, dan diaudit. Setiap perubahan nyata sesudahnya menaikkan versi satu. Nilai yang sama atau kiriman tanpa field catatan sukses tanpa menulis, tanpa naik versi, tanpa audit, bila versinya cocok.
+- Simpan pertama membuat catatan `version = 1` walau semua field kosong, dan diaudit. Setiap perubahan nyata sesudahnya menaikkan versi satu, termasuk bila hanya pilihan tindakan yang berubah (himpunan yang sama dengan urutan berbeda bukan perubahan). Nilai yang sama atau kiriman tanpa field catatan maupun pilihan sukses tanpa menulis, tanpa naik versi, tanpa audit, bila versinya cocok.
 - Simpan bersifat atomik: setiap aksi yang mengubah catatan mengunci kunjungan lebih dulu. Simpan langsung lalu memeriksa ulang izin dan membaca catatan tanpa kunci baris; ajukan, setujui, tolak, dan atur visibilitas mengunci kunjungan lalu catatan. Urutan kunci lengkap: [data.md §3](data.md#3-transaksi--locking).
-- Audit `medical-records` / `save_medical_record` memuat nilai lama dan baru hanya untuk field yang berubah, `version`, dan `method` (`direct`, `delegation`, atau `approval`). Jalur delegasi menambah `delegation_ids` dan `giver_user_id`; jalur persetujuan menambah `change_request_id`.
+- Audit `medical-records` / `save_medical_record` memuat nilai lama dan baru hanya untuk field yang berubah (pilihan tindakan sebagai `treatment_choices`), `version`, dan `method` (`direct`, `delegation`, atau `approval`). Jalur delegasi menambah `delegation_ids` dan `giver_user_id`; jalur persetujuan menambah `change_request_id`.
 
 ### 4.4 Siapa boleh menyimpan langsung
 
 - Dokter pemilik kunjungan dengan `medical-records.edit`. Dokter lain mendapat 404.
-- Asisten dalam lingkup dengan `medical-records.view` dan minimal satu delegasi berlaku yang memuat salah satu field catatan. Hanya field yang nilainya benar-benar berbeda dari database yang harus tercakup (gabungan semua delegasi berlaku untuk asisten, dokter, dan cabang itu). Pada catatan baru, field kosong bukan perubahan. Bila ada field berubah di luar delegasi, seluruh simpan ditolak (422, `field_not_delegated`).
+- Asisten dalam lingkup dengan `medical-records.view` dan minimal satu delegasi berlaku yang memuat salah satu field catatan. Hanya field yang nilainya benar-benar berbeda dari database yang harus tercakup (gabungan semua delegasi berlaku untuk asisten, dokter, dan cabang itu). Pada catatan baru, field kosong bukan perubahan. Perubahan pilihan tindakan adalah perubahan field `treatment`. Bila ada field berubah di luar delegasi, seluruh simpan ditolak (422, `field_not_delegated`).
 - `internal_note` tidak pernah dapat didelegasikan.
 - Superadmin: 403.
 
@@ -275,6 +278,7 @@ Setiap aksi tulis dan pembacaan sensitif menulis audit (`activity()`), atomik de
 
 Aturan isi dan jejak:
 
+- Perubahan pilihan tindakan dicatat pada `save_medical_record` sebagai `treatment_choices` (id dan salinan nama) di nilai lama dan baru, hanya bila pilihan berubah. Halaman audit log hanya menampilkan bahwa bagian itu berubah, tanpa nama tindakannya.
 - Audit delegasi memuat `giver_user_id`, `receiver_user_id`, `scope` (dokter, cabang, ID delegasi atau permintaan), dan `before`/`after`. Alasan dan catatan bebas hanya di tabel permintaan, tidak disalin ke audit.
 - Audit pembacaan tidak memuat isi klinis.
 - `view_medical_records` ditulis setiap kali Superadmin membuka data medis: halaman kunjungan, tab Lampiran dan Kontrol di profil pasien, daftar permintaan perubahan, dan riwayat kunjungan di kalender. Ditulis sebelum respons; gagal menulis berarti permintaan gagal; tanpa deduplikasi. Isi barisnya di [10 spec-audit-aksi](../10-reports-audit/spec-audit-aksi.md). Unduh lampiran dan cetak PDF hanya menulis `download_medical_file` dan `print_visit_summary`. Tab Kunjungan dan Ringkasan, daftar pasien, tautan ke kunjungan, dan angka laporan tidak dicatat.
@@ -297,7 +301,7 @@ Aturan isi dan jejak:
 
 ### 4.17 Angka tindakan
 
-Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan. [Bank tindakan](spec-bank-tindakan.md#1-batas) ada, tetapi rekam medis dan laporan belum memakainya, sehingga laporan tetap menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)).
+Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan. Rekam medis sudah memakai [bank tindakan](spec-bank-tindakan.md#1-batas), tetapi laporan belum, sehingga laporan tetap menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)).
 
 ### 4.18 Cek versi pada simpanan klinis
 
@@ -453,6 +457,12 @@ Data, audit, dan penyimpanan:
 - D-983 — Teks galat versi: "Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang." dan "Versi catatan tidak ikut terkirim. Muat ulang halaman, lalu simpan lagi."; hanya dilihat petugas. User menyetujui teks dasar "Catatan sudah diubah orang lain, muat ulang" pada 23 Des 2026; bentuk akhir dan teks kedua ditetapkan saat paket dikerjakan.
 - D-985 — Layar memegang versi yang dibukanya, menganggap jawaban berhasil tanpa `saved_version` yang cocok sebagai belum pasti, dan memuat ulang hanya dari klik (§4.18); alasan: props ikut dimuat ulang sesudah penolakan sehingga membacanya akan menimpa data orang lain, dan muat ulang otomatis akan membuang ketikan.
 - D-986 — Simpan langsung rekam medis membaca catatan tanpa kunci baris sesudah kunci kunjungan, dan simpan odontogram serta periodontal menandai isi lama hanya bila ada ([data.md §3](data.md#3-transaksi--locking), [07 data.md §3](../07-odontogram/data.md#3-transaksi--locking)); alasan: `SELECT … FOR UPDATE` atau `UPDATE` yang tidak mengenai baris mengambil gap lock, sehingga simpan pertama serentak di dua kunjungan berbeda saling menunggu dan satu dibatalkan MySQL (galat 1213).
+- D-1025 — Pilihan tindakan dan catatannya satu bagian (`treatment`), sehingga memakai satu versi dan satu izin edit; `treatment_ids` yang tidak dikirim tidak mengubah pilihan dan `[]` melepas semua; alasan: kiriman yang tidak membawa pilihan, misalnya layar yang hanya menyimpan teks, tidak boleh menghapusnya.
+- D-1026 — Pilihan disimpan dengan salinan nama, dilepas dengan penanda `superseded_at`, tidak dihapus, dan yang tetap terpilih tidak ditulis ulang; alasan: catatan medis harus tetap terbaca seperti saat ditulis walau bank berubah, dan jejak siapa memilih kapan tidak boleh hilang.
+- D-1027 — Simpan pilihan menulis menurut urutan tetap di bawah kunci kunjungan saja (catatan, penandaan baris yang dilepas menurut `id`, satu `INSERT`, audit), tanpa mengunci catatan, pilihan, bank, atau klinik; alasan: mengunci baris yang belum ada mengambil gap lock, dan mengunci klinik membuat semua dokter saling menunggu ([data.md §3](data.md#3-transaksi--locking)).
+- D-1029 — Daftar tindakan hanya dikirim kepada akun yang boleh mengisi atau mengajukan; alasan: pembaca tidak memerlukannya, dan data yang tidak dipakai layar tidak dikirim.
+- D-1034 — Menyimpan rekam medis dan memilih tindakan tanpa rate limit; alasan: keputusan user 24 Des 2026.
+- D-1035 — Simpanan rekam medis dan ketiga penulis bank tindakan mengulang transaksinya paling banyak tiga kali bila dibatalkan deadlock ([data.md §3](data.md#3-transaksi--locking), [§6.3](data.md#63-transaksi--locking)); alasan: keputusan orchestrator 24 Des 2026, karena MySQL memilih korban menurut berat transaksi saat itu, yang bisa penulis bank maupun simpanan dokter, dan tidak boleh ada simpanan yang gagal karena itu.
 - D-493 — Pencegahan pasien ganda (peringatan pasien mirip dan NIK unik) dimiliki 01-auth-account; bagian No. RM hanya menautkannya agar aturannya tidak ditulis dua kali.
 - D-56 — No. RM memakai tahun menurut zona klinik, dibuat dalam transaksi yang sama dengan pembuatan pasien, dan diuji dengan proses paralel.
 - D-146 — Factory pasien memilih nomor dari rentang 50000–99999 agar tidak bentrok dengan nomor yang dialokasikan generator; diganti D-547.

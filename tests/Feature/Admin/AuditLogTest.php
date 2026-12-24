@@ -1,6 +1,12 @@
 <?php
 
+use App\Actions\MedicalRecords\SaveMedicalRecord;
+use App\Models\Appointment;
+use App\Models\AppointmentSession;
+use App\Models\MedicalRecord;
+use App\Models\Treatment;
 use App\Models\User;
+use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -563,4 +569,21 @@ it('D-825, PK-44.13 (penjaga, hijau sejak awal): "Pengiriman WhatsApp" bukan kel
 
     $this->actingAs($this->admin)->getJson('/admin/audit-log?log_name=whatsapp-deliveries')
         ->assertUnprocessable()->assertJsonValidationErrors(['log_name']);
+});
+
+it('D-1030, NFR-15: simpan yang hanya mengubah pilihan tindakan menampilkan nama bagiannya, tanpa nama tindakan', function () {
+    $doctorUser = User::factory()->doctor()->create();
+    $session = AppointmentSession::factory()->create(['doctor_id' => $doctorUser->doctor()->sole()->id]);
+    $visit = Visit::factory()->for(Appointment::factory()->for($session, 'session'))->create();
+    $treatment = Treatment::factory()->create(['name' => 'RAHASIA-TINDAKAN']);
+    MedicalRecord::factory()->create(['visit_id' => $visit->id, 'version' => 1]);
+    app(SaveMedicalRecord::class)->handle($visit, ['treatment_ids' => [$treatment->id]], $doctorUser, 1);
+
+    $this->actingAs($this->admin)->get('/admin/audit-log?log_name=medical-records')->assertOk()->assertInertia(function (Assert $page) {
+        $page->has('logs.data', 1)->where('logs.data.0.description', 'save_medical_record')
+            ->where('logs.data.0.detail.changed_fields', ['treatment_choices'])
+            ->where('logs.data.0.detail.restricted', true)
+            ->where('property_labels.treatment_choices', 'Pilihan tindakan');
+        expect(json_encode(auditLogProps($page)))->not->toContain('RAHASIA');
+    });
 });

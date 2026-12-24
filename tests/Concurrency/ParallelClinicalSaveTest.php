@@ -4,9 +4,11 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\FollowUp;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\OdontogramEntry;
 use App\Models\PeriodontalMeasurement;
 use App\Models\ToothCondition;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Process\Pool;
@@ -183,4 +185,58 @@ it('PK-40: gigi pertama pada dua kunjungan berbeda disimpan bersamaan, keduanya 
 
     expect(DB::table('periodontal_tooth_versions')->count())->toBe(2)
         ->and(PeriodontalMeasurement::query()->active()->count())->toBe(2);
+});
+
+/** Id tindakan per catatan yang masih berlaku, urut waktu dipilih. */
+function currentTreatmentIds(int $medicalRecordId): array
+{
+    return DB::table('medical_record_treatments')->where('medical_record_id', $medicalRecordId)->whereNull('superseded_at')
+        ->orderBy('id')->pluck('treatment_id')->all();
+}
+
+it('D-1027: dua simpan pilihan tindakan dari versi nol pada catatan baru, tepat satu berhasil tanpa pilihan ganda', function () {
+    $visit = ($this->visit)();
+    [$filling, $scaling] = [Treatment::factory()->create(['name' => 'Tambal gigi']), Treatment::factory()->create(['name' => 'Scaling'])];
+    $ids = $filling->id.','.$scaling->id;
+
+    expect(($this->race)([['treatment_choices', $visit, 0, $ids], ['treatment_choices', $visit, 0, $ids]]))
+        ->toBe(['rejected:base_version', 'saved']);
+
+    $record = MedicalRecord::query()->sole();
+    expect($record->version)->toBe(1)->and(currentTreatmentIds($record->id))->toBe([$filling->id, $scaling->id])
+        ->and(DB::table('medical_record_treatments')->count())->toBe(2)
+        ->and(Activity::query()->where('description', 'save_medical_record')->count())->toBe(1);
+});
+
+it('D-1027: dua simpan pilihan tindakan pada catatan yang sudah ada dari versi sama, tepat satu berhasil tanpa pilihan ganda', function () {
+    $visit = ($this->visit)();
+    [$filling, $scaling, $package] = [
+        Treatment::factory()->create(['name' => 'Tambal gigi']), Treatment::factory()->create(['name' => 'Scaling']),
+        Treatment::factory()->create(['name' => 'Paket scaling anak']),
+    ];
+    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id, 'version' => 3]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $filling->id, 'treatment_name' => 'Tambal gigi']);
+
+    expect(($this->race)([
+        ['treatment_choices', $visit, 3, $filling->id.','.$scaling->id], ['treatment_choices', $visit, 3, $filling->id.','.$package->id],
+    ]))->toBe(['rejected:base_version', 'saved']);
+
+    expect($record->refresh()->version)->toBe(4)
+        ->and(currentTreatmentIds($record->id))->toBeIn([[$filling->id, $scaling->id], [$filling->id, $package->id]])
+        ->and(DB::table('medical_record_treatments')->count())->toBe(2)
+        ->and(Activity::query()->where('description', 'save_medical_record')->count())->toBe(1);
+});
+
+it('D-1027: simpan pertama dengan pilihan yang sama pada dua kunjungan berbeda, keduanya berhasil tanpa deadlock', function () {
+    [$first, $second] = [($this->visit)(), ($this->visit)()];
+    [$filling, $scaling] = [Treatment::factory()->create(['name' => 'Tambal gigi']), Treatment::factory()->create(['name' => 'Scaling'])];
+    $ids = $filling->id.','.$scaling->id;
+
+    expect(($this->race)([['treatment_choices', $first, 0, $ids], ['treatment_choices', $second, 0, $ids]], meetBeforeInsert: true))
+        ->toBe(['saved', 'saved']);
+
+    foreach (MedicalRecord::query()->get() as $record) {
+        expect(currentTreatmentIds($record->id))->toBe([$filling->id, $scaling->id]);
+    }
+    expect(MedicalRecord::query()->count())->toBe(2)->and(Activity::query()->where('description', 'save_medical_record')->count())->toBe(2);
 });

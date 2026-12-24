@@ -12,7 +12,7 @@ Berkas ini pecahan [spec.md](spec.md) per tema. Bank tindakan adalah daftar nama
 ## 1. Batas
 
 - Berkas ini mengatur daftar tindakan dan pengelolaannya. Pemakaian daftar pada rekam medis, odontogram, periodontal, tindak lanjut, kalender, dan laporan tidak diatur di sini.
-- Aplikasi punya rute, data, hak, catatan aktivitas, halaman, dan menu bank tindakan. Kotak pilihannya sudah ada sebagai komponen ([Kotak pilihan banyak](../../design/04-components/01-buttons-forms.md#12-kotak-pilihan-banyak-multicombobox)), belum dipakai form mana pun.
+- Aplikasi punya rute, data, hak, catatan aktivitas, halaman, dan menu bank tindakan. Kotak pilihannya sudah ada sebagai komponen ([Kotak pilihan banyak](../../design/04-components/01-buttons-forms.md#12-kotak-pilihan-banyak-multicombobox)), belum dipakai form mana pun. Simpan rekam medis menerima pilihan dari daftar ini; aturannya di [spec.md §4.3](spec.md#43-catatan-medis).
 
 ## 2. Tiga asal tindakan
 

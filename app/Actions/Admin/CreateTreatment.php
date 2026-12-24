@@ -5,6 +5,7 @@ namespace App\Actions\Admin;
 use App\Models\Clinic;
 use App\Models\Treatment;
 use App\Models\User;
+use App\Support\DeadlockRetry;
 use App\Support\TreatmentNameClash;
 use Illuminate\Support\Facades\DB;
 
@@ -39,6 +40,6 @@ class CreateTreatment
             ])->log('create_treatment');
 
             return $treatment;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 }

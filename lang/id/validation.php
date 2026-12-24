@@ -232,6 +232,8 @@ return [
         'findings' => 'Hasil pemeriksaan',
         'diagnosis' => 'Diagnosis',
         'treatment' => 'Tindakan',
+        'treatment_ids' => 'Pilihan tindakan',
+        'treatment_ids.*' => 'Tindakan',
         'medication' => 'Obat/resep',
         'summary' => 'Ringkasan pemeriksaan',
         'recommendation' => 'Rekomendasi perawatan',
