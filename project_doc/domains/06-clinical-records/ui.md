@@ -143,7 +143,8 @@ Kolom "Berlaku sampai" pada sheet "Beri delegasi" dan "Minta izin edit" menerima
 | `MedicalRecordForm`, `MedicalRecordCard` | `components/visits/` | Tab Pemeriksaan |
 | `MedicalRecordReadonly` | `components/visits/medical-record-readonly.tsx` | Tab Pemeriksaan (tanpa hak ubah) |
 | `TreatmentInputs` | `components/visits/treatment-inputs.tsx` | Kartu Tindakan yang dapat diubah |
-| `TreatmentSummary` | `components/treatment-summary.tsx` | Bagian Tindakan hanya-baca: kartu kunjungan petugas dan detail kunjungan pasien |
+| `TreatmentChoicesField` | `components/treatment-choices-field.tsx` | Isian "Pilihan tindakan" di halaman kunjungan dan wizard kalender |
+| `TreatmentSummary` | `components/treatment-summary.tsx` | Bagian Tindakan hanya-baca: kartu kunjungan petugas, detail kunjungan pasien, dan riwayat kunjungan di kalender |
 | `RequestChangeDialog` | `components/visits/request-change-dialog.tsx` | Form Pemeriksaan dan odontogram |
 | `ChangeRequestAlerts` | `components/visits/change-request-alerts.tsx` | Atas isi tab |
 | `VisibilityPanel`, `VisibilityBadge` | `components/visits/` | Tab Visibilitas, lampiran |

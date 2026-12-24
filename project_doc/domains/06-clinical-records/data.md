@@ -11,7 +11,7 @@ Aturan umum DB (tipe waktu, enum sebagai string, `restrictOnDelete`) ada di [03-
 
 ## 1. Tabel milik domain
 
-Semua kolom waktu bertipe `datetime` (UTC). Semua FK tabel di bawah memakai `restrictOnDelete`: baris induk tidak dapat dihapus selama masih punya baris anak. Tidak ada FK `cascade` atau `nullOnDelete` di domain ini; tidak ada migrasi lain yang mengubah tabel-tabel ini selain migrasi pembuatnya.
+Semua kolom waktu bertipe `datetime` (UTC), kecuali `medical_record_treatments.superseded_at` yang bertipe `timestamp`. Semua FK tabel di bawah memakai `restrictOnDelete`: baris induk tidak dapat dihapus selama masih punya baris anak. Tidak ada FK `cascade` atau `nullOnDelete` di domain ini; tidak ada migrasi lain yang mengubah tabel-tabel ini selain migrasi pembuatnya.
 
 ### 1.1 `visits`
 

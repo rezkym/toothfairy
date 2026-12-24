@@ -96,10 +96,10 @@ Tidak ada route JSON atau polling. Semua route berupa halaman Inertia (GET) atau
 - Log ditulis **setelah** berkas jadi, dalam `DB::transaction` (`:54–58`): gagal render = tidak ada log palsu; gagal tulis log = permintaan gagal tanpa berkas. Properti log: `filters`, `format`, `includes_treatments` (`:55–57`), tanpa subjek dan tanpa isi laporan.
 - Bagian Ringkasan berkas ekspor memuat sebelas baris: tujuh kartu, dua angka waktu praktik, lalu dua angka jadwal mundur, semuanya dengan angka yang sama dengan layar. "Rata-rata lama pemeriksaan" berteks `":count menit"` (`lang/id/reports.php` `minutes`; menit dengan pemisah ribuan titik, mis. "1.234 menit") atau "—" (`empty_value`) bila `null`; "Diperiksa setelah jam praktik" bilangan bulat; "Sesi jadwal mundur" bilangan bulat dan "Rata-rata jadwal mundur" berteks `":count menit"` atau "—" bila `null` (satu pembantu `minutesText` untuk kedua teks menit). Bagian Ringkasan membawa penanda `numeric` agar nilai teks seperti "24 menit" dan "—" juga rata kanan di PDF (kelas `number`).
 - `OperationalReportExport` (`app/Exports/OperationalReportExport.php`): satu sumber `sections()` untuk ketiga format; bagian Filter, Ringkasan, Kunjungan per dokter, Kunjungan per cabang, dan Tindakan terbanyak (hanya bila `can_view_treatments`; `:35–53`). Bagian Tindakan terbanyak memuat baris tindakan, lalu baris "Ditulis bebas" (`lang/id/reports.php` `free_text_treatments`) bila `free_text_treatment_visits` lebih dari nol; "Tidak ada data" hanya bila keduanya kosong.
-  - Tabel datar kolom Bagian, Keterangan, Nilai (`headings()`, `:52–55`).
-  - CSV berpemisah `;` dengan BOM UTF-8 (`getCsvSettings()`, `:71–75`).
+  - Tabel datar kolom Bagian, Keterangan, Nilai (`headings()`, `:56–59`).
+  - CSV berpemisah `;` dengan BOM UTF-8 (`getCsvSettings()`, `:75–79`).
   - `WithStrictNullComparison` agar angka 0 tertulis "0" (`:23`).
-  - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:137–140`).
+  - Teks yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'` agar tidak dibaca Excel sebagai rumus (`safe()`, `:141–144`).
 - Tampilan PDF: `resources/views/pdf/operational-report.blade.php`; teks dari `lang/id/reports.php`. Warna dan ukuran cetak: kontrak cetak netral di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §15 Kontrak cetak PDF.
 
 ### 3.3 `ListAuditLogs`
