@@ -5,7 +5,7 @@
 | Tujuan | Menjawab: halaman mana yang memuat odontogram, bagaimana tata letaknya, komponen domain apa saja (grafik, layar detail gigi, panel probing, legenda, daftar entri), teks UI khusus domain ini, keadaan tampilan, dan perilaku responsif. |
 | Sumber kebenaran | `resources/js/components/odontogram/`, `resources/js/components/visits-history/patient-visit-odontogram.tsx`, `resources/js/components/admin/tooth-condition-{table,sheet,color}.tsx`, `resources/js/pages/admin/tooth-conditions.tsx`, `resources/css/odontogram.css` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) §5 Props · [tests.md](tests.md) · [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13 Token odontogram · [design/04-components/README.md](../../design/04-components/README.md) (tabel dan Data Table, sheet, alert) · [design/03-layout-navigation.md](../../design/03-layout-navigation.md) · [design/05-ux-writing.md](../../design/05-ux-writing.md) |
+| Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) §5 Props · [tests.md](tests.md) · [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13 Token odontogram · [design/04-components/README.md](../../design/04-components/README.md) (tabel dan Data Table, sheet, alert) · [design/03-layout-navigation.md](../../design/03-layout-navigation.md) · [design/03-layout-navigation-tab.md](../../design/03-layout-navigation-tab.md) · [design/05-ux-writing.md](../../design/05-ux-writing.md) |
 
 Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `design/04-components/`. Nilai token odontogram (palet, ukuran grafik, kurva animasi) dicatat di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13; berkas ini menyebut nama token dan menaut. Nilai turunan kode (konstanta `arch-layout.ts`, nilai cadangan, jeda animasi) disebut di §3.10 beserta sumber berkas kodenya. Simbol dan warna kondisi berasal dari katalog klinik ([spec.md](spec.md) §6.7).
 
@@ -54,7 +54,7 @@ Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `d
 ### 2.5 Layar detail gigi — susunan
 - Bar atas kaca (menempel di bawah top bar): tombol "Grafik" (kembali), judul "Gigi {n} · {nama gigi}", dan petunjuk papan ketik mulai 1024 px ("Esc kembali · ↑ ↓ pindah gigi").
 - Meja kerja: tiga tampak gigi dengan skala kedalaman, kotak permukaan, legenda arti garis, kartu ringkasan periodontal bila ada data. Kolom mulai 1024 px mengikuti `--odo-detail-columns`; di bawah itu satu kolom.
-- Panel kanan bertingkat (§3.3).
+- Panel kanan dengan tab "Kondisi" (bertingkat) dan "Riwayat" (§3.3).
 
 ### 2.6 Panel probing — susunan
 - Mulai 1024 px: panel berada di kiri grafik (`--odo-shared-columns`, tinggi `--odo-probe-cell-height`) dan grafik diskalakan ke sisi gigi aktif.
@@ -79,14 +79,21 @@ Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kon
 - **Kotak permukaan** (`tooth-surface-picker.tsx`, radio/checkbox native, min-tinggi 44 px): lima `ToothSurface` + "Seluruh gigi" + lima `AdditionalToothSurface` (Akar, Servikal bukal/labial, Servikal lingual/palatal; Kelas 4 mesial dan distal hanya gigi depan) ([spec.md](spec.md) §6.3–6.4).
 - **Legenda arti garis** (`ToothDetailLineGuide`): menjelaskan garis merah pudar/tegas dan biru/area "Kedalaman poket".
 - **Kartu ringkasan periodontal** bila gigi punya data; membuka panel probing (§3.4).
-- **Panel kanan bertingkat** (`ToothInspector`, judul 28 px `--odo-text-title-lg`):
+- **Panel kanan** (`ToothInspector`, judul 28 px `--odo-text-title-lg`): tab bergaris "Kondisi" lalu "Riwayat" (`tooth-inspector-tabs.tsx`; [design/03-layout-navigation-tab.md](../../design/03-layout-navigation-tab.md) §7) di atas isi panel, sama di semua lebar, semua tingkat, dan untuk semua peran. Tab terpilih bertahan saat pindah gigi dan kembali ke "Kondisi" saat layar detail ditutup lalu dibuka lagi. Nama wilayah panel mengikuti judul yang terlihat. Isi "Kondisi" tetap terpasang saat tersembunyi, sehingga isian, tingkat panel, dan catatan yang sedang diketik tidak hilang.
+- **Tab "Kondisi"**, bertingkat:
   1. "Gigi {n}": kondisi tercatat (dapat dilipat; "Ubah", "Hapus entri", "Kosongkan gigi ini" hanya pada draf), kartu **"Kosongkan"**, dan kelompok kondisi: Hilang atau dicabut, Patologi, Restorasi, Sehat, Lainnya (kelompok berisi satu kondisi langsung menjadi kartu kondisi). Kelompok dihitung dari `code` kondisi (`odontogram-marks.ts`); kondisi tambahan klinik masuk "Lainnya".
   2. "‹ {kelompok}": kartu kondisi (`tooth-condition-cards.tsx`, min-tinggi 6 rem, radio native).
   3. "‹ {kondisi}": ringkasan lokasi, permukaan, isian "Catatan" (maks 255 karakter), tombol **"Batal"** dan **"Terapkan"**.
 - **Alur:** kelompok → kondisi → permukaan → "Terapkan" → kembali ke grafik. Cakupan bawaan kondisi Sehat dan Hilang = seluruh gigi (`tooth-draft-form.ts`).
 - **"Terapkan" hanya mengubah draf di layar.** Simpan ke server hanya lewat tombol tab (§3.7).
-- **Hanya-baca:** ringkasan kondisi tanpa kartu kondisi dan tanpa tombol.
-- Tinggi panel beranimasi mengikuti tingkat aktif (`AnimatedHeight`, 300 ms `ease-out`, mati pada kurangi gerak); durasi ini belum memakai durasi/kurva odontogram bernama; hal itu pekerjaan kode terpisah ([09-open-items.md](../../09-open-items.md)).
+- **Hanya-baca:** ringkasan kondisi tanpa kartu kondisi dan tanpa tombol; tab "Riwayat" sama dengan peran lain.
+- **Tab "Riwayat"** (`tooth-history.tsx`, `use-tooth-history.ts`; data [backend.md](backend.md) §5.6, isi [spec.md](spec.md) §4.12): judul "Riwayat gigi {n}" dan nama gigi, hanya-baca, tanpa tombol ubah. Daftar kartu kunjungan, terbaru di atas (`tooth-history-visit.tsx`):
+  - kepala: tanggal ringkas di zona cabang kunjungan itu, badge `info` "Kunjungan ini" pada kunjungan yang dibuka, lalu nama dokter;
+  - entri: titik warna, singkatan, "{kondisi} · {permukaan}", dan catatan, dengan susunan yang sama dengan kartu kondisi tercatat (`EntryLine` di `tooth-recorded-summary.tsx`);
+  - "Tidak berubah" atau "Tidak ada kondisi gigi yang dicatat." sebagai teks biasa `muted-foreground`, bukan badge.
+  Bagian berikutnya dimuat lewat tombol outline "Tampilkan kunjungan sebelumnya" dan ditempel di bawah.
+- **Kapan Riwayat diambil:** bagian pertama diambil setiap kali tabnya dibuka atau gigi berganti, tidak sebelumnya. Sesudah simpan (versi odontogram berubah) diambil ulang dan daftar lama tetap tampil sampai yang baru datang; "Terapkan" tidak memicu apa pun. Tidak ada pengulangan otomatis, karena tiap permintaan dicatat sebagai pembacaan.
+- Tinggi panel beranimasi mengikuti tab dan tingkat aktif (`AnimatedHeight`, 300 ms `ease-out`, mati pada kurangi gerak); durasi ini belum memakai durasi/kurva odontogram bernama; hal itu pekerjaan kode terpisah ([09-open-items.md](../../09-open-items.md)).
 - Container query tata letak kartu: `@min-[17.5rem]/inspector` (`tooth-inspector-style.ts:6`) memilih tiga kolom bila panel ≥ 17,5 rem. Ambang ini belum menjadi token (CSS tidak menerima variabel di query) dan belum diputuskan ([spec.md](spec.md) §8).
 
 ### 3.4 Panel probing periodontal
@@ -120,7 +127,7 @@ Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kon
 - Daftar baris tiga kolom (gigi · permukaan; kondisi; catatan), bersumber dari draf di layar. Judul "Entri kunjungan ini". Kosong: "Belum ada kondisi gigi yang dicatat."
 - Baris yang berasal dari titik awal diberi "Kondisi terakhir · {tanggal lengkap zona cabang}".
 - Entri bernilai kondisi nonaktif diberi badge "Tidak tersedia"; baris yang ditolak server tampil dengan pesan galat di barisnya.
-- Daftar ini adalah satu-satunya tampilan "riwayat" saat ini: hanya entri kunjungan itu. Perbandingan riwayat satu gigi antarkunjungan belum ada kodenya; perilakunya disetujui: panel samping "Riwayat gigi NN" yang terbuka saat sebuah gigi diklik, berisi kunjungan terbaru di atas dengan tanggal, dokter, kondisi dan permukaan, dan catatan singkat, hanya-baca, tidak ada di portal pasien ([spec.md](spec.md) §3 ODONTO-04). Susunan kolom rinci `[VERIFIKASI saat tiket]`.
+- Daftar ini hanya memuat entri kunjungan yang dibuka. Perbandingan satu gigi antarkunjungan ada di tab "Riwayat" layar detail gigi (§3.3; [spec.md](spec.md) §4.12).
 
 ### 3.7 Tombol tab dan permintaan perubahan
 - **Satu tombol utama:** "Simpan" (dokter atau asisten berdelegasi `odontogram`) memanggil PUT set lengkap; "Ajukan perubahan" (asisten tanpa delegasi) membuka dialog alasan dengan chip "Odontogram" (`OdontogramRequestDialog`); lainnya tanpa tombol.
@@ -142,7 +149,7 @@ Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kon
 
 ### 3.10 Kode tampilan: geometri, token, kelas tata letak
 - **Konstanta grafik** di `arch-layout.ts` (sumber nilai; dikunci `arch-layout.test.tsx`): tinggi baris nomor 16 px, slot chip 18 px (+ margin 2 px), area baris titik 40 px, bantalan vertikal 24 px, rentang `--odo-mm` 3,2–8 (ponsel tetap 5 mm dengan jarak 2,4 mm), isian 0,86 (fokus 0,96), ambang ponsel 768 px, bantalan dalam 32 px (dua sisi `--odo-inner-pad` 16 px), ruang keterangan baris titik 96 px, jarak tumpuk tampak 0,6 mm, bantalan garis tengah 0,6 mm. Kembaran CSS-nya ada di [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13; kesamaan TS ↔ CSS dikunci test.
-- **Kelas tata letak berbasis skala/rumus, keadaan sekarang:** kelas grid memakai nilai arbitrer dan token bernama; contoh: `grid-cols-[minmax(0,1fr)]` (`tooth-detail.tsx:99`, `tooth-inspector.tsx:128`), `grid-cols-[1fr_2fr]` (`tooth-inspector-levels.tsx:227`), `grid-cols-[auto_minmax(0,1fr)]` (`tooth-detail-line-guide.tsx:172`), dan container query `@min-[17.5rem]/inspector`. Penyeragaman notasi (kelas grid standar bila setara) adalah pekerjaan kode terpisah; lihat [09-open-items.md](../../09-open-items.md).
+- **Kelas tata letak berbasis skala/rumus, keadaan sekarang:** kelas grid memakai nilai arbitrer dan token bernama; contoh: `grid-cols-[minmax(0,1fr)]` (`tooth-detail.tsx:109`, `tooth-inspector.tsx:145`), `grid-cols-[1fr_2fr]` (`tooth-inspector-levels.tsx:227`), `grid-cols-[auto_minmax(0,1fr)]` (`tooth-detail-line-guide.tsx:172`), dan container query `@min-[17.5rem]/inspector`. Penyeragaman notasi (kelas grid standar bila setara) adalah pekerjaan kode terpisah; lihat [09-open-items.md](../../09-open-items.md).
 - **Bayangan dan jarak yang belum memakai token resmi, keadaan sekarang:** bayangan 1 px `shadow-[inset_0_0_0_1px_var(--input)]` pada penanda baris titik (`arch-flags.tsx:55`) dan rumus jarak grafik gigi dalam `arch-layout.ts`. Perapian memakai token desain resmi adalah pekerjaan kode terpisah; ambang lebar panel (17,5 rem) tetap keputusan tersendiri ([spec.md](spec.md) §8).
 - **Nilai cadangan dan jeda animasi, sesuai kode:**
   - nilai cadangan `--odo-mm: 5px` pada `.odo-arch-inner` (`odontogram.css:75`) dan `--odo-sheet-tooth-mm: 5px` untuk gigi di sheet probing; keduanya dipakai sebelum JavaScript menghitung skala;
@@ -170,6 +177,8 @@ Kata baku umum (Simpan, Batal, Ubah, Hapus, Tutup, Coba lagi) mengikuti [design/
 | Titik awal | "Odontogram kunjungan ini belum disimpan. Grafik menampilkan kondisi terakhir dari kunjungan sebelumnya sebagai titik awal." (hanya-baca: "Grafik menampilkan kondisi terakhir dari kunjungan sebelumnya sebagai titik awal.") |
 | Kondisi tidak tersedia | "Kondisi {label} pada gigi {n} sudah tidak tersedia. Ganti kondisinya sebelum menyimpan." |
 | Layar detail | "Grafik" (kembali) · "Gigi {n}" · "Kosongkan" · "Kosongkan gigi ini" · "Hapus entri" · "Ubah" · "Batal" · "Terapkan" · isian "Catatan" |
+| Tab panel kanan | "Kondisi" · "Riwayat" (nama aksesibel daftar tab "Bagian gigi {n}") |
+| Tab Riwayat | "Riwayat gigi {n}" · "Kunjungan ini" · "Tidak berubah" · "Tidak ada kondisi gigi yang dicatat." · "Belum ada riwayat untuk gigi {n}." · "Memuat riwayat gigi {n}" (tersembunyi) · "Gagal memuat riwayat gigi." · "Tampilkan kunjungan sebelumnya" · "Gagal memuat kunjungan sebelumnya." · "Coba lagi" |
 | Panel probing | "Gigi {n}" · tab "Kedalaman poket" / "Resesi" · "Perdarahan" · "Plak" · "Pus" · "Karang gigi" · "Pemeriksaan periodontal" · "Tutup pemeriksaan periodontal" · "Gigi sebelumnya: {n}" · "Sebelumnya" · "Gigi {n}" · "Selesai" · "Hanya-baca." · "Tersimpan otomatis saat angka diisi." · "Menyimpan…" · "Tersimpan." · "Belum tersimpan. Periksa koneksi lalu coba lagi." · "Coba lagi" |
 | Kartu ringkasan periodontal | "Periodontal" · "Buka pemeriksaan periodontal" · "Belum diukur · mulai pemeriksaan" |
 | Tombol tab | "Simpan" · "Ajukan perubahan" · "Ada perubahan yang belum disimpan." · "Tidak ada perubahan odontogram yang diajukan." |
@@ -180,7 +189,7 @@ Teks singkatan grafik: [spec.md](spec.md) §6.7 dan §4.9; nama kondisi dan perm
 
 ## 5. Keadaan
 
-Memuat: odontogram tidak punya keadaan memuat sendiri; props datang bersama halaman (Inertia) dan tampilan langsung terisi. Kosong: §3.6 dan §3.9. Galat: §5.3. Simpan: §5.4.
+Memuat: odontogram tidak punya keadaan memuat sendiri; props datang bersama halaman (Inertia) dan tampilan langsung terisi, kecuali tab "Riwayat" (§5.8). Kosong: §3.6, §3.9, dan §5.8. Galat: §5.3 dan §5.8. Simpan: §5.4.
 
 ### 5.1 Hak pengguna
 | Pengguna | Grafik | Layar detail | Panel probing | Tombol tab |
@@ -206,6 +215,7 @@ Kunjungan tanpa entri aktif tetapi punya kondisi terakhir: draf awal = salinan k
 ### 5.5 Keyboard dan fokus
 - **Roving tabindex:** satu gigi masuk urutan Tab; panah kiri/kanan berpindah gigi menurut urutan visual baris demi baris; Enter atau Spasi membuka layar detail; Esc di layar detail kembali dan fokus kembali ke gigi asal; di layar detail panah atas/bawah pindah gigi (`use-arch-roving-focus.ts`, `use-tooth-detail-session.ts`).
 - Pil dan pengalih radio: panah kiri/kanan berpindah pilihan.
+- Tab panel kanan: panah kiri/kanan berpindah tab; Tab dari tab aktif masuk ke isinya. Panel "Riwayat" ikut urutan Tab (`tabIndex={0}`) supaya bisa digulir dengan keyboard. Sesudah bagian berikutnya dimuat, fokus pindah ke kunjungan pertama yang baru. Esc tetap menutup layar detail.
 - Cincin fokus pada pil hanya muncul untuk interaksi keyboard.
 
 ### 5.6 Gerak
@@ -216,6 +226,15 @@ Seluruh animasi odontogram (View Transitions untuk buka/tutup layar detail dan p
 - Tombol gigi punya `aria-label` lengkap; penanda warna `aria-hidden`.
 - Status simpan otomatis probing memakai `role="status"`.
 - Warna oranye-merah seleksi sementara `--odo-pending` hanya penanda tambahan; artinya disampaikan teks (kontras 3,03 di atas putih, tidak dijadikan penanda tunggal).
+
+### 5.8 Tab Riwayat
+| Keadaan | Tampilan |
+|---|---|
+| Memuat pertama dan pindah gigi | Kerangka tiga kartu (`Skeleton` `bg-muted`), `aria-busy`, teks tersembunyi "Memuat riwayat gigi {n}". Isi gigi sebelumnya tidak pernah tampil di bawah judul gigi baru. |
+| Kosong | "Belum ada riwayat untuk gigi {n}." |
+| Gagal | "Gagal memuat riwayat gigi." (`role="alert"`) dan "Coba lagi". Jawaban yang bukan JSON dihitung gagal. Bila terjadi saat ambil ulang, daftar lama tetap tampil di bawah pesan. |
+| Bagian berikutnya sedang dimuat | Tombol nonaktif dengan spinner; tombol juga nonaktif selama ambil ulang. |
+| Gagal memuat bagian berikutnya | "Gagal memuat kunjungan sebelumnya." dan "Coba lagi"; daftar tetap tampil. |
 
 ## 6. Responsif
 
@@ -229,4 +248,5 @@ Diuji di 390, 768, dan 1440 px ([tests.md](tests.md) §2).
 
 - Di bawah 1024 px, sidebar staf berupa sheet kiri dan halaman tetap dapat dipakai di 390 px: [design/03-layout-navigation.md](../../design/03-layout-navigation.md) §3.2 Petugas/Admin di ponsel dan tablet.
 - Halaman `admin/tooth-conditions`: tabel menjadi daftar empat baris di ponsel (§3.9); tombol "Tambah kondisi" penuh lebar 44 px.
+- Tab panel kanan layar detail setinggi 44 px di ponsel dan 40 px mulai 768 px; catatan dan nama dokter di tab Riwayat membungkus.
 - Tidak ada gulir horizontal pada halaman; gulir horizontal hanya di dalam bingkai grafik ponsel.

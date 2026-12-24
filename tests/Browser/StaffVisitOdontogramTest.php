@@ -390,3 +390,52 @@ it('D-230 (2), D-227, domains/07-odontogram/ui.md §3: kolom singkatan legenda m
             ->and($state['column'])->toBe(48, "lebar {$width}");
     }
 });
+
+it('ODONTO-04, domains/07-odontogram/ui.md §3.3, design/06-accessibility.md, design/03-layout-navigation-tab.md §7 (K1) [D-1049]: tab "Riwayat" lewat keyboard, isi dari server, pindah gigi tetap di Riwayat; 390 tab 44px, 768/1440 tab 40px; tanpa scroll halaman', function () {
+    [$doctorUser, $visit, $previous] = odontogramVisitFixture();
+    // Catatan tanpa spasi: kartu kunjungan harus membungkusnya, bukan melebar keluar panel.
+    OdontogramEntry::query()->where('visit_id', $previous->id)->update(['note' => str_repeat('abcdefghij', 8)]);
+    test()->actingAs($doctorUser);
+
+    $page = visit("/staff/visits/{$visit->id}?tab=odontogram");
+
+    foreach ([390, 768, 1440] as $width) {
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+            ->click('@tooth-46')
+            ->assertSeeIn('#tooth-inspector-title', 'Gigi 46')
+            ->assertScript('document.activeElement.id', 'tooth-inspector-title')
+            ->keys('#tooth-inspector-title', ['Shift+Tab'])
+            ->assertScript('document.activeElement.textContent', 'Kondisi')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+            ->keys('[data-test="tooth-inspector"] [role="tab"][aria-selected="true"]', ['ArrowRight'])
+            ->assertScript('document.activeElement.textContent', 'Riwayat')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING)
+            ->assertSeeIn('#tooth-history-title', 'Riwayat gigi 46')
+            ->assertSeeIn('[data-test="tooth-history-visit"]', '3 Nov 2036')
+            ->assertSeeIn('[data-test="tooth-history-visit"]', 'drg. Rina')
+            ->assertSeeIn('[data-test="tooth-history-visit"]', 'Goyang · Seluruh gigi')
+            // Isi "Kondisi" tetap terpasang tetapi benar-benar tidak terlihat.
+            ->assertScript('document.getElementById("tooth-inspector-title").checkVisibility()', false)
+            ->keys('[data-test="tooth-inspector"] [role="tab"][aria-selected="true"]', ['Tab'])
+            ->assertScript('document.activeElement.getAttribute("role")', 'tabpanel')
+            ->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
+
+        $state = $page->script(<<<'JS'
+            () => ({
+                pageScroll: document.documentElement.scrollWidth > window.innerWidth,
+                textInside: [...document.querySelectorAll('[data-test="tooth-history-visit"] p')].every((p) => p.getBoundingClientRect().right <= p.closest('li[data-test]').getBoundingClientRect().right),
+                tabs: [...document.querySelectorAll('[data-test="tooth-inspector"] [role="tab"]')].map((tab) => Math.round(tab.getBoundingClientRect().height)),
+            })
+            JS);
+        $height = $width < 768 ? 44 : 40;
+        expect($state['pageScroll'])->toBeFalse("lebar {$width}")
+            ->and($state['textInside'])->toBeTrue("lebar {$width}")
+            ->and($state['tabs'])->toBe([$height, $height], "lebar {$width}");
+
+        $page->click('@tooth-scale-47')
+            ->assertSeeIn('#tooth-history-title', 'Riwayat gigi 47')
+            ->assertSee('Belum ada riwayat untuk gigi 47.')
+            ->assertScript('document.querySelector(\'[data-test="tooth-inspector"] [role="tab"][aria-selected="true"]\').textContent', 'Riwayat')
+            ->assertNoJavaScriptErrors();
+    }
+});

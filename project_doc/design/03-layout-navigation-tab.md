@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: kapan memakai tab, bagaimana tab pil, tab bergaris dan tab ber-URL bekerja, dan bagaimana `staff/patients/show` disusun dua kolom dengan menu bagian tegak. |
-| Sumber kebenaran | `resources/js/components/ui/tabs.tsx`, `resources/js/components/patients/patient-tabs.tsx`, `resources/js/components/delegations/delegations-layout.tsx`, `resources/js/components/visits-history/patient-history-tabs.tsx`, `resources/js/pages/staff/patients/show.tsx`; penjaga `tests/Browser/ScheduleManagementFlowTest.php` |
+| Sumber kebenaran | `resources/js/components/ui/tabs.tsx`, `resources/js/components/patients/patient-tabs.tsx`, `resources/js/components/delegations/delegations-layout.tsx`, `resources/js/components/odontogram/tooth-inspector-tabs.tsx`, `resources/js/components/visits-history/patient-history-tabs.tsx`, `resources/js/pages/staff/patients/show.tsx`; penjaga `tests/Browser/ScheduleManagementFlowTest.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [03-layout-navigation.md](03-layout-navigation.md) · [03-layout-navigation-sidebar.md](03-layout-navigation-sidebar.md) · [02-design-tokens.md](02-design-tokens.md) · [04-components/04-data-table.md](04-components/04-data-table.md) · [06-accessibility.md](06-accessibility.md) · [../domains/01-auth-account/ui.md](../domains/01-auth-account/ui.md) · [../domains/06-clinical-records/ui.md](../domains/06-clinical-records/ui.md) |
 
@@ -27,10 +27,10 @@ Berkas pecahan dari [03-layout-navigation.md](03-layout-navigation.md); nomor ba
 
 ### Tab bergaris
 
-- **Komponen:** `components/ui/tabs.tsx` (`Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`) di atas `@radix-ui/react-tabs`. `TabsList`: `flex items-end gap-8 border-b border-border`, tanpa latar. `TabsTrigger`: `inline-flex items-center gap-1.5`, teks `text-base font-medium`; **aktif** `text-foreground` dengan garis bawah tebal 3 px (`after:h-0.75 bg-foreground`, menimpa garis `border-b` daftar); **tidak aktif** `text-muted-foreground`, hover `text-foreground`; berat huruf sama di dua keadaan agar lebar tab tidak berubah. Tinggi `h-11` (44 px) di ponsel, `md:h-10` (40 px) pada 768 px atau lebih. `TabsContent` memakai `tabIndex={-1}`: panel selalu diawali kolom cari atau kontrol, jadi urutan Tab = tab aktif → isi panel. Fokus: `focus-visible:outline-2 outline-offset-2 outline-ring`.
-- **Pengendalian:** tab dikendalikan URL (`value` = `pending ?? view`, `view` dari `readListView`; `onValueChange` → `router.get` dengan `listViewQuery`, `preserveState`, `preserveScroll`) dengan **state optimistis** `pending`: tab terpilih berpindah seketika dan dilepas di `onFinish`. Satu klik tidak boleh mengirim dua kunjungan: Radix memanggil `onValueChange` dua kali dalam satu event (mouseDown memanggil `focus()`, lalu `onFocus` memilih lagi), sehingga penolak sinkron `chosen` (`useRef`) menyertai state. Panel tab tidak aktif dirender kosong dan tersembunyi.
+- **Komponen:** `components/ui/tabs.tsx` (`Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`) di atas `@radix-ui/react-tabs`. `TabsList`: `flex items-end gap-8 border-b border-border`, tanpa latar. `TabsTrigger`: `inline-flex items-center gap-1.5`, teks `text-base font-medium`; **aktif** `text-foreground` dengan garis bawah tebal 3 px (`after:h-0.75 bg-foreground`, menimpa garis `border-b` daftar); **tidak aktif** `text-muted-foreground`, hover `text-foreground`; berat huruf sama di dua keadaan agar lebar tab tidak berubah. Tinggi `h-11` (44 px) di ponsel, `md:h-10` (40 px) pada 768 px atau lebih. `TabsContent` memakai `tabIndex={-1}`: panel selalu diawali kolom cari atau kontrol, jadi urutan Tab = tab aktif → isi panel. Panel yang hanya berisi bacaan dan bisa digulir (tab "Riwayat" detail gigi) memakai `tabIndex={0}`. Fokus: `focus-visible:outline-2 outline-offset-2 outline-ring`.
+- **Pengendalian:** di halaman Delegasi tab dikendalikan URL (`value` = `pending ?? view`, `view` dari `readListView`; `onValueChange` → `router.get` dengan `listViewQuery`, `preserveState`, `preserveScroll`) dengan **state optimistis** `pending`: tab terpilih berpindah seketika dan dilepas di `onFinish`. Satu klik tidak boleh mengirim dua kunjungan: Radix memanggil `onValueChange` dua kali dalam satu event (mouseDown memanggil `focus()`, lalu `onFocus` memilih lagi), sehingga penolak sinkron `chosen` (`useRef`) menyertai state. Panel tab tidak aktif dirender kosong dan tersembunyi.
 - **Pil perhatian** (angka yang perlu ditindaklanjuti di dalam tab): komponen milik [04-components/02-cards-alerts-badges.md](04-components/02-cards-alerts-badges.md) §Pil perhatian.
-- **Dipakai:** `staff/delegations` (`components/delegations/delegations-layout.tsx`); pemicunya ber-`data-test` `delegations-tab-delegasi` dan `delegations-tab-permintaan`. Halaman lain belum memakai tab bergaris ini (`staff/assistants` memakai segmen `ListViewSwitch`; `staff/schedules` memakai tab sendiri).
+- **Dipakai:** `staff/delegations` (`components/delegations/delegations-layout.tsx`); pemicunya ber-`data-test` `delegations-tab-delegasi` dan `delegations-tab-permintaan`. Panel kanan layar detail gigi odontogram (`components/odontogram/tooth-inspector-tabs.tsx`) juga memakainya, dengan tab "Kondisi" dan "Riwayat" ([../domains/07-odontogram/ui.md](../domains/07-odontogram/ui.md) §3.3): tab ini dikendalikan state layar, tanpa URL, karena layar detail gigi sendiri tidak punya URL. Halaman lain belum memakai tab bergaris ini (`staff/assistants` memakai segmen `ListViewSwitch`; `staff/schedules` memakai tab sendiri).
 
 ### Tab ber-URL
 
@@ -38,7 +38,7 @@ Kapan tab dipakai dan kapan halaman terpisah:
 
 - **Tab** = beberapa sisi dari **satu objek** (detail pasien: Ringkasan, Kunjungan, Lampiran, Kontrol; odontogram dilihat di detail kunjungan).
 - **Halaman terpisah** = tujuan berbeda (menu). Tab tidak dipakai untuk menggantikan menu; tujuan yang berkaitan dikelompokkan sebagai induk ▸ anak di sidebar (§2.1).
-- Setiap tab punya URL sendiri (query `?tab=`) agar bisa dibuka langsung dan tombol kembali browser berfungsi.
+- Setiap tab punya URL sendiri (query `?tab=`) agar bisa dibuka langsung dan tombol kembali browser berfungsi. Pengecualian: tab panel detail gigi (Tab bergaris di atas), karena layarnya tidak punya URL.
 
 Mekanisme yang terverifikasi (Inertia React 3.11.0):
 

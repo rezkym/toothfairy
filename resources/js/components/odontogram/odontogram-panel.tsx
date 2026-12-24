@@ -167,6 +167,8 @@ export function OdontogramPanel({
                     />
                 ) : (
                     <ToothDetail
+                        visitId={visitId}
+                        version={odontogram.version}
                         tooth={toothDetail.openTooth}
                         teeth={teeth}
                         entries={draft.draft}
