@@ -13,6 +13,7 @@ use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\OdontogramEntry;
 use App\Models\Patient;
 use App\Models\PracticeSchedule;
@@ -96,7 +97,7 @@ function nearNowDataTotals(): array
         'appointments' => Appointment::query()->count(), 'visits' => Visit::query()->count(), 'patients' => Patient::query()->count(),
         'records' => MedicalRecord::query()->count(), 'sessions' => AppointmentSession::query()->count(),
         'events' => AppointmentEvent::query()->count(), 'odontogram' => OdontogramEntry::query()->count(),
-        'schedules' => PracticeSchedule::query()->count(),
+        'schedules' => PracticeSchedule::query()->count(), 'treatment_choices' => MedicalRecordTreatment::query()->count(),
     ];
 }
 
@@ -323,6 +324,38 @@ it('D-393: kasus rekam medis bervariasi, gigi susu untuk anak dan gigi tetap unt
         ->diff(['caries', 'filling', 'temporary_filling', 'root_canal_treatment', 'extracted', 'mobile', 'root_remnant', 'unerupted_impacted', 'healthy'])->all())->toBe([]);
 });
 
+it('D-393, D-1026: tiap kunjungan selesai memilih tindakan dari bank sesuai kasusnya, dengan rincian di catatan tindakan', function () {
+    nearNowDataAccount();
+    nearNowDataDoctor();
+    nearNowDataDoctor();
+
+    nearNowDataRun();
+
+    // Teks rincian => kode tindakan bawaan, per kasus demo.
+    $cases = [
+        'Resin komposit gigi 36 (oklusal).' => ['tooth_filling'],
+        'Gigi 46: pulpektomi, pengisian obat saluran akar, dan tambalan sementara.' => ['root_canal_treatment', 'temporary_filling'],
+        'Seluruh rahang, dengan pemolesan.' => ['scaling'],
+        'Gigi 31, anestesi lokal.' => ['permanent_tooth_extraction'],
+        'Sisa akar gigi 15, anestesi lokal.' => ['permanent_tooth_extraction'],
+        'Pemeriksaan dan pemolesan tambalan gigi 36.' => ['post_treatment_checkup'],
+        'Glass ionomer gigi 84.' => ['tooth_filling'],
+        'Gigi 71, anestesi topikal.' => ['primary_tooth_extraction'],
+    ];
+    $visits = Visit::query()->with('doctor')->whereNotNull('finished_at')->get();
+    expect($visits)->toHaveCount(8);
+    foreach ($visits as $visit) {
+        $record = MedicalRecord::query()->where('visit_id', $visit->id)->sole();
+        $choices = DB::table('medical_record_treatments')->join('treatments', 'treatments.id', '=', 'medical_record_treatments.treatment_id')
+            ->where('medical_record_id', $record->id)->whereNull('superseded_at')->orderBy('medical_record_treatments.id')
+            ->get(['treatments.code', 'treatments.name', 'medical_record_treatments.treatment_name', 'medical_record_treatments.recorded_by_user_id']);
+        expect($cases)->toHaveKey((string) $record->treatment)
+            ->and($choices->pluck('code')->all())->toBe($cases[(string) $record->treatment])
+            ->and($choices->pluck('treatment_name')->all())->toBe($choices->pluck('name')->all())
+            ->and($choices->pluck('recorded_by_user_id')->unique()->values()->all())->toEqual([$visit->doctor->user_id]);
+    }
+});
+
 it('D-274, D-393: dijalankan dua kali tidak menggandakan pasien, pendaftaran, kunjungan, catatan medis, odontogram, jadwal, atau sesi', function () {
     nearNowDataAccount();
     nearNowDataDoctor();
@@ -333,7 +366,7 @@ it('D-274, D-393: dijalankan dua kali tidak menggandakan pasien, pendaftaran, ku
     nearNowDataRun();
 
     expect($first['appointments'])->toBeGreaterThan(0)->and($first['visits'])->toBeGreaterThan(0)->and($first['odontogram'])->toBeGreaterThan(0)
-        ->and(nearNowDataTotals())->toBe($first);
+        ->and($first['treatment_choices'])->toBeGreaterThan(0)->and(nearNowDataTotals())->toBe($first);
 });
 
 it('D-274: tanpa akun pasien aktif bagian pendaftaran dan kunjungan dilewati dengan peringatan, jadwal dan sesi tetap dibuat', function () {
