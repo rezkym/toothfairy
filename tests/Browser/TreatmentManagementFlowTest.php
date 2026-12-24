@@ -123,3 +123,26 @@ it('NFR-01: tanpa gulir mendatar, satu h1, dan ukuran target sentuh di tiga leba
             ->assertMissing('[role="dialog"]');
     }
 });
+
+it('D-1005: di ponsel badge status baris dengan dan tanpa tombol Ubah lurus, dan tombolnya utuh', function () {
+    Clinic::factory()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Timur']);
+    $builtIn = Treatment::factory()->builtIn()->create(['code' => 'scaling', 'name' => 'Scaling']);
+    $own = Treatment::factory()->forBranch($branch)->create(['name' => 'Paket scaling anak', 'sort_order' => 1]);
+    $this->actingAs(User::factory()->adminOf($branch)->withCurrentConsent()->create());
+
+    $badgeRight = "Math.round(document.querySelector('[data-test=\"treatment-%d\"] [data-slot=\"badge\"]').getBoundingClientRect().right)";
+
+    visit('/admin/treatments')->resize(390, 844)->refresh()->assertNoJavaScriptErrors()
+        ->assertScript(sprintf($badgeRight, $builtIn->id).' - '.sprintf($badgeRight, $own->id), 0)
+        ->assertScript(<<<JS
+            (() => {
+                const button = document.querySelector('[data-test="edit-treatment-{$own->id}"]');
+                const box = button.getBoundingClientRect();
+                const cell = button.closest('td').getBoundingClientRect();
+
+                return button.scrollWidth <= button.clientWidth && box.left >= cell.left && box.right <= cell.right
+                    && cell.right <= button.closest('tr').getBoundingClientRect().right;
+            })()
+            JS, true);
+});

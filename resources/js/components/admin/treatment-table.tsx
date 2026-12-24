@@ -30,7 +30,7 @@ function TreatmentEditCell({ treatment }: { treatment: Treatment }) {
             variant="ghost"
             aria-label={`Ubah ${treatment.name}`}
             data-test={`edit-treatment-${treatment.id}`}
-            className="h-11 md:h-8"
+            className="h-11 max-md:px-3 md:h-8"
             onClick={() => onEdit(treatment.id)}
         >
             Ubah
@@ -116,6 +116,11 @@ export function TreatmentTable({
         selectable: false,
     });
 
+    // Tiap baris ponsel adalah grid sendiri: tanpa lebar tetap, badge baris tanpa tombol bergeser ke tepi kanan.
+    const columns = treatments.some((treatment) => treatment.can_update)
+        ? 'grid-cols-[minmax(0,1fr)_auto_--spacing(16)]'
+        : 'grid-cols-[minmax(0,1fr)_auto_auto]';
+
     return (
         <TreatmentActionsProvider value={{ onEdit }}>
             <DataTable
@@ -124,7 +129,7 @@ export function TreatmentTable({
                 emptyState={emptyState}
                 rowProps={(treatment) => ({
                     'data-test': `treatment-${treatment.id}`,
-                    className: 'grid-cols-[minmax(0,1fr)_auto_auto]',
+                    className: columns,
                 })}
             />
         </TreatmentActionsProvider>
