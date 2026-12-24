@@ -3,9 +3,9 @@ import { useEffect, useRef } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
-/** Cincin fokus design/06-accessibility.md §Fokus keyboard (2px `--ring` berjarak 2px). */
+/** Cincin fokus design/06-accessibility.md §Fokus keyboard (2px `--ring` berjarak 2px), dengan jarak gulir selebar cincin. */
 const FOCUS_RING =
-    'outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+    'scroll-my-1 outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
  * Pesan simpanan klinis yang ditolak atau belum pasti (design/04-components/05-overlays-feedback.md §7, D-985): teks lalu

@@ -1,11 +1,13 @@
 <?php
 
+use App\Actions\MedicalRecords\SaveMedicalRecord;
 use App\Actions\MedicalRecords\SaveOdontogram;
 use App\Actions\Periodontal\SavePeriodontalTooth;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\MedicalRecord;
 use App\Models\OdontogramEntry;
 use App\Models\Patient;
 use App\Models\PeriodontalMeasurement;
@@ -187,4 +189,43 @@ it('PK-40, domains/07-odontogram/ui.md §5: gigi periodontal yang sudah disimpan
         ->assertDontSee(VERSION_CONFLICT_TEXT)
         ->assertNoJavaScriptErrors();
     expect(storedDepthsOf16($visit))->toBe([4, 6]);
+})->with([390, 768, 1440]);
+
+it('PK-40, domains/06-clinical-records/ui.md §2.1: rekam medis yang sudah disimpan orang lain ditolak, isian tetap, "Muat ulang" lalu "Simpan" berhasil — juga dua kali berturut-turut oleh orang yang sama', function (int $width) {
+    [$doctorUser, $visit] = versionVisitFixture();
+    test()->actingAs($doctorUser);
+    $record = fn (): MedicalRecord => MedicalRecord::query()->where('visit_id', $visit->id)->sole();
+    $requests = 'performance.getEntriesByType("resource").filter((entry) => entry.name.includes("/medical-record")).length';
+
+    $page = visit("/staff/visits/{$visit->id}")->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+        ->fill('#complaint', 'Gigi ngilu saat minum dingin');
+
+    app(SaveMedicalRecord::class)->handle($visit, ['diagnosis' => 'Pulpitis'], $doctorUser, 0);
+
+    $page->press('@save-medical-record-button')
+        ->assertSeeIn('@medical-record-conflict', VERSION_CONFLICT_TEXT)
+        ->assertScript('document.activeElement.dataset.test', 'medical-record-conflict')
+        ->assertValue('#complaint', 'Gigi ngilu saat minum dingin');
+    assertMessageInView($page, 'medical-record-conflict');
+
+    // Klik kedua tetap ditolak walau props halaman sudah memuat catatan orang lain.
+    $page->press('@save-medical-record-button')
+        ->assertScript($requests, 2)
+        ->assertSeeIn('@medical-record-conflict', VERSION_CONFLICT_TEXT);
+    expect($record()->only('diagnosis', 'complaint', 'version'))->toBe(['diagnosis' => 'Pulpitis', 'complaint' => null, 'version' => 1]);
+
+    $page->click('[data-test="medical-record-conflict"] button:has-text("Muat ulang")')
+        ->assertMissing('@medical-record-conflict')
+        ->assertValue('#diagnosis', 'Pulpitis')
+        ->assertValue('#complaint', '');
+    assertActiveTabFocused($page);
+
+    $page->fill('#complaint', 'Gigi ngilu')->press('@save-medical-record-button')
+        ->assertScript($requests, 3)
+        ->assertMissing('@medical-record-conflict')
+        ->fill('#complaint', 'Gigi ngilu sejak kemarin')->press('@save-medical-record-button')
+        ->assertScript($requests, 4)
+        ->assertMissing('@medical-record-conflict')
+        ->assertNoJavaScriptErrors();
+    expect($record()->only('diagnosis', 'complaint', 'version'))->toBe(['diagnosis' => 'Pulpitis', 'complaint' => 'Gigi ngilu sejak kemarin', 'version' => 3]);
 })->with([390, 768, 1440]);

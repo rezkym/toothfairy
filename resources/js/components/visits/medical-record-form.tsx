@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import MedicalRecordController from '@/actions/App/Http/Controllers/Staff/MedicalRecordController';
+import { ClinicalVersionAlert } from '@/components/clinical-version-alert';
 import { FocusFirstError } from '@/components/form-sheet';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,11 @@ import type {
     MedicalRecordFieldVisibility,
     StaffMedicalRecord,
 } from '@/components/visits/staff-visit';
+import {
+    reloadVisitPage,
+    savedVersion,
+    UNCERTAIN_SAVE_TEXT,
+} from '@/lib/clinical-version';
 
 const BUTTON_WIDTH = 'w-full md:w-auto';
 
@@ -46,14 +52,89 @@ function collectChanges(
 }
 
 /**
+ * Form simpan langsung yang memegang versi catatan (domains/06-clinical-records/spec.md §4.18, D-985). Versi diambil saat
+ * form dipasang, dari render yang sama dengan isian bawaannya, lalu hanya diganti oleh `saved_version` simpanan sendiri.
+ */
+function SaveForm({
+    visitId,
+    initialVersion,
+    fieldKeys,
+    onInput,
+    cards,
+    actions,
+}: {
+    visitId: number;
+    initialVersion: number;
+    fieldKeys: string[];
+    onInput: () => void;
+    cards: (errors: Record<string, string>) => ReactNode;
+    actions: (save: ReactNode, versionProblem: string | undefined) => ReactNode;
+}) {
+    const version = useRef(initialVersion);
+    const [isUncertain, setUncertain] = useState(false);
+
+    return (
+        <Form
+            {...MedicalRecordController.update.form(visitId)}
+            options={{ preserveScroll: true }}
+            transform={(data) => ({ ...data, base_version: version.current })}
+            onStart={() => setUncertain(false)}
+            onSuccess={(page) => {
+                const saved = savedVersion(page, {
+                    kind: 'medical_record',
+                    visit_id: visitId,
+                    tooth_number: null,
+                    follow_up_id: null,
+                });
+
+                if (saved === null) {
+                    setUncertain(true);
+                } else {
+                    version.current = saved;
+                }
+            }}
+            data-test="medical-record-form"
+            className="grid gap-4 md:gap-6"
+            onInput={onInput}
+        >
+            {({ processing, errors }) => (
+                <>
+                    <FocusFirstError
+                        errors={errors}
+                        processing={processing}
+                        fields={fieldKeys}
+                    />
+                    {cards(errors)}
+                    {actions(
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            data-test="save-medical-record-button"
+                            className={BUTTON_WIDTH}
+                        >
+                            {processing && <Spinner />}
+                            Simpan
+                        </Button>,
+                        errors.base_version ??
+                            (isUncertain ? UNCERTAIN_SAVE_TEXT : undefined),
+                    )}
+                </>
+            )}
+        </Form>
+    );
+}
+
+/**
  * Form tab Pemeriksaan (domains/06-clinical-records/ui.md §2.1, design/04-components/01-buttons-forms.md §11): satu kartu per field lalu tombol aksi (rata kanan desktop, penuh
  * lebar ponsel).
  * - `canSave` (dokter/asisten berdelegasi, D-165/D-168/D-169): PATCH `staff.visits.medical-record.update` lewat "Simpan"
  *   (utama); galat 422 di bawah field + fokus ke field galat pertama; toast dari flash server.
  * - `canRequestChange` (asisten, D-175/D-176 f, D-177): "Ajukan perubahan" → dialog alasan berisi field yang berubah. Tanpa
  *   hak simpan tombol ini menjadi tombol utama; dengan hak simpan ia tombol outline sekunder (D-177 a2). Tanpa perubahan →
- *   alert danger teks lang "Tidak ada perubahan catatan medis yang diajukan." tanpa dialog. Sukses → form kembali ke
- *   catatan aktif (perubahan baru berlaku setelah disetujui dokter).
+ *   alert danger teks lang "Tidak ada perubahan catatan medis yang diajukan." tanpa dialog. Sukses → form dipasang ulang
+ *   dari catatan aktif terbaru (perubahan baru berlaku setelah disetujui dokter).
+ * - Simpanan yang ditolak karena versinya lama, atau belum pasti tersimpan, memberi pesan dengan "Muat ulang" di atas
+ *   tombol; isian tetap ada (D-985).
  */
 export function MedicalRecordForm({
     visitId,
@@ -71,7 +152,8 @@ export function MedicalRecordForm({
     canRequestChange: boolean;
 }) {
     const keys = fields.map((field) => field.key);
-    const formRef = useRef<HTMLFormElement | null>(null);
+    // Naik sesudah "Ajukan perubahan" berhasil: form dipasang ulang, sehingga isi dan versinya sama-sama terbaru.
+    const [revision, setRevision] = useState(0);
     const [changes, setChanges] = useState<MedicalRecordChanges | null>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [noChanges, setNoChanges] = useState(false);
@@ -84,7 +166,6 @@ export function MedicalRecordForm({
             return;
         }
 
-        formRef.current = form;
         const collected = collectChanges(form, fields, medicalRecord);
         const hasChanges = collected.fields.length > 0;
         setNoChanges(!hasChanges);
@@ -125,7 +206,7 @@ export function MedicalRecordForm({
         </Button>
     );
 
-    const actions = (save: ReactNode) => (
+    const actions = (save: ReactNode, versionProblem?: string) => (
         <div className="grid gap-3">
             {noChanges && (
                 <Alert variant="danger" data-test="request-change-empty">
@@ -133,6 +214,13 @@ export function MedicalRecordForm({
                         Tidak ada perubahan catatan medis yang diajukan.
                     </AlertDescription>
                 </Alert>
+            )}
+            {versionProblem !== undefined && (
+                <ClinicalVersionAlert
+                    data-test="medical-record-conflict"
+                    messages={[versionProblem]}
+                    onReload={reloadVisitPage}
+                />
             )}
             <div className="flex flex-col gap-2 md:flex-row-reverse md:justify-start">
                 {save}
@@ -144,37 +232,18 @@ export function MedicalRecordForm({
     return (
         <>
             {canSave ? (
-                <Form
-                    {...MedicalRecordController.update.form(visitId)}
-                    options={{ preserveScroll: true }}
-                    data-test="medical-record-form"
-                    className="grid gap-4 md:gap-6"
+                <SaveForm
+                    key={revision}
+                    visitId={visitId}
+                    initialVersion={medicalRecord.version ?? 0}
+                    fieldKeys={keys}
                     onInput={clearNoChanges}
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <FocusFirstError
-                                errors={errors}
-                                processing={processing}
-                                fields={keys}
-                            />
-                            {cards(errors)}
-                            {actions(
-                                <Button
-                                    type="submit"
-                                    disabled={processing}
-                                    data-test="save-medical-record-button"
-                                    className={BUTTON_WIDTH}
-                                >
-                                    {processing && <Spinner />}
-                                    Simpan
-                                </Button>,
-                            )}
-                        </>
-                    )}
-                </Form>
+                    cards={cards}
+                    actions={actions}
+                />
             ) : (
                 <form
+                    key={revision}
                     data-test="medical-record-form"
                     noValidate
                     className="grid gap-4 md:gap-6"
@@ -196,7 +265,7 @@ export function MedicalRecordForm({
                     changes={changes}
                     open={dialogOpen}
                     onOpenChange={setDialogOpen}
-                    onSubmitted={() => formRef.current?.reset()}
+                    onSubmitted={() => setRevision((current) => current + 1)}
                     onCloseAutoFocus={(event) => {
                         event.preventDefault();
                         document
