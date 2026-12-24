@@ -10,7 +10,9 @@ use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Process\Pool;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
 
 // Cek versi simpanan klinis di bawah dua proses sungguhan (PK-40, domains/06-clinical-records/spec.md §4.18).
@@ -34,13 +36,20 @@ beforeEach(function () {
     /*
      * Menjalankan satu proses per tulisan. Baris kunjungan ditahan sampai semua proses siap, supaya mereka mulai bersamaan.
      * Tiap tulisan = [jenis, kunjungan, versi dasar, nilai]. Mengembalikan keluaran terakhir tiap proses, urut abjad.
+     * $meetBeforeInsert: proses juga saling menunggu tepat sebelum INSERT ke tabel isi. Hanya untuk kunjungan yang berbeda; pada kunjungan
+     * yang sama proses kedua menunggu kunci kunjungan sehingga tidak pernah sampai di titik itu selama proses pertama menunggunya.
      */
-    $this->race = function (array $writes, int $pauseMilliseconds = 0): array {
-        $processes = DB::transaction(function () use ($writes, $pauseMilliseconds) {
+    $this->race = function (array $writes, bool $meetBeforeInsert = false): array {
+        $barrierDirectory = $meetBeforeInsert ? sys_get_temp_dir().'/clinical-save-'.Str::uuid() : '';
+        if ($meetBeforeInsert) {
+            File::makeDirectory($barrierDirectory);
+        }
+
+        $processes = DB::transaction(function () use ($writes, $barrierDirectory) {
             foreach ($writes as [, $visit]) {
                 Visit::query()->lockForUpdate()->findOrFail($visit->id);
             }
-            $processes = Process::pool(function (Pool $pool) use ($writes, $pauseMilliseconds): void {
+            $processes = Process::pool(function (Pool $pool) use ($writes, $barrierDirectory): void {
                 foreach ($writes as $index => [$kind, $visit, $baseVersion, $value]) {
                     $pool->as((string) $index)->path(base_path())->timeout(30)->env([
                         'APP_ENV' => 'testing',
@@ -53,7 +62,7 @@ beforeEach(function () {
                         'SESSION_DRIVER' => 'array',
                     ])->command([
                         PHP_BINARY, base_path('tests/Support/save-clinical-record.php'), $kind, (string) $visit->id,
-                        (string) $this->owner->id, (string) $baseVersion, (string) $value, (string) $pauseMilliseconds,
+                        (string) $this->owner->id, (string) $baseVersion, (string) $value, $barrierDirectory, (string) count($writes),
                     ]);
                 }
             })->start();
@@ -67,9 +76,15 @@ beforeEach(function () {
         });
 
         $outcomes = [];
-        foreach ($processes->wait() as $result) {
-            expect($result->exitCode())->toBe(0, $result->errorOutput());
-            $outcomes[] = trim(str_replace('ready', '', $result->output()));
+        try {
+            foreach ($processes->wait() as $result) {
+                expect($result->exitCode())->toBe(0, $result->errorOutput());
+                $outcomes[] = trim(str_replace('ready', '', $result->output()));
+            }
+        } finally {
+            if ($meetBeforeInsert) {
+                File::deleteDirectory($barrierDirectory);
+            }
         }
         sort($outcomes);
 
@@ -142,7 +157,7 @@ it('PK-40: dua gigi periodontal berbeda pada satu kunjungan, keduanya berhasil',
 it('PK-40: gigi pertama pada dua kunjungan berbeda disimpan bersamaan, keduanya berhasil tanpa deadlock', function () {
     [$first, $second] = [($this->visit)(), ($this->visit)()];
 
-    expect(($this->race)([['periodontal', $first, 0, 16], ['periodontal', $second, 0, 16]], 300))->toBe(['saved', 'saved']);
+    expect(($this->race)([['periodontal', $first, 0, 16], ['periodontal', $second, 0, 16]], meetBeforeInsert: true))->toBe(['saved', 'saved']);
 
     expect(DB::table('periodontal_tooth_versions')->count())->toBe(2)
         ->and(PeriodontalMeasurement::query()->active()->count())->toBe(2);

@@ -8,11 +8,12 @@ use App\Models\FollowUp;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 require __DIR__.'/../../vendor/autoload.php';
+
+const BARRIER_TIMEOUT_SECONDS = 10;
 
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
@@ -29,15 +30,27 @@ if (! $app->environment('testing')
     throw new RuntimeException('Clinical save concurrency process requires the testing database.');
 }
 
-[, $kind, $visitId, $actorId, $baseVersion, $value, $pauseMilliseconds] = $argv;
+[, $kind, $visitId, $actorId, $baseVersion, $value, $barrierDirectory, $parties] = $argv;
 $visit = Visit::query()->findOrFail($visitId);
 $actor = User::query()->findOrFail($actorId);
 $baseVersion = (int) $baseVersion;
 
-// Jeda sesudah tiap query periodontal, supaya dua proses pasti bertumpang tindih saat masing-masing memegang kuncinya.
-DB::listen(function (QueryExecuted $query) use ($pauseMilliseconds): void {
-    if (str_contains($query->sql, 'periodontal_')) {
-        usleep((int) $pauseMilliseconds * 1000);
+/*
+ * Titik temu: tepat sebelum INSERT pertama ke tabel isi, tiap proses memberi tanda lalu menunggu proses lain. Semua kunci sebelum INSERT itu
+ * sudah dipegang, sehingga tumpang tindihnya pasti tanpa jeda waktu. Folder penanda kosong = tanpa titik temu.
+ */
+$hasArrived = false;
+DB::beforeExecuting(function (string $query) use ($barrierDirectory, $parties, &$hasArrived): void {
+    if ($barrierDirectory === '' || $hasArrived
+        || preg_match('/^insert into `(medical_records|odontogram_entries|periodontal_measurements)`/', $query) !== 1) {
+        return;
+    }
+    $hasArrived = true;
+    touch($barrierDirectory.'/'.getmypid());
+    for ($deadline = microtime(true) + BARRIER_TIMEOUT_SECONDS; count(glob($barrierDirectory.'/*')) < (int) $parties; usleep(5_000)) {
+        if (microtime(true) > $deadline) {
+            throw new RuntimeException('Titik temu sebelum INSERT tidak tercapai dalam '.BARRIER_TIMEOUT_SECONDS.' detik.');
+        }
     }
 });
 
