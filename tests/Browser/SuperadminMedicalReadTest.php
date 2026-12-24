@@ -5,6 +5,7 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\FollowUp;
+use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\OdontogramEntry;
 use App\Models\Patient;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\Activitylog\Models\Activity;
 
 /**
  * Superadmin membaca data medis tanpa kendali ubah (domains/06-clinical-records/spec.md §2; ui.md §2) [D-1010, D-1015]: satu alur
@@ -89,4 +91,58 @@ it('D-1010, D-1015: Superadmin membaca lima tab kunjungan dan tiga tab klinis pa
         ->assertSeeIn('@patient-content', 'Kontrol tambalan')
         ->assertNoJavaScriptErrors();
     expect(superadminEditControls($profile, '[data-test="patient-content"]'))->toBe([], 'Kontrol pasien');
+});
+
+/**
+ * Jalan masuk Superadmin lewat menu (design/03-layout-navigation-sidebar.md §2.1) [D-1016]: satu klik yang membuka data medis = satu
+ * catatan `view_medical_records`; mengarahkan kursor ke "Permintaan perubahan" tidak memuat halamannya.
+ */
+it('D-1016: Superadmin dari menu Pasien sampai kunjungan mencatat satu pembukaan, hover Permintaan perubahan tidak menambah, klik menambah satu, sheet tanpa Setujui dan Tolak', function () {
+    $doctorUser = User::factory()->doctor()->withCurrentConsent()->create(['name' => 'Rina Wijaya']);
+    $doctor = $doctorUser->doctor()->sole();
+    $doctor->update(['display_name' => 'drg. Rina']);
+    $branch = Branch::factory()->create(['name' => 'Cabang Timur', 'timezone' => 'Asia/Jakarta']);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $assistant = User::factory()->assistantOf($doctor, $branch)->withCurrentConsent()->create(['name' => 'Sari Asisten']);
+    $session = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id]);
+    $patient = Patient::factory()->create(['name' => 'Budi Santoso', 'medical_record_number' => 'RM-2036-00001']);
+    $appointment = Appointment::factory()->create(['patient_id' => $patient->id, 'appointment_session_id' => $session->id]);
+    $visit = Visit::factory()->create(['appointment_id' => $appointment->id, 'started_at' => '2036-11-10 03:00:00']);
+    $record = MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'Gigi nyeri', 'version' => 1]);
+    $request = MedicalChangeRequest::factory()->create([
+        'medical_record_id' => $record->id, 'requested_by_user_id' => $assistant->id, 'base_version' => 1,
+        'before_values' => ['complaint' => 'Gigi nyeri'], 'proposed_values' => ['complaint' => 'Gigi nyeri saat minum dingin'],
+        'reason' => 'Pasien menyebut keluhan tambahan.', 'created_at' => '2036-11-10 03:30:00',
+    ]);
+    test()->actingAs(User::factory()->withCurrentConsent()->create(['name' => 'Pemilik Klinik'])->assignRole('superadmin'));
+    $medicalReads = fn (): int => Activity::query()->where('description', 'view_medical_records')->count();
+
+    $page = visit('/staff/dashboard')->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click('[data-sidebar="sidebar"] [data-test="nav-patients"]')
+        ->type('#patient-search', 'Budi')
+        ->keys('#patient-search', ['Enter'])
+        ->click("@view-patient-{$patient->id}")
+        ->click('[data-test="patient-tabs"] a:has-text("Kunjungan")')
+        ->click('[data-test="patient-content"] a:has-text("Lihat kunjungan")')
+        ->assertSeeIn('@medical-record-value-complaint', 'Gigi nyeri');
+
+    expect($medicalReads())->toBe(1);
+
+    // Jeda hover prefetch Inertia 75 ms; menunggu 1 detik memberi permintaan waktu selesai bila ada.
+    // Induk "Pasien" tetap terbuka sejak diklik, jadi anaknya sudah terlihat.
+    $page->hover('[data-sidebar="sidebar"] [data-test="nav-change-requests"]')
+        ->wait(1);
+
+    expect($medicalReads())->toBe(1);
+
+    $page->click('[data-sidebar="sidebar"] [data-test="nav-change-requests"]')
+        ->assertSeeIn('@change-request-list', 'Budi Santoso');
+
+    expect($medicalReads())->toBe(2);
+
+    $page->click("@view-change-request-{$request->id}")
+        ->assertSeeIn('@change-request-sheet-reason', 'Pasien menyebut keluhan tambahan.')
+        ->assertMissing('@approve-change-request-button')
+        ->assertMissing('@reject-change-request-button')
+        ->assertNoJavaScriptErrors();
 });

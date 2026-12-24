@@ -181,7 +181,7 @@ export function MedicalFileList({
 }
 
 /**
- * Pengguna tanpa hak kelola lampiran (`can_manage_files = false`, D-186 c): tab tetap tampil dengan alert info saja,
+ * Pengguna tanpa hak lihat lampiran (`can_view_files = false`, D-186 c): tab tetap tampil dengan alert info saja,
  * tanpa teks "Belum ada lampiran" yang bisa menyesatkan (D-187 b).
  */
 export function NoFilePermissionAlert() {

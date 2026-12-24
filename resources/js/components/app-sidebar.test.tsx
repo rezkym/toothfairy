@@ -45,7 +45,7 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({
         href,
         children,
-        prefetch: _prefetch,
+        prefetch,
         as: _as,
         ...props
     }: {
@@ -54,7 +54,13 @@ vi.mock('@inertiajs/react', () => ({
         prefetch?: boolean;
         as?: string;
     }) => (
-        <a href={typeof href === 'string' ? href : href.url} {...props}>
+        <a
+            href={typeof href === 'string' ? href : href.url}
+            data-prefetch={
+                prefetch === undefined ? undefined : String(prefetch)
+            }
+            {...props}
+        >
             {children}
         </a>
     ),
@@ -1143,16 +1149,18 @@ describe('AppSidebar item Pasien petugas (design/03-layout-navigation-sidebar.md
         },
     );
 
-    it('tanpa patients.manage atau tanpa role doctor/assistant tidak tampil', () => {
+    it('tanpa patients.manage atau tanpa role doctor/assistant/superadmin tidak tampil', () => {
         renderSidebar({ roles: ['doctor'], permissions: [] });
 
         expect(screen.queryByRole('link', { name: 'Pasien' })).toBeNull();
 
         cleanup();
-        renderSidebar({
-            roles: ['superadmin'],
-            permissions: ['patients.manage'],
-        });
+        renderSidebar({ roles: ['superadmin'], permissions: [] });
+
+        expect(screen.queryByRole('link', { name: 'Pasien' })).toBeNull();
+
+        cleanup();
+        renderSidebar({ roles: [], permissions: ['patients.manage'] });
 
         expect(screen.queryByRole('link', { name: 'Pasien' })).toBeNull();
     });
@@ -1598,5 +1606,104 @@ describe('AppSidebar item Delegasi membawa segmen Permintaan (D-332)', () => {
         expect(
             screen.getByRole('link', { name: 'Delegasi' }).getAttribute('href'),
         ).toBe('/staff/delegations');
+    });
+});
+
+// design/03-layout-navigation-sidebar.md §2.1, D-1016: Superadmin membuka "Pasien" dan "Permintaan perubahan" (baca), tanpa menu
+// kerja harian; "Permintaan perubahan" tidak di-prefetch bagi akun Superadmin karena memuatnya sudah dicatat.
+describe('AppSidebar jalan masuk Superadmin ke data pasien (D-1016)', () => {
+    const superadminPermissions = [
+        ...ADMIN_PACKAGE,
+        'medical-records.view',
+        'reports.view',
+    ];
+
+    const prefetchOf = (id: string) =>
+        navTest(id)?.getAttribute('data-prefetch');
+
+    it('Superadmin melihat Pasien dan Permintaan perubahan tanpa badge, tanpa menu kerja harian', () => {
+        mocks.pendingMedicalChangeRequestsCount = 3;
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: superadminPermissions,
+            can_walk_in: true,
+        });
+
+        expect(navTest('nav-patients')?.getAttribute('href')).toBe(
+            '/staff/patients',
+        );
+        expect(navTest('nav-change-requests')?.getAttribute('href')).toBe(
+            '/staff/change-requests',
+        );
+        expect(navTest('nav-change-requests-badge')).toBeNull();
+
+        for (const id of [
+            'nav-approvals',
+            'nav-queue',
+            'nav-walk-in',
+            'nav-practice-schedules',
+            'nav-practice-sessions',
+        ]) {
+            expect(navTest(id), id).toBeNull();
+        }
+    });
+
+    it('Superadmin tanpa medical-records.view: Pasien tanpa anak', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: ['patients.manage'],
+        });
+
+        expect(navTest('nav-patients')?.tagName).toBe('A');
+        expect(navTest('nav-patients-toggle')).toBeNull();
+        expect(navTest('nav-change-requests')).toBeNull();
+    });
+
+    it('Superadmin: Permintaan perubahan tanpa prefetch, Pasien tetap prefetch', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: superadminPermissions,
+        });
+
+        expect(prefetchOf('nav-change-requests')).toBe('false');
+        expect(prefetchOf('nav-patients')).toBe('true');
+    });
+
+    it.each([
+        ['doctor', 'medical-records.edit', 'Permintaan perubahan, 2 menunggu'],
+        ['assistant', 'medical-records.request-change', 'Permintaan perubahan'],
+        ['admin', 'branches.manage', 'Permintaan perubahan'],
+    ])(
+        'Superadmin yang juga %s: satu item per menu, tanpa prefetch',
+        (role, permission, label) => {
+            mocks.pendingMedicalChangeRequestsCount = 2;
+            renderSidebar({
+                roles: ['superadmin', role],
+                permissions: [...superadminPermissions, permission],
+            });
+
+            expect(
+                document.querySelectorAll('[data-test="nav-patients"]'),
+            ).toHaveLength(1);
+            expect(
+                document.querySelectorAll('[data-test="nav-change-requests"]'),
+            ).toHaveLength(1);
+            expect(
+                navTest('nav-change-requests')?.getAttribute('aria-label'),
+            ).toBe(label);
+            expect(prefetchOf('nav-change-requests')).toBe('false');
+        },
+    );
+
+    it.each([
+        ['doctor', 'medical-records.edit'],
+        ['assistant', 'medical-records.request-change'],
+    ])('%s biasa: Permintaan perubahan tetap prefetch', (role, permission) => {
+        renderSidebar({
+            roles: [role],
+            permissions: ['medical-records.view', permission],
+        });
+
+        expect(prefetchOf('nav-change-requests')).toBe('true');
     });
 });

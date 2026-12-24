@@ -55,6 +55,10 @@ const canDailyWork = (access: NavAccess, permission: string) =>
         hasRole(access, 'admin')) &&
     can(access, permission);
 
+// Superadmin membaca data pasien dan data medis, tetapi tidak punya menu kerja harian lain (D-1016).
+const superadminCan = (access: NavAccess, permission: string) =>
+    hasRole(access, 'superadmin') && can(access, permission);
+
 // Item pasien mengikuti PatientPolicy: role `patient` DAN izin `appointments.book-own` (D-73).
 const isPatientAccount = (access: NavAccess) =>
     hasRole(access, 'patient') && can(access, 'appointments.book-own');
@@ -112,24 +116,30 @@ function todayEntries(access: NavAccess): NavEntry[] {
 }
 
 // Permintaan perubahan mengikuti MedicalChangeRequestPolicy::viewAny (D-176 a, D-177 d): dokter + medical-records.view + .edit
-// (dengan badge) ATAU asisten + medical-records.view + .request-change (tanpa badge); multi-role satu item jalur dokter.
+// (dengan badge) ATAU asisten + medical-records.view + .request-change ATAU Superadmin + medical-records.view (tanpa badge);
+// multi-role satu item jalur dokter.
 function changeRequestEntries(access: NavAccess): NavLeaf[] {
     const canView = can(access, 'medical-records.view');
+    // Memuat daftarnya sudah dicatat sebagai pembukaan data medis bagi Superadmin, jadi tidak di-prefetch (D-1016).
+    const item = hasRole(access, 'superadmin')
+        ? { ...changeRequestsNavItem, prefetch: false }
+        : changeRequestsNavItem;
 
     if (
         hasRole(access, 'doctor') &&
         canView &&
         can(access, 'medical-records.edit')
     ) {
-        return [
-            { ...changeRequestsNavItem, badge: access.pendingChangeRequests },
-        ];
+        return [{ ...item, badge: access.pendingChangeRequests }];
     }
 
-    return hasRole(access, 'assistant') &&
+    const isAssistantPath =
+        hasRole(access, 'assistant') &&
         canView &&
-        can(access, 'medical-records.request-change')
-        ? [changeRequestsNavItem]
+        can(access, 'medical-records.request-change');
+
+    return isAssistantPath || superadminCan(access, 'medical-records.view')
+        ? [item]
         : [];
 }
 
@@ -145,7 +155,8 @@ function patientEntries(access: NavAccess): NavEntry[] {
             : []),
         ...nest(
             staffPatientsNavItem,
-            canDailyWork(access, 'patients.manage'),
+            canDailyWork(access, 'patients.manage') ||
+                superadminCan(access, 'patients.manage'),
             changeRequestEntries(access),
         ),
     ];
