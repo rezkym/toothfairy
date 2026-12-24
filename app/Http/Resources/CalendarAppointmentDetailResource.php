@@ -51,7 +51,7 @@ class CalendarAppointmentDetailResource extends JsonResource
             'patient_url' => $user?->can('viewForStaff', $this->patient) ? route('staff.patients.show', $this->patient, absolute: false) : null,
             'actions' => $this->actions($request),
             // Wizard adalah formulir ubah berisi data medis; pembaca semua rekam medis membukanya lewat halaman kunjungan, yang dicatat.
-            'wizard' => (new CalendarWizardResource($visit, $canViewVisit && $user?->readsAllClinicalRecords() !== true))->resolve($request),
+            'wizard' => (new CalendarWizardResource($visit, $canViewVisit && ! $user->readsAllClinicalRecords()))->resolve($request),
             'reschedule_from' => $this->rescheduleFrom(),
             // D-699: ada hanya untuk pasien tersisa setelah sesi lewat; teks kalimat kedua dialog Tandai Tidak Hadir.
             'no_show_notice' => $this->when(
