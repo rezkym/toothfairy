@@ -235,7 +235,7 @@ it('D-511, D-582: dokter nonaktif menutup kunjungan dan lampiran dalam scope kli
     $owner = $this->firstDoctor->user()->firstOrFail();
     $visibleTo = fn (User $user): array => [
         Visit::query()->clinicallyViewableBy($user)->pluck('visits.id')->all(),
-        Visit::query()->filesManageableBy($user)->pluck('visits.id')->all(),
+        Visit::query()->filesViewableBy($user)->pluck('visits.id')->all(),
     ];
 
     expect($visibleTo($assistant))->toBe([[$visit->id], [$visit->id]])->and($visibleTo($owner))->toBe([[$visit->id], [$visit->id]]);

@@ -13,6 +13,9 @@ class MedicalChangeRequestPolicy
 
     public function viewAny(User $user): bool
     {
+        if ($user->readsAllClinicalRecords()) {
+            return true;
+        }
         if ($user->hasRole('superadmin') || ! $user->can('medical-records.view')) {
             return false;
         }

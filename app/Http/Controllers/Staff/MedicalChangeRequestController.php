@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Actions\MedicalRecords\ApproveMedicalChangeRequest;
+use App\Actions\MedicalRecords\LogSuperadminMedicalRead;
 use App\Actions\MedicalRecords\RejectMedicalChangeRequest;
 use App\Actions\MedicalRecords\RequestMedicalRecordChange;
 use App\Enums\ChangeRequestStatus;
+use App\Enums\MedicalReadSource;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\ApproveMedicalChangeRequest as ApproveChangeRequest;
 use App\Http\Requests\Staff\MedicalChangeRequestIndexRequest;
@@ -16,14 +18,16 @@ use App\Http\Resources\StaffMedicalChangeRequestResource;
 use App\Models\MedicalChangeRequest;
 use App\Models\Visit;
 use App\Support\ListSearch;
+use App\Support\NotificationOnlyReload;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class MedicalChangeRequestController extends Controller
 {
-    public function index(MedicalChangeRequestIndexRequest $request): Response
+    public function index(MedicalChangeRequestIndexRequest $request, LogSuperadminMedicalRead $logSuperadminMedicalRead): Response
     {
+        $component = 'staff/change-requests/index';
         $status = $request->validated('status', ChangeRequestStatus::Pending->value);
         $list = MedicalChangeRequest::query()->visibleTo($request->user())
             ->when($status === ChangeRequestStatus::Pending->value,
@@ -35,8 +39,12 @@ class MedicalChangeRequestController extends Controller
             ->with(['medicalRecord.visit.patient', 'medicalRecord.visit.doctor', 'medicalRecord.visit.branch', 'requestedByUser']);
         $request->listSort()->apply($list, $request->validated());
         $requests = $list->paginate($request->perPage())->withQueryString();
+        if (! NotificationOnlyReload::matches($request, $component)) {
+            $logSuperadminMedicalRead->handle($request->user(), MedicalReadSource::ChangeRequests, null, null,
+                $requests->getCollection()->map(fn (MedicalChangeRequest $row): int => $row->medicalRecord->visit_id)->all());
+        }
 
-        return Inertia::render('staff/change-requests/index', [
+        return Inertia::render($component, [
             'changeRequests' => StaffMedicalChangeRequestResource::collection($requests),
             'filters' => MedicalChangeRequestFiltersResource::make(['status' => $status, 'q' => $request->validated('q')])->resolve($request),
         ]);

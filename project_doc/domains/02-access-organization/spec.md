@@ -47,7 +47,7 @@ Berkas ini memuat **aturan yang berlaku**. Bila aplikasi belum mengikuti sebuah 
 | `assistant` | Asisten | Bekerja hanya pada pasangan **dokter + cabang** dari undangan yang ia terima (penugasan `active`). Wajib onboarding pada penugasan pertama. |
 | `doctor` | Dokter | Profil dokter (`doctors`); mengundang dan mencabut asistennya; mengurus jadwal, persetujuan, antrean praktik sendiri di cabang tempat ia praktik. Role dijaga profil dokter; tidak diubah dari `admin/users`. |
 | `admin` | Admin (Admin cabang) | Dibatasi cabang yang ditetapkan Superadmin. Tanpa akses rekam medis. Tanpa cabang = tidak berwenang apa pun. |
-| `superadmin` | Superadmin | Mengelola semua cabang, akun, role, dokter, dan konfigurasi sistem. Tanpa akses rekam medis. |
+| `superadmin` | Superadmin | Mengelola semua cabang, akun, role, dokter, dan konfigurasi sistem. Membaca semua data medis tanpa mengubahnya; setiap pembukaan dicatat. |
 
 Peran turunan dan kondisi khusus (definisi di §6):
 
@@ -69,7 +69,7 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test) (pe
 | ACCESS-05 | Pada penugasan pertama ke dokter, asisten wajib mengisi atau meninjau dan mengonfirmasi toleransi pasien terlambat (pengaturan dokter) dan konfigurasi jadwal praktik; onboarding tidak selesai bila salah satu belum lengkap atau belum dikonfirmasi. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-06 | Dokter dapat mencabut akses asisten; asisten yang dicabut segera kehilangan akses atas data dan aksi baru dokter itu. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-07 | Akses dibatasi menurut dokter, cabang, kepemilikan pasien, dan tindakan klinis; mengubah ID di URL/API tidak membuka data di luar lingkup. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
-| ACCESS-08 | Superadmin mengelola akun, izin (role), cabang, konfigurasi, dan audit; setiap perubahan privilege dicatat; akses konten klinis memerlukan kebijakan khusus. Admin cabang mengelola cabangnya sesuai matriks §4.2. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
+| ACCESS-08 | Superadmin mengelola akun, izin (role), cabang, konfigurasi, dan audit; setiap perubahan privilege dicatat; akses konten klinis memerlukan kebijakan khusus (hanya baca dan dicatat, [06 §2](../06-clinical-records/spec.md)). Admin cabang mengelola cabangnya sesuai matriks §4.2. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-09 | Tidak ada akses otomatis hanya karena label Admin: hak Admin adalah paket role `admin` ditambah cabang yang ditetapkan Superadmin; Admin tanpa cabang tidak berwenang apa pun. | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-10 | Dokter dapat mendelegasikan aksi edit medis terbatas kepada asisten terkait. Aturan milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md); pencabutan berantai saat penugasan dicabut ada di [§4.10](spec-aturan-operasional.md#410-penugasan-asisten-dan-onboarding). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
 | ACCESS-11 | Dokter tanpa asisten dapat menjalankan seluruh fungsi operasional asisten untuk praktiknya sendiri, kecuali walk-in dan pengubahan jadwal janji pasien oleh petugas ([§4.5](spec-aturan-operasional.md#45-dokter-asisten-dan-akun-berperan-ganda)). | [tests.md §1](tests.md#1-tc-prd--berkas-test) |
@@ -108,7 +108,7 @@ Keputusan diskusi (ID lama dipertahankan):
 1. **Hak hanya berasal dari role**, ditambah lingkup: cabang yang dipegang Admin, profil dokter, dan penugasan asisten. **Izin langsung per akun tidak ada.** Akun tanpa role tidak punya akses.
 2. Izin Spatie saja tidak cukup: setiap permintaan juga memeriksa kepemilikan, `branch_id`, `doctor_id`, penugasan aktif, status, dan visibilitas ([../../04-security-privacy.md](../../04-security-privacy.md)).
 3. **Operasi khusus Superadmin mensyaratkan role `superadmin`** (bukan sekadar izin): membuat cabang, mengubah role dan cabang Admin serta mengatur akun Admin lain, mengubah status dokter global, mengganti nomor HP akun nonaktif, pengaturan sistem (masa simpan catatan aktivitas dan kontak bantuan), kondisi gigi, teks persetujuan, hak Superadmin atas [bank tindakan](../06-clinical-records/spec-bank-tindakan.md#3-siapa-boleh-apa), serta nomor utama WhatsApp. Admin cabang boleh, hanya untuk cabangnya: melihat Bank tindakan dan mengelola tindakan cabangnya ([hak per aksi](../06-clinical-records/spec-bank-tindakan.md#3-siapa-boleh-apa)), membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu, status, dan jam buka cabangnya, dan mengundang asisten ([§4.3](#43-admin-cabang)). Pengecualian lain: kuota awal dan batas maksimal cabangnya, lewat halaman Pengaturan sistem yang bagi Admin cabang hanya memuat seksi kuota ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang), D-623, D-625), dan WhatsApp per cabang yang diputuskan ([§4.11](spec-aturan-operasional.md#411-hak-khusus-kuota-per-cabang-whatsapp-cabang-nomor-kontak-cabang)) oleh Admin cabang.
-4. Dokter tetap mengurus praktik sendiri di cabang tempat ia praktik (tanpa walk-in); asisten hanya pasangan dokter + cabang dari undangan; Superadmin dan Admin tanpa rekam medis.
+4. Dokter tetap mengurus praktik sendiri di cabang tempat ia praktik (tanpa walk-in); asisten hanya pasangan dokter + cabang dari undangan; Superadmin hanya membaca rekam medis, Admin tanpa rekam medis.
 5. Tabel role/permission dan label ada di §6; pemetaan role→permission ditetapkan `RoleAndPermissionSeeder`.
 
 Gerbang role Superadmin diperiksa di Policy dan FormRequest: role `superadmin` **dan** izinnya (Superadmin yang izinnya dicabut tetap ditolak 403); akun tanpa role atau berrole lain yang memegang izin tidak lolos. Daftar pemeriksanya ada di [backend.md §4.8](backend.md#48-aturan-yang-diputuskan-dan-keadaan-kodenya). Lingkup audit `all` hanya milik Superadmin; akun tanpa role petugas mendapat 403 di halaman audit.
@@ -132,7 +132,7 @@ Legenda: ✓ boleh; ✗ tidak. "Keadaan sekarang" hanya ditulis bila berbeda dar
 | Jadwal mundur (pasang, ubah, hapus) | ✓ semua | cabangnya | praktik sendiri | pasangan dokter+cabang | ✗ |
 | Walk-in, ubah jadwal janji pasien | ✓ | cabangnya | ✗ | pasangan dokter+cabang | booking sendiri dan keluarga |
 | Undang asisten | ✗ | ✓ untuk cabangnya (termasuk membatalkan undangan cabangnya) | ✓ untuk dirinya | menerima undangan | ✗ |
-| Rekam medis dan odontogram | ✗ | ✗ | isi/ubah; lihat riwayat dokter lain | lihat, ajukan perubahan, edit lewat delegasi | bagian yang dibuka dokter |
+| Rekam medis dan odontogram | baca semua cabang, tidak mengubah; tiap pembukaan dicatat | ✗ | isi/ubah; lihat riwayat dokter lain | lihat, ajukan perubahan, edit lewat delegasi | bagian yang dibuka dokter |
 | Laporan | ✓ semua | cabangnya | praktiknya | pasangan dokter+cabang | ✗ |
 | Audit log | ✓ semua | cabangnya, tanpa log medis | praktiknya + log medis pasien yang ia tangani | praktik dokter yang dibantu, tanpa log medis | ✗ |
 | Pengaturan sistem (masa simpan catatan aktivitas, kontak bantuan), kondisi gigi, teks persetujuan | ✓ | ✗ | ✗ | ✗ | ✗ |
@@ -171,7 +171,7 @@ Catatan matriks:
 
 ### 4.4 Superadmin dan Superadmin utama
 
-1. Superadmin wajib ada sejak instalasi; tidak membuka rekam medis. Superadmin dapat memulihkan operasional praktik (bertindak sebagai pemilik praktik mana pun) tanpa membuka isi klinis.
+1. Superadmin wajib ada sejak instalasi. Superadmin membaca semua rekam medis tanpa dapat mengubahnya, dan setiap pembukaan dicatat ([06](../06-clinical-records/spec.md)). Superadmin dapat memulihkan operasional praktik (bertindak sebagai pemilik praktik mana pun) tanpa mengubah isi klinis.
 2. **Superadmin utama** = akun Superadmin pertama (`users.is_primary_superadmin`). Tidak dapat diubah, dinonaktifkan, atau di-reset dari aplikasi oleh siapa pun, termasuk Superadmin lain. Superadmin lain (bukan utama) hanya dapat dikelola oleh Superadmin lain. Akun sendiri tidak dapat dikelola lewat `admin/users`.
 3. **Superadmin aktif terakhir** tidak dapat dicabut role-nya atau dinonaktifkan.
 4. **Aturan sasaran bersama** (`UserPolicy::canManage`): bukan akun sendiri; Superadmin sebagai sasaran hanya oleh Superadmin lain terhadap Superadmin yang bukan utama.
@@ -270,7 +270,7 @@ Nama `sumber.aksi`; Policy memeriksa batas data. Kolom "Role bawaan" adalah peme
 | `patients.move-account` | Memindahkan pasien ke akun lain | assistant, doctor, admin, superadmin |
 | `schedules.manage` | Jadwal, pengecualian, sesi, kuota, durasi, toleransi | assistant, doctor, admin, superadmin |
 | `queue.manage` | Check-in, panggil, status, urutan, tidak hadir, pemulihan antrean | assistant, doctor, admin, superadmin |
-| `medical-records.view` | Membaca catatan medis dalam lingkup | assistant, doctor |
+| `medical-records.view` | Membaca catatan medis dalam lingkup (Superadmin: semua cabang) | assistant, doctor, superadmin |
 | `medical-records.edit` | Menyunting langsung catatan medis dan odontogram | doctor |
 | `medical-records.request-change` | Mengajukan perubahan medis dan permintaan delegasi | assistant |
 | `medical-files.manage` | Unggah, visibilitas, dan unduh lampiran | assistant, doctor |
@@ -284,7 +284,7 @@ Nama `sumber.aksi`; Policy memeriksa batas data. Kolom "Role bawaan" adalah peme
 | `audit-log.view` | Membaca audit log menurut peran dan lingkup | assistant, doctor, admin, superadmin |
 | `whatsapp.manage` | Status dan pemasangan ulang WhatsApp (nomor utama dan semua cabang); Admin cabang memakai role `admin` dan izin `branches.manage` untuk cabangnya, bukan izin ini | superadmin |
 
-Catatan: izin `users.manage` dan `branches.manage` dipegang role `admin` dan `superadmin`, tetapi operasi khusus Superadmin mensyaratkan role (§4.1). Admin tidak mewarisi izin klinis. Perubahan izin tidak pernah mengubah data klinis.
+Catatan: izin `users.manage` dan `branches.manage` dipegang role `admin` dan `superadmin`, tetapi operasi khusus Superadmin mensyaratkan role (§4.1). Admin tidak mewarisi izin klinis; izin klinis role `superadmin` hanya `medical-records.view`. Perubahan izin tidak pernah mengubah data klinis.
 
 ### 6.4 Enum
 

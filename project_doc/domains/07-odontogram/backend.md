@@ -107,7 +107,7 @@ Satu Policy untuk tiga jalur tulis (odontogram, periodontal, jenis gigi): `Visit
 - Delegasi diperiksa dua kali: di Policy (ada delegasi memuat `odontogram`) dan di Action setelah kunci kunjungan (`delegationContext`, §3.1).
 - Ketiga jalur simpan mensyaratkan Policy ini di tiga lapis: route, FormRequest, dan Action.
 - Lingkup asisten (hanya pasangan dokter + cabang dari undangan) dan model izin: [02-access-organization/spec.md](../02-access-organization/spec.md) §4 Aturan bisnis. Delegasi hak edit: [06-clinical-records](../06-clinical-records/spec.md) §4 Aturan bisnis.
-- Membaca odontogram mengikuti Policy `view` kunjungan (milik 06); baca bagi dokter lain dicatat (§5.1).
+- Membaca odontogram mengikuti Policy `view` kunjungan (milik 06); baca oleh dokter lain dan oleh Superadmin dicatat (§5.1).
 
 ### 4.2 `ToothConditionPolicy` (katalog kondisi gigi)
 
@@ -120,13 +120,13 @@ Satu Policy untuk tiga jalur tulis (odontogram, periodontal, jenis gigi): `Visit
 - Izin langsung per akun tidak ada: `UpdateUserAccess` hanya mengatur role dan cabang Admin, dan izin yang dulu diberikan langsung dilepas satu kali oleh migration berjejak audit. Pemilik aturan model hak akses: [02-access-organization/spec.md](../02-access-organization/spec.md).
 
 ### 4.3 Kode status (aturan umum)
-Tanpa izin atau peran = 403; di luar lingkup (data yang pengguna tidak berhak tahu keberadaannya) = 404 ([04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis). Untuk domain ini: dokter yang bukan pemilik kunjungan → 404; asisten tanpa delegasi, Superadmin, Admin, pasien → 403; kunjungan tidak ada → 404.
+Tanpa izin atau peran = 403; di luar lingkup (data yang pengguna tidak berhak tahu keberadaannya) = 404 ([04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis). Untuk penyimpanan di domain ini: dokter yang bukan pemilik kunjungan → 404; asisten tanpa delegasi, Superadmin, Admin, pasien → 403; kunjungan tidak ada → 404.
 
 ## 5. Resource & props Inertia
 
 ### 5.1 Halaman kunjungan staf (`staff/visits/show`)
 
-Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Staff/VisitController.php:29–48`). Hak `can.update` dihitung sekali dari Policy `updateOdontogram` dan dipakai ketiganya.
+Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Staff/VisitController.php:34–66`). Hak `can.update` dihitung sekali dari Policy `updateOdontogram` dan dipakai ketiganya.
 
 **`odontogram`** — `StaffOdontogramResource` (`app/Http/Resources/StaffOdontogramResource.php:30–51`):
 
@@ -150,7 +150,7 @@ Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Sta
 | `periodontal.can` | `{update: bool}`. |
 | `periodontal.versions` | Daftar `{tooth_number, version}` gigi yang sudah punya penanda, urut `tooth_number`; gigi yang tidak ada di daftar berversi 0. Kunci ini hanya ada bila `periodontal.can.update`. |
 
-**`odontogram_dentition`** — `OdontogramDentitionResource` (`OdontogramDentitionResource.php:19–26`): `preference` (`permanent`/`primary`/`mixed`/null), `suggested` (dari umur) dan `age_years` (keduanya null bila tanggal lahir kosong), `can.update`. Halaman dimuat dengan relasi `patient.dentitionPreference` dan `periodontalMeasurements` (`VisitController.php:31`). Penyimpanan jenis gigi dan periodontal memuat ulang hanya prop `odontogram_dentition` dan `odontogram_detail` (parsial).
+**`odontogram_dentition`** — `OdontogramDentitionResource` (`OdontogramDentitionResource.php:19–26`): `preference` (`permanent`/`primary`/`mixed`/null), `suggested` (dari umur) dan `age_years` (keduanya null bila tanggal lahir kosong), `can.update`. Halaman dimuat dengan relasi `patient.dentitionPreference` dan `periodontalMeasurements` (`VisitController.php:37`). Penyimpanan jenis gigi dan periodontal memuat ulang hanya prop `odontogram_dentition` dan `odontogram_detail` (parsial).
 
 ### 5.2 Portal pasien (`patient/visits/show`)
 - `visit.odontogram` = `null` bila catatan medis kunjungan belum ada atau odontogram tidak ditandai terlihat; selain itu `{entries: [...]}` berisi hanya entri aktif, urut kanonik, dengan `tooth_number`, `surface`, `surface_label`, `condition_label`, `condition_code`, `symbol`, `color`, `note` (`app/Http/Resources/PatientVisitResource.php:40–59`). Tanpa ID internal kondisi, tanpa `latest`, tanpa daftar kondisi.
@@ -161,9 +161,10 @@ Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Sta
 `admin/tooth-conditions` menerima satu prop `toothConditions` = `ToothConditionResource` untuk **semua** kondisi (aktif dan nonaktif), urut `sort_order` lalu `id` (`ToothConditionController.php:24–28`). Kunci per baris: `id`, `code`, `label`, `symbol`, `color`, `is_active` (`app/Http/Resources/ToothConditionResource.php:15–22`). Halaman tidak berpaginasi dan tidak punya kolom cari: tabel memakai Data Table tanpa paginator, tanpa pilihan baris, dan tanpa urut kolom (`resources/js/components/admin/tooth-condition-table.tsx:117–123`), sehingga seluruh kondisi tampil dalam satu halaman.
 
 ### 5.4 Aturan "kondisi terakhir" (`latest`)
-`LatestOdontogram::forVisit(Visit, User $viewer)` (`app/Support/LatestOdontogram.php:26–42`):
+`LatestOdontogram::forVisit(Visit, User $viewer)` (`app/Support/LatestOdontogram.php:27–43`):
 - Per pasangan (`tooth_number`, `surface`) diambil entri **aktif** dari kunjungan pasien yang sama dengan `started_at` lebih awal dari kunjungan ini (kunjungan ini tidak ikut); peringkat `ROW_NUMBER()` menurut `started_at` terbaru, seri oleh `visits.id` terbesar. Penyaringan entri aktif dilakukan sebelum peringkat.
 - Pembaca dokter yang tidak bertindak sebagai asisten pada kunjungan itu: semua dokter dan cabang ikut; pembacaan yang memuat entri dokter lain dicatat oleh `LogCrossDoctorHistoryRead` (sumber `odontogram_latest`) (milik 06).
+- Pembaca semua rekam medis (`User::readsAllClinicalRecords`, Superadmin): semua dokter dan cabang ikut; pembacaan tercakup dalam catatan pembukaan halaman (`view_medical_records`, milik 06), bukan `view_cross_doctor_history`.
 - Pembaca lain (asisten, termasuk akun dokter sekaligus asisten di praktik penugasannya): hanya kunjungan dengan dokter dan cabang yang sama; tidak dicatat.
 - Hasil memuat atribut `source_started_at` dan `source_doctor_id`.
 

@@ -40,24 +40,25 @@ Tidak termasuk (ditautkan, tidak disalin):
 
 Definisi role dan permission ada di [02 spec §6](../02-access-organization/spec.md). Ringkasan hak di domain ini:
 
-| Aksi | Dokter pemilik kunjungan | Dokter lain yang pernah menangani pasien | Asisten (penugasan aktif di dokter+cabang kunjungan) | Admin, Superadmin | Pasien (akun pemilik) |
-|---|---|---|---|---|---|
-| Membuka halaman kunjungan | ya | ya, hanya baca; catatan internal disembunyikan; pembukaan dicatat | ya, hanya baca; catatan internal terbaca | tidak (403) | tidak (halaman petugas) |
-| Simpan catatan medis langsung | ya (`medical-records.edit`) | tidak (404) | hanya bagian yang tercakup delegasi berlaku | tidak (403) | tidak |
-| Ajukan permintaan perubahan | tidak | tidak | ya (`medical-records.request-change`) | tidak | tidak |
-| Setujui/tolak permintaan perubahan | ya | tidak | tidak | tidak | tidak |
-| Atur visibilitas catatan | ya | tidak | hanya dengan delegasi `can_manage_visibility` | tidak | tidak |
-| Beri/cabut delegasi, putuskan permintaan delegasi | ya (`assistants.manage`) | tidak | tidak | tidak | tidak |
-| Ajukan permintaan delegasi | tidak | tidak | ya | tidak | tidak |
-| Buat/ubah tindak lanjut | ya | tidak | tidak (tidak ada delegasi tindak lanjut) | tidak | tidak |
-| Unggah, unduh, atur visibilitas lampiran | ya (`medical-files.manage`) | tidak (lampiran dokter lain belum dibuka) | ya (`medical-files.manage`) | tidak | unduh hanya lampiran yang ditandai terlihat |
-| Cetak PDF ringkasan | ya | ya (dicatat sebagai pembacaan lintas dokter) | ya | tidak | tidak |
-| Lihat riwayat kunjungan dan kontrol sendiri | tidak berlaku | tidak berlaku | tidak berlaku | tidak berlaku | ya (`appointments.book-own`) |
+| Aksi | Dokter pemilik kunjungan | Dokter lain yang pernah menangani pasien | Asisten (penugasan aktif di dokter+cabang kunjungan) | Admin | Superadmin (semua cabang) | Pasien (akun pemilik) |
+|---|---|---|---|---|---|---|
+| Membuka halaman kunjungan | ya | ya, hanya baca; catatan internal disembunyikan; pembukaan dicatat | ya, hanya baca; catatan internal terbaca | tidak (403) | ya, hanya baca; catatan internal terbaca; pembukaan dicatat | tidak (halaman petugas) |
+| Simpan catatan medis langsung | ya (`medical-records.edit`) | tidak (404) | hanya bagian yang tercakup delegasi berlaku | tidak (403) | tidak (403) | tidak |
+| Ajukan permintaan perubahan | tidak | tidak | ya (`medical-records.request-change`) | tidak | tidak | tidak |
+| Setujui/tolak permintaan perubahan | ya | tidak | tidak | tidak | tidak (daftar permintaan hanya dibaca) | tidak |
+| Atur visibilitas catatan | ya | tidak | hanya dengan delegasi `can_manage_visibility` | tidak | tidak | tidak |
+| Beri/cabut delegasi, putuskan permintaan delegasi | ya (`assistants.manage`) | tidak | tidak | tidak | tidak | tidak |
+| Ajukan permintaan delegasi | tidak | tidak | ya | tidak | tidak | tidak |
+| Buat/ubah tindak lanjut | ya | tidak | tidak (tidak ada delegasi tindak lanjut) | tidak | tidak | tidak |
+| Unggah, unduh, atur visibilitas lampiran | ya (`medical-files.manage`) | tidak (lampiran dokter lain belum dibuka) | ya (`medical-files.manage`) | tidak | hanya lihat daftar dan unduh | unduh hanya lampiran yang ditandai terlihat |
+| Cetak PDF ringkasan | ya | ya (dicatat sebagai pembacaan lintas dokter) | ya | tidak | ya (dicatat sebagai cetak) | tidak |
+| Lihat riwayat kunjungan dan kontrol sendiri | tidak berlaku | tidak berlaku | tidak berlaku | tidak berlaku | tidak berlaku | ya (`appointments.book-own`) |
 
 Catatan hak:
 
-- Admin dan Superadmin tidak punya akses rekam medis. Policy menolak Superadmin dengan 403 walau diberi permission secara manual; Admin tidak memegang permission `medical-records.*`.
-- Izin klinis hanya berasal dari role (dokter/asisten); izin `medical-*` tidak dapat diberikan per akun. Model hak akses umum: [02 spec §4.1](../02-access-organization/spec.md#41-model-hak-akses). Daftar permission dan pemegangnya (`medical-records.view`: asisten, dokter; `medical-records.edit`: dokter; `medical-records.request-change`: asisten; `medical-files.manage`: asisten, dokter; `assistants.manage`: dokter) ada di `database/seeders/RoleAndPermissionSeeder.php`.
+- Admin tidak punya akses rekam medis dan tidak memegang permission `medical-records.*`.
+- Superadmin membaca semua data medis di semua cabang dan tidak dapat mengubahnya. Aturannya satu tempat: `User::readsAllClinicalRecords` (role `superadmin` **dan** permission `medical-records.view`); tanpa permission itu 403. Role `superadmin` tidak memegang `medical-records.edit`, `medical-records.request-change`, atau `medical-files.manage`, dan semua aksi tulis menolaknya dengan 403 walau permission diberikan manual, juga bila akunnya sekaligus dokter atau asisten. Setiap pembukaan dicatat (§4.14).
+- Izin klinis hanya berasal dari role (dokter/asisten); izin `medical-*` tidak dapat diberikan per akun. Model hak akses umum: [02 spec §4.1](../02-access-organization/spec.md#41-model-hak-akses). Daftar permission dan pemegangnya (`medical-records.view`: asisten, dokter, superadmin; `medical-records.edit`: dokter; `medical-records.request-change`: asisten; `medical-files.manage`: asisten, dokter; `assistants.manage`: dokter) ada di `database/seeders/RoleAndPermissionSeeder.php`.
 - Akun yang berperan dokter sekaligus asisten: lihat §4.4.
 
 ## 3. Kebutuhan
@@ -106,7 +107,7 @@ Kolom "Diuji di" menautkan ke [tests.md §1](tests.md#1-tc-prd--berkas-test), ya
 1. Dokter pemilik kunjungan: diizinkan.
 2. Dokter lain: diizinkan hanya bila ia punya paling sedikit satu kunjungan dengan pasien yang sama (tanpa batas cabang, tanggal, atau status kunjungan). Selain itu 404.
 3. Asisten: diizinkan bila penugasan aktif pada pasangan dokter+cabang kunjungan dan praktik aktif, yaitu pasangan, dokter, dan cabang aktif (`canOperatePractice`, lihat [02](../02-access-organization/spec.md)). Selain itu 404.
-4. Superadmin dan role lain: 403.
+4. Superadmin: diizinkan untuk semua kunjungan, hanya baca. Role lain: 403.
 5. Syarat tambahan: permission `medical-records.view`.
 6. Akun dokter sekaligus asisten: pada kunjungan miliknya berlaku butir 1; pada kunjungan di praktik tempat ia punya penugasan asisten aktif dan praktik aktif berlaku butir 3 (dibaca sebagai asisten, tidak dicatat sebagai pembacaan lintas dokter, tanpa kartu riwayat dokter lain); di luar keduanya berlaku butir 2. Aturan lengkap: §4.4.
 
@@ -115,7 +116,14 @@ Pembacaan lintas dokter:
 - Dokter yang membuka kunjungan milik dokter lain tidak melihat catatan internal (`internal_note` bernilai `null`, kuncinya tetap ada). Asisten dalam lingkup tetap membaca catatan internal.
 - Setiap pembukaan data dokter lain dicatat satu baris audit `view_cross_doctor_history` sebelum halaman dirender. Pencatatan gagal berarti permintaan gagal. Tidak ada deduplikasi. Asisten tidak dicatat.
 - Lampiran dan kontrol dokter lain tidak dibuka lewat hak lintas dokter (lihat §4.10 dan §4.9).
-- Halaman kunjungan dokter memuat kartu "Riwayat kunjungan dari dokter lain": kunjungan lain pasien itu oleh dokter selain pembaca. Asisten dan role lain tidak menerimanya.
+- Halaman kunjungan dokter memuat kartu "Riwayat kunjungan dari dokter lain": kunjungan lain pasien itu oleh dokter selain pembaca. Asisten tidak menerimanya.
+
+Pembacaan Superadmin:
+
+- Catatan internal terbaca, dan kondisi gigi terakhir memuat semua dokter dan cabang ([07](../07-odontogram/spec.md)).
+- Kartu "Riwayat kunjungan dari dokter lain" berisi kunjungan lain pasien itu yang dokternya bukan dokter kunjungan yang sedang dibuka.
+- Daftar lampiran terkirim dan dapat diunduh (`can_view_files`); `can_manage_files` salah, dan tidak ada tautan permintaan izin ke dokter.
+- Pembukaan dicatat `view_medical_records`, bukan `view_cross_doctor_history`, juga bila akunnya sekaligus dokter.
 
 ### 4.3 Catatan medis
 
@@ -160,7 +168,7 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 - Setujui: dalam satu transaksi (kunci kunjungan, catatan, permintaan). Bila `medical_records.version` sama dengan `base_version` dan snapshot odontogram (bila ada) masih sama dengan entri kunjungan saat ini, status menjadi `approved` dan perubahan diterapkan atomik: field teks dengan versi naik satu dan audit `save_medical_record` (`method: approval`), odontogram lewat aksi milik 07. Bila tidak, status menjadi `conflict`, tidak ada perubahan klinis, audit `conflict_medical_change_request`, dan asisten perlu mengajukan ulang. Bila kondisi gigi pada usulan odontogram sudah tidak aktif: 422 `change_request_condition_unavailable`, tidak ada perubahan.
 - Tolak: `review_note` wajib; status `rejected`; catatan aktif tidak berubah; audit `reject_medical_change_request`.
 - `reviewed_by_user_id` dan `reviewed_at` diisi pada ketiga hasil. Pengaju menerima notifikasi keputusan (tanpa nilai klinis).
-- Daftar permintaan: dokter melihat semua permintaan atas kunjungannya (riwayat tidak dibatasi praktik aktif); asisten melihat permintaan yang ia ajukan sendiri, hanya pada kunjungan yang masih dalam lingkup bacanya (penugasan aktif pada praktik sah: pasangan, dokter, dan cabang aktif); Superadmin dan role lain tidak (403).
+- Daftar permintaan: dokter melihat semua permintaan atas kunjungannya (riwayat tidak dibatasi praktik aktif); asisten melihat permintaan yang ia ajukan sendiri, hanya pada kunjungan yang masih dalam lingkup bacanya (penugasan aktif pada praktik sah: pasangan, dokter, dan cabang aktif); Superadmin melihat semua permintaan di semua cabang tanpa hak memutuskan; role lain tidak (403).
 
 ### 4.6 Visibilitas catatan ke pasien
 
@@ -218,7 +226,7 @@ Unggah:
 
 Unduh (`files.download`):
 
-- Staf: `medical-files.manage` dan kunjungan dalam lingkup; selain itu mengikuti §4.2 untuk kode 403/404 (404 untuk di luar lingkup).
+- Staf: `medical-files.manage` dan kunjungan dalam lingkup; selain itu mengikuti §4.2 untuk kode 403/404 (404 untuk di luar lingkup). Superadmin mengunduh lampiran kunjungan mana pun.
 - Pasien: pemilik akun pasien kunjungan itu dan lampiran ditandai terlihat; selain itu 404 agar keberadaan berkas tidak bocor.
 - Akun berperan pasien sekaligus staf: aturan staf diperiksa lebih dulu; bila staf tidak berhak, aturan pasien berlaku dan penolakan tetap 404.
 - Gambar disajikan inline, PDF attachment; `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`; nama unduhan = nama asli + ekstensi dari berkas di disk.
@@ -228,14 +236,14 @@ Visibilitas per berkas (`staff.files.visibility.update`): `medical-files.manage`
 
 Penyimpanan: lampiran tetap di disk privat server (`medical`, `storage/app/private/medical`, tanpa URL publik, tidak ditautkan lewat `storage:link`, selalu diunduh lewat otorisasi). Cadangan (backup) lampiran wajib diatur saat produksi; prosedurnya di [07-environments](../../07-environments.md) (bagian Produksi).
 
-Lampiran kunjungan dokter lain belum dibuka: pada kunjungan dokter lain daftar lampiran kosong dan `can_manage_files` salah. Tab Lampiran di profil pasien berisi lampiran kunjungan yang boleh dikelola pengguna saja.
+Lampiran kunjungan dokter lain belum dibuka bagi dokter: pada kunjungan dokter lain daftar lampiran kosong dan `can_view_files` serta `can_manage_files` salah. Tab Lampiran di profil pasien berisi lampiran kunjungan yang boleh dilihat pengguna saja (Superadmin: semua kunjungan).
 
 ### 4.11 Riwayat kunjungan
 
 - Portal pasien (`patient.visits.index` dan `patient.visits.show`): kunjungan seluruh anggota akun, terbaru lebih dulu, dapat dicari (nama anggota, dokter, cabang) dan disaring `?patient={id}` untuk satu anggota (ID di luar akun atau bukan angka: 404). Detail kunjungan memuat hanya field catatan yang terlihat, odontogram bila terlihat, lampiran yang terlihat, dan tindak lanjut kunjungan itu. Kunjungan pasien di luar akun: 404.
 - Detail kunjungan pasien menampilkan arahan MED-12 (teks di [ui.md §4](ui.md#4-teks-ui-khusus-domain)).
-- Petugas: tab Kunjungan di profil pasien berisi kunjungan pasien dalam lingkup baca klinis petugas (tanpa lintas dokter); kartu riwayat dokter lain di halaman kunjungan (§4.2); panel riwayat di kalender asisten hanya menautkan data ini (milik [08-assistant-calendar](../08-assistant-calendar/spec.md)).
-- Tab klinis di profil pasien (Kunjungan, Lampiran, Kontrol) hanya muncul bagi pengguna yang boleh membaca rekam medis (bukan Superadmin; role dokter atau asisten dengan `medical-records.view`). Admin tidak melihatnya dan datanya tidak dimuat.
+- Petugas: tab Kunjungan di profil pasien berisi kunjungan pasien dalam lingkup baca klinis petugas (tanpa lintas dokter; Superadmin: semua kunjungan); kartu riwayat dokter lain di halaman kunjungan (§4.2); panel riwayat di kalender asisten hanya menautkan data ini (milik [08-assistant-calendar](../08-assistant-calendar/spec.md)).
+- Tab klinis di profil pasien (Kunjungan, Lampiran, Kontrol) hanya muncul bagi pengguna yang boleh membaca rekam medis (Superadmin, atau role dokter atau asisten, dengan `medical-records.view`). Admin tidak melihatnya dan datanya tidak dimuat.
 
 ### 4.12 PDF ringkasan kunjungan
 
@@ -260,7 +268,7 @@ Setiap aksi tulis dan pembacaan sensitif menulis audit (`activity()`), atomik de
 
 | Kelompok (`log_name`) | Aksi (`description`) |
 |---|---|
-| `medical-records` | `save_medical_record`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `save_follow_up`, `view_cross_doctor_history`, `print_visit_summary` |
+| `medical-records` | `save_medical_record`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `save_follow_up`, `view_cross_doctor_history`, `view_medical_records`, `print_visit_summary` |
 | `medical-files` | `upload_medical_file`, `update_medical_file_visibility`, `download_medical_file` |
 | `medical-edit-rights` | `grant_medical_edit_delegation`, `revoke_medical_edit_delegation` (termasuk pencabutan berantai dari `revoke_assignment`), `request_medical_edit_delegation`, `approve_medical_edit_delegation_request`, `reject_medical_edit_delegation_request` |
 | `medical-records` | `update_patient_dentition` (jenis gigi, milik [07](../07-odontogram/spec.md)) |
@@ -269,6 +277,9 @@ Aturan isi dan jejak:
 
 - Audit delegasi memuat `giver_user_id`, `receiver_user_id`, `scope` (dokter, cabang, ID delegasi atau permintaan), dan `before`/`after`. Alasan dan catatan bebas hanya di tabel permintaan, tidak disalin ke audit.
 - Audit pembacaan tidak memuat isi klinis.
+- `view_medical_records` ditulis setiap kali Superadmin membuka data medis: halaman kunjungan, tab Lampiran dan Kontrol di profil pasien, daftar permintaan perubahan, dan riwayat kunjungan di kalender. Ditulis sebelum respons; gagal menulis berarti permintaan gagal; tanpa deduplikasi. Isi barisnya di [10 spec-audit-aksi](../10-reports-audit/spec-audit-aksi.md). Unduh lampiran dan cetak PDF hanya menulis `download_medical_file` dan `print_visit_summary`. Tab Kunjungan dan Ringkasan, daftar pasien, tautan ke kunjungan, dan angka laporan tidak dicatat.
+- Muat ulang sebagian yang hanya meminta `notifications` (lonceng) tidak mengirim data medis dan tidak dicatat; bentuk permintaan lain apa pun dicatat.
+- Detail pendaftaran di kalender tidak mengirim isi wizard pemeriksaan ke Superadmin (tautan ke kunjungan tetap ada), jadi tidak dicatat.
 - Jejak medis (berlaku): jejak lima aksi delegasi edit medis disimpan selamanya di kelompok `medical-edit-rights` ("Hak ubah rekam medis"), yang terkunci, dan catatan lama dipindahkan ke kelompok itu satu kali (hanya nama kelompok). `revoke_assignment` sendiri tetap di `access`. Audit perubahan jenis gigi disimpan di kelompok `medical-records` yang tidak dibersihkan, termasuk jejak lama yang dipindah dari `patients`. Rincian: [10-reports-audit/spec.md](../10-reports-audit/spec.md) §4.4.
 - Aturan masa simpan per kelompok ada di [04-security-privacy](../../04-security-privacy.md#audit). Halaman audit log: [10-reports-audit](../10-reports-audit/spec.md).
 
@@ -393,7 +404,13 @@ Keputusan di bawah menjaga perilaku yang disengaja; jangan "memperbaiki balik" t
 
 Hak akses dan peran:
 
-- D-439 — Superadmin tetap tanpa akses rekam medis dan izin klinis `medical-*` tidak dapat diberikan per akun; hak klinis hanya dari role dan penugasan, agar batas wewenang klinis jelas.
+- D-439 — Izin klinis `medical-*` tidak dapat diberikan per akun; hak klinis hanya dari role dan penugasan, agar batas wewenang klinis jelas. Bagian "Superadmin tetap tanpa akses rekam medis" pada keputusan itu digantikan D-1010.
+- D-1010 — Superadmin membaca semua data medis di semua cabang dan tidak dapat mengubahnya; alasan: keputusan user 23 Des 2026, Superadmin adalah pemilik klinik.
+- D-1011 — Setiap pembukaan data medis oleh Superadmin dicatat `view_medical_records`, dan gagal mencatat berarti gagal membuka; alasan: hak baca seluruh klinik harus bisa ditelusuri.
+- D-1012 — Muat ulang sebagian yang hanya meminta notifikasi bukan pembukaan; alasan: lonceng memuat ulang halaman yang sedang terbuka tanpa membawa isi klinis, sedangkan bentuk lain tetap dicatat sehingga salah tebak tidak menghilangkan catatan.
+- D-1013 — Isi wizard pemeriksaan di kalender tidak dikirim ke Superadmin; alasan: wizard adalah alat mengisi, dan Superadmin membaca lewat halaman kunjungan yang dicatat.
+- D-1014 — Superadmin membaca catatan internal dan kondisi gigi terakhir semua dokter dan cabang, dan kartu riwayatnya berisi kunjungan dokter selain dokter kunjungan yang dibuka; alasan: batas asisten akan menampilkan kondisi gigi yang tidak lengkap, dan judul kartu tetap benar.
+- D-1015 — Hak melihat lampiran dipisah dari hak mengelolanya, sehingga Superadmin melihat dan mengunduh tanpa kartu unggah dan sakelar; tab Visibilitas menampilkan status tanpa sakelar bagi Superadmin beserta keterangan siapa yang dapat mengatur; alasan: hak baca tidak memberi hak ubah, dan sakelar mati dengan "belum punya izin" memberi kesan akun itu bisa diberi izin.
 - D-25 — Dokter, atau asisten dengan delegasi izin tampilan, mengatur visibilitas catatan; lampiran memakai izin sendiri karena delegasi hanya untuk field catatan.
 - D-36 — Catatan internal tidak pernah didelegasikan dan tersembunyi dari pasien; odontogram tersembunyi bawaan dan dapat ditampilkan lewat delegasi izin tampilan tanpa field edit.
 - D-37 — Izin asisten menampilkan catatan atau odontogram adalah delegasi tetap yang mencakup dokter dan cabang, bukan izin umum.

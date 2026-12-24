@@ -40,7 +40,8 @@ beforeEach(function () {
 it('MED-08, ODONTO-07, D-182: dokter kunjungan mendapat delapan switch berlabel termasuk odontogram tanpa internal_note', function () {
     MedicalRecord::factory()->create(['visit_id' => $this->visit->id]);
     $props = ($this->visibility)($this->owner);
-    expect(array_keys($props))->toBe(['fields', 'can_update', 'record_exists', 'request_permission_url'])
+    expect(array_keys($props))->toBe(['fields', 'can_update', 'record_exists', 'request_permission_url', 'is_read_only_viewer'])
+        ->and($props['is_read_only_viewer'])->toBeFalse()
         ->and($props['can_update'])->toBeTrue()->and($props['record_exists'])->toBeTrue()->and($props['request_permission_url'])->toBeNull()
         ->and($props['fields'])->toBe([
             ['key' => 'complaint', 'label' => 'Keluhan', 'is_visible_to_patient' => false],
@@ -78,7 +79,8 @@ it('D-181, D-182: kunjungan tanpa catatan medis menandai record_exists false den
 it('D-25, D-182: asisten dengan delegasi izin tampilan berlaku boleh ubah dan tanpa tombol permintaan', function () {
     ($this->delegate)(['allowed_fields' => [], 'can_manage_visibility' => true]);
     $props = ($this->visibility)($this->assistant);
-    expect($props['can_update'])->toBeTrue()->and($props['request_permission_url'])->toBeNull();
+    expect($props['can_update'])->toBeTrue()->and($props['request_permission_url'])->toBeNull()
+        ->and($props['is_read_only_viewer'])->toBeFalse();
 });
 
 it('D-25, D-173, D-182: asisten tanpa izin tampilan hanya-baca dan mendapat URL permintaan dengan dokter + cabang kunjungan', function (string $case) {
@@ -92,6 +94,14 @@ it('D-25, D-173, D-182: asisten tanpa izin tampilan hanya-baca dan mendapat URL 
     expect($props['can_update'])->toBeFalse()->and($props['request_permission_url'])->toBe($this->permissionUrl)
         ->and($props['fields'])->toHaveCount(8);
 })->with(['tanpa delegasi', 'kedaluwarsa', 'dicabut', 'izin edit tanpa izin tampilan']);
+
+it('D-1015: Superadmin ditandai pembaca hanya-baca, tanpa hak ubah dan tanpa URL permintaan', function () {
+    MedicalRecord::factory()->create(['visit_id' => $this->visit->id]);
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    $props = ($this->visibility)($superadmin);
+    expect($props['is_read_only_viewer'])->toBeTrue()->and($props['can_update'])->toBeFalse()
+        ->and($props['request_permission_url'])->toBeNull()->and($props['fields'])->toHaveCount(8);
+});
 
 it('D-173, D-182: URL permintaan null bila asisten tidak punya medical-records.request-change', function () {
     Role::findByName('assistant')->revokePermissionTo('medical-records.request-change');

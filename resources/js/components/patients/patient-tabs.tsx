@@ -49,7 +49,7 @@ export function patientTab(url: string, canViewClinical: boolean): PatientTab {
 /**
  * Menu bagian `staff/patients/show` (design/03-layout-navigation-tab.md §7a, D-340, D-342, D-343): daftar tegak di panel kiri mulai 1280px; di
  * bawahnya tab pil yang bisa digeser. Tanpa hak klinis hanya "Ringkasan" yang tersisa, sehingga menu tidak dirender sama
- * sekali (Admin, Superadmin) [D-242 butir 2].
+ * sekali (Admin) [D-242 butir 2].
  */
 export function PatientTabs({
     patientId,

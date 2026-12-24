@@ -26,7 +26,7 @@ type Props = {
     visits: Paginated<StaffVisitHistoryItem> | null;
     files: Paginated<StaffPatientMedicalFile> | null;
     followUps: Paginated<StaffPatientFollowUp> | null;
-    canManageFiles: boolean;
+    canViewFiles: boolean;
 };
 
 /**
@@ -78,7 +78,7 @@ export function PatientTabContent({
     visits,
     files,
     followUps,
-    canManageFiles,
+    canViewFiles,
 }: Props) {
     if (tab === 'visits' && visits !== null) {
         return (
@@ -108,7 +108,7 @@ export function PatientTabContent({
     }
 
     if (tab === 'files') {
-        return files !== null && canManageFiles ? (
+        return files !== null && canViewFiles ? (
             <PatientMedicalFileTable
                 patientId={patient.id}
                 files={files}

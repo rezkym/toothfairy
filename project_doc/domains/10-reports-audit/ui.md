@@ -17,8 +17,8 @@ Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diuba
 | `admin.audit-log.index` (`/admin/audit-log`) | `resources/js/pages/admin/audit-log.tsx` | Audit log (`:69`) | Audit log (`:138–145`) | `audit-log.view` |
 
 Item menu:
-- **Laporan** (`reportsNavItem`, `components/nav-items.ts:152–157`, `data-test` `nav-practice-reports`): grup Praktik, tampil bila akun punya `reports.view` tanpa syarat role tambahan (`components/nav-groups.ts:164`).
-- **Audit log** (`auditLogNavItem`, `nav-items.ts:240–246`, `data-test` `nav-admin-audit-log`): grup Administrasi, izin `audit-log.view` (`nav-groups.ts:221`). Dokter dan asisten melihat hanya item ini di grup Administrasi; Admin cabang melihat Pengguna, Cabang, Dokter, Pengaturan sistem (hanya seksi kuota cabangnya, [11-admin-settings/ui.md](../11-admin-settings/ui.md)), Bank tindakan, WhatsApp, dan Audit log. Aturan menu per peran: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar.
+- **Laporan** (`reportsNavItem`, `components/nav-items.ts:152–157`, `data-test` `nav-practice-reports`): grup Praktik, tampil bila akun punya `reports.view` tanpa syarat role tambahan (`components/nav-groups.ts:175`).
+- **Audit log** (`auditLogNavItem`, `nav-items.ts:240–246`, `data-test` `nav-admin-audit-log`): grup Administrasi, izin `audit-log.view` (`nav-groups.ts:232`). Dokter dan asisten melihat hanya item ini di grup Administrasi; Admin cabang melihat Pengguna, Cabang, Dokter, Pengaturan sistem (hanya seksi kuota cabangnya, [11-admin-settings/ui.md](../11-admin-settings/ui.md)), Bank tindakan, WhatsApp, dan Audit log. Aturan menu per peran: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar.
 
 Tidak ada halaman detail, halaman tambah, atau halaman ubah. Layar masa simpan audit milik [11-admin-settings/ui.md](../11-admin-settings/ui.md); halaman Antrean pesan WhatsApp dan tabel WhatsApp milik [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md).
 
@@ -146,7 +146,7 @@ Kalimat lingkup (`AuditLogScopeNote`, `audit-log-scope-note.tsx:15–60`; teks b
 | Dokter + asisten | Menampilkan riwayat perubahan praktik Anda dan praktik dokter yang Anda bantu[, termasuk …]. |
 | Admin + dokter/asisten | Menampilkan catatan yang berkaitan dengan cabang Anda dan riwayat perubahan praktik Anda (atau "… praktik dokter yang Anda bantu"; bila kedua peran: "…, riwayat perubahan praktik Anda, dan praktik dokter yang Anda bantu")[, termasuk …]. |
 
-Label kelompok log, aksi, objek, dan properti yang tampil dari server: `lang/id/audit-log.php` (kelompok `:33–50`, aksi `:51–125`, objek `:127–148`, properti `:149–233`); tabel kelompok: [spec.md](spec.md) §6.1.
+Label kelompok log, aksi, objek, dan properti yang tampil dari server: `lang/id/audit-log.php` (kelompok `:33–50`, aksi `:51–126`, objek `:128–149`, properti `:150–235`); tabel kelompok: [spec.md](spec.md) §6.1.
 
 ## 5. Keadaan
 
@@ -157,7 +157,7 @@ Label kelompok log, aksi, objek, dan properti yang tampil dari server: `lang/id/
 | Galat validasi | Pesan 422 di bawah kontrol terkait (mis. tanggal akhir sebelum tanggal mulai, rentang lebih dari 366 hari) | Pesan 422 di bawah kontrol terkait (mis. tanggal akhir sebelum tanggal mulai, jenis log di luar lingkup) |
 | Tanpa izin | 403 (halaman galat bahasa Indonesia, [04-security-privacy.md](../../04-security-privacy.md)) | 403; Admin tanpa cabang 403 |
 | Di luar lingkup | 404 untuk `doctor_id`/`branch_id` di luar lingkup | Jenis log di luar lingkup ditolak 422 (nilai tidak ditawarkan di pilihan) |
-| Tindakan tanpa hak | Bagian "Tindakan terbanyak" tidak dirender sama sekali bila `can_view_treatments` salah (Superadmin dan Admin tanpa peran dokter atau asisten) | Isi klinis disembunyikan; catatan pembatasan di sheet |
+| Tindakan tanpa hak | Bagian "Tindakan terbanyak" tidak dirender sama sekali bila `can_view_treatments` salah (Admin tanpa peran dokter atau asisten) | Isi klinis disembunyikan; catatan pembatasan di sheet |
 | Data basi | Halaman statis; tidak ada polling dan tidak ada tanda "terakhir diperbarui" | Sama |
 
 Laporan dan audit log tidak ter-poll; data diperbarui lewat navigasi atau perubahan filter.

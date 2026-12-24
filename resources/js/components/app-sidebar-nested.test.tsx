@@ -41,7 +41,7 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({
         href,
         children,
-        prefetch: _prefetch,
+        prefetch,
         as: _as,
         ...props
     }: {
@@ -50,7 +50,13 @@ vi.mock('@inertiajs/react', () => ({
         prefetch?: boolean;
         as?: string;
     }) => (
-        <a href={typeof href === 'string' ? href : href.url} {...props}>
+        <a
+            href={typeof href === 'string' ? href : href.url}
+            data-prefetch={
+                prefetch === undefined ? undefined : String(prefetch)
+            }
+            {...props}
+        >
             {children}
         </a>
     ),
@@ -136,6 +142,7 @@ const SUPERADMIN: Account = {
         'consent-texts.manage',
         'audit-log.view',
         'whatsapp.manage',
+        'medical-records.view',
     ],
 };
 const PATIENT: Account = {
@@ -294,6 +301,7 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
             SUPERADMIN,
             [
                 'nav-dashboard',
+                'nav-patients',
                 'nav-practice-reports',
                 'nav-admin-users',
                 'nav-admin-branches',
@@ -302,6 +310,8 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
             ],
             [
                 'nav-dashboard',
+                'nav-patients',
+                'nav-change-requests',
                 'nav-practice-reports',
                 'nav-admin-users',
                 'nav-admin-branches',

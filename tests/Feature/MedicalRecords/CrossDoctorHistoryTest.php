@@ -189,6 +189,7 @@ it('ACCESS-12, D-191 (c): 403 dan 404 tidak mencatat log', function () {
     ($this->visitBy)($this->reader, '2036-01-01 03:00:00');
     $theirs = ($this->visitBy)($this->other, '2036-02-01 03:00:00');
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
     ($this->open)($superadmin, $theirs)->assertForbidden();
     ($this->open)($this->third, $theirs)->assertNotFound();
     $this->actingAs($this->reader)->get('/staff/visits/'.($theirs->id + 1000))->assertNotFound();
@@ -312,6 +313,7 @@ it('MED-11, D-191 (e): staff/patients/show mengirim visits dalam scope baca klin
 it('MED-11, D-191 (e): staff/patients/show tanpa hak baca klinis mengirim visits kosong', function () {
     ($this->visitBy)($this->reader, '2036-01-01 03:00:00');
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view'); // tanpa hak baca klinis
     $this->actingAs($superadmin)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'visits']))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('visits', null));
 });

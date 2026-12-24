@@ -65,6 +65,7 @@ class AuditLogResource extends JsonResource
             'reject_medical_change_request' => ['restricted' => true, 'info' => ['old', 'new', 'version', 'method', 'change_request_id']],
             'conflict_medical_change_request' => ['restricted' => true, 'info' => ['old', 'new', 'version', 'method', 'change_request_id']],
             'view_cross_doctor_history' => ['restricted' => true, 'info' => ['patient_id', 'doctor_ids', 'sources']],
+            'view_medical_records' => ['restricted' => true, 'info' => ['source', 'patient_id', 'visit_ids']],
             'print_visit_summary' => ['restricted' => true, 'info' => ['patient_id']],
         ],
         'medical-files' => [

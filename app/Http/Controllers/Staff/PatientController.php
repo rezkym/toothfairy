@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Actions\MedicalRecords\LogSuperadminMedicalRead;
 use App\Actions\Patients\LinkPatientToAccount;
 use App\Actions\Patients\MovePatientToAccount;
 use App\Actions\Patients\MovePatientToNewAccount;
 use App\Actions\Patients\UpdatePatientIdentity;
 use App\Enums\FamilyRelationship;
 use App\Enums\Gender;
+use App\Enums\MedicalReadSource;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\LinkPatientToAccountRequest;
 use App\Http\Requests\Staff\MovePatientToAccountRequest;
@@ -27,9 +29,12 @@ use App\Models\Branch;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\NotificationOnlyReload;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -75,23 +80,37 @@ class PatientController extends Controller
         ];
     }
 
-    public function show(ShowStaffPatientRequest $request, Patient $patient): Response
+    public function show(ShowStaffPatientRequest $request, Patient $patient, LogSuperadminMedicalRead $logSuperadminMedicalRead): Response
     {
+        $component = 'staff/patients/show';
         $user = $request->user();
         $tab = $request->activeTab();
-        $canManageFiles = $this->mayManageFiles($request);
+        $canViewFiles = $this->mayViewFiles($request);
         $patientVisits = fn (): Builder => Visit::query()->where('patient_id', $patient->id);
+        // D-186, D-191 (d)3: lampiran hanya kunjungan yang boleh dilihat pengguna (sama dengan unduh); lintas dokter belum.
+        $files = $tab === ShowStaffPatientRequest::FILES && $canViewFiles
+            ? StaffMedicalFileResource::paginatedFor($patientVisits()->filesViewableBy($user), $request, $request->term(), $request->perPage()) : null;
+        // D-189, D-191 (d)4: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis, tanpa lintas dokter).
+        $followUps = $tab === ShowStaffPatientRequest::FOLLOW_UPS
+            ? StaffFollowUpResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $this->mayEditFollowUps($request), $user, $request->term(), $request->perPage()) : null;
+
+        if (! NotificationOnlyReload::matches($request, $component)) {
+            if ($files !== null) {
+                $logSuperadminMedicalRead->handle($user, MedicalReadSource::PatientFiles, $patient, $patient->id, $this->visitIdsOf($files, 'model_id'));
+            }
+            if ($followUps !== null) {
+                $logSuperadminMedicalRead->handle($user, MedicalReadSource::PatientFollowUps, $patient, $patient->id, $this->visitIdsOf($followUps, 'visit_id'));
+            }
+        }
 
         // D-255: hanya tab aktif yang memuat daftarnya (berpaginasi + cari); tab lain `null`.
-        return Inertia::render('staff/patients/show', [
+        return Inertia::render($component, [
             'patient' => (new StaffPatientResource($patient->load('accountUser')))->resolve($request),
             'genders' => EnumOptionResource::collection(Gender::cases())->resolve($request),
             'relationships' => EnumOptionResource::collection(FamilyRelationship::cases())->resolve($request),
             'filters' => ['q' => $request->term()],
-            // D-186, D-191 (d)3: lampiran hanya kunjungan yang boleh dikelola pengguna (sama dengan unduh); lintas dokter belum.
-            'files' => $tab === ShowStaffPatientRequest::FILES && $canManageFiles
-                ? StaffMedicalFileResource::paginatedFor($patientVisits()->filesManageableBy($user), $request, $request->term(), $request->perPage()) : null,
-            'can_manage_files' => $canManageFiles,
+            'files' => $files,
+            'can_view_files' => $canViewFiles,
             // D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bagi pengguna berhak baca klinis; Admin tidak, datanya tidak dimuat.
             'can_view_clinical' => $user->mayViewClinicalRecords(),
             // D-205: menu "Reset password" hanya bila pasien berakun dan Policy D-204 mengizinkan (tanpa membocorkan peran pemilik).
@@ -99,10 +118,8 @@ class PatientController extends Controller
             // D-191 (e): tab Kunjungan = kunjungan pasien dalam scope baca klinis petugas, tanpa lintas dokter.
             'visits' => $tab === ShowStaffPatientRequest::VISITS
                 ? StaffVisitHistoryResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $request->term(), $request->perPage()) : null,
-            // D-189, D-191 (d)4: tab Kontrol = tindak lanjut kunjungan yang boleh dibaca (scope baca klinis, tanpa lintas dokter).
-            'follow_ups' => $tab === ShowStaffPatientRequest::FOLLOW_UPS
-                ? StaffFollowUpResource::paginatedFor($patientVisits()->clinicallyViewableBy($user), $request, $this->mayEditFollowUps($request), $user, $request->term(), $request->perPage()) : null,
-            // D-341: Ringkasan hanya dimuat di tab Ringkasan; kunjungan terakhir hanya bagi yang berhak baca klinis (`null` untuk Admin, Superadmin).
+            'follow_ups' => $followUps,
+            // D-341: Ringkasan hanya dimuat di tab Ringkasan; kunjungan terakhir hanya bagi yang berhak baca klinis (`null` untuk Admin).
             'summary' => $tab === ShowStaffPatientRequest::SUMMARY ? $this->summary($request, $patient) : null,
         ]);
     }
@@ -126,12 +143,23 @@ class PatientController extends Controller
         ];
     }
 
-    /** Hak kelola lampiran tingkat role (D-186): doctor/assistant + `medical-files.manage`, Superadmin tidak; scope per kunjungan di query. */
-    private function mayManageFiles(Request $request): bool
+    /** Hak lihat lampiran tingkat role (D-186): pembaca semua rekam medis, atau doctor/assistant + `medical-files.manage`; scope per kunjungan di query. */
+    private function mayViewFiles(Request $request): bool
     {
         $user = $request->user();
 
-        return ! $user->hasRole('superadmin') && ($user->hasRole('doctor') || $user->hasRole('assistant')) && $user->can('medical-files.manage');
+        return $user->readsAllClinicalRecords()
+            || (! $user->hasRole('superadmin') && ($user->hasRole('doctor') || $user->hasRole('assistant')) && $user->can('medical-files.manage'));
+    }
+
+    /**
+     * ID kunjungan dari baris daftar yang benar-benar dikirim, tanpa query tambahan.
+     *
+     * @return list<int>
+     */
+    private function visitIdsOf(AnonymousResourceCollection $rows, string $column): array
+    {
+        return array_values($rows->collection->map(fn (JsonResource $row): int => (int) $row->resource->{$column})->all());
     }
 
     /** Hak ubah tindak lanjut tingkat role (D-188, padanan `VisitPolicy::updateFollowUp`): dokter + `medical-records.edit`; pemilik kunjungan diperiksa per baris. */

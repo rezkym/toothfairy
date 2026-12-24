@@ -15,4 +15,6 @@ export type NavItem = {
     badge?: number;
     /** Awalan path tambahan yang juga membuat item aktif (mis. halaman detail di bawah menu, D-192 a). */
     activePrefixes?: string[];
+    /** `false` = halaman tidak dimuat sebelum diklik; bawaannya prefetch saat kursor diarahkan. */
+    prefetch?: boolean;
 };

@@ -163,7 +163,7 @@ Dua pemakai terakhir menambah `md:py-1.5` agar satu baris tetap 40 px mulai 768 
 | Tidak sah | tepi `destructive` | Tidak ada. |
 | Nonaktif | opasitas 50%, kursor `not-allowed` | tepi `input`, latar `muted` (`switch.tsx:35`) |
 
-Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria-busy`, sedangkan Switch lain di panel yang sama `disabled` selama penyimpanan berlangsung (`visits/visibility-panel.tsx:147–152`). Switch dibuat tanpa paket tambahan: Spasi dan Enter bawaan tombol, `aria-checked` dari prop `checked`, `data-state` `checked`/`unchecked` (`switch.tsx:28–31`). Prop: `checked` (wajib), `onCheckedChange`.
+Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria-busy`, sedangkan Switch lain di panel yang sama `disabled` selama penyimpanan berlangsung (`visits/visibility-panel.tsx:157–162`). Switch dibuat tanpa paket tambahan: Spasi dan Enter bawaan tombol, `aria-checked` dari prop `checked`, `data-state` `checked`/`unchecked` (`switch.tsx:28–31`). Prop: `checked` (wajib), `onCheckedChange`.
 
 **Token.** `primary`, `primary-foreground`, `input`, `card`, `muted`, `muted-foreground`, `ring`, `destructive`. Lihat [../02-design-tokens.md](../02-design-tokens.md).
 

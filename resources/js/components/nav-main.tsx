@@ -86,7 +86,7 @@ function NavLeafItem({ item }: { item: NavLeaf }) {
             >
                 <Link
                     href={item.href}
-                    prefetch
+                    prefetch={item.prefetch ?? true}
                     aria-label={ariaLabelOf(item.title, badge)}
                     data-test={item.testId}
                     onClick={() => setOpenMobile(false)}
@@ -120,7 +120,7 @@ function NavChildItem({ item }: { item: NavLeaf }) {
             >
                 <Link
                     href={item.href}
-                    prefetch
+                    prefetch={item.prefetch ?? true}
                     aria-label={ariaLabelOf(item.title, badge)}
                     data-test={item.testId}
                     onClick={() => setOpenMobile(false)}
@@ -183,7 +183,7 @@ function NavParentItem({ item }: { item: NavParent }) {
                 <SidebarMenuButton asChild {...buttonProps}>
                     <Link
                         href={href}
-                        prefetch
+                        prefetch={item.prefetch ?? true}
                         aria-label={ariaLabelOf(item.title, badge)}
                         data-test={item.testId}
                         onClick={() => {

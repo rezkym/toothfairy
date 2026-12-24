@@ -25,6 +25,10 @@ class MedicalChangeRequest extends Model
 
             return;
         }
+        // Pembaca semua rekam medis melihat semua permintaan, juga bila akunnya sekaligus dokter.
+        if ($user->readsAllClinicalRecords()) {
+            return;
+        }
         if ($user->can('reviewAny', self::class)) {
             $query->whereHas('medicalRecord.visit.doctor', fn (Builder $doctor) => $doctor->where('user_id', $user->id));
 

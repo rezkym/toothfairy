@@ -106,6 +106,7 @@ it('D-255, D-244 butir 4: tanpa hak baca klinis tab klinis tidak dimuat walau di
         'diagnosis' => 'Diagnosis klinis unik fixture',
     ]);
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view'); // tanpa hak baca klinis
 
     foreach (['visits', 'files', 'follow-ups'] as $tab) {
         $page = $this->actingAs($superadmin)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => $tab]))->assertOk();
@@ -156,12 +157,12 @@ it('D-255, D-286, Q5/Q6: tab Lampiran berpaginasi terbaru dulu; cari nama berkas
         ->and(($this->open)(['tab' => 'files', 'q' => 'Budi Kedua'])->inertiaProps('files.data'))->toBe([]);
 });
 
-it('D-186, D-255: tanpa izin kelola lampiran tab Lampiran tidak memuat daftar (null) dan can_manage_files false', function () {
+it('D-186, D-255: tanpa izin kelola lampiran tab Lampiran tidak memuat daftar (null) dan can_view_files false', function () {
     ($this->makeFile)(($this->makeVisit)(), 'Rahasia Dokter');
     Role::findByName('doctor')->revokePermissionTo('medical-files.manage');
 
     $page = ($this->open)(['tab' => 'files']);
-    expect($page->inertiaProps('files'))->toBeNull()->and($page->inertiaProps('can_manage_files'))->toBeFalse()
+    expect($page->inertiaProps('files'))->toBeNull()->and($page->inertiaProps('can_view_files'))->toBeFalse()
         ->and($page->getContent())->not->toContain('Rahasia Dokter');
 });
 

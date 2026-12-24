@@ -91,6 +91,7 @@ function renderPage(
         update_medical_record: true,
         request_change: false,
     },
+    canViewFiles = false,
 ) {
     return render(
         <StaffVisitShow
@@ -104,6 +105,7 @@ function renderPage(
             odontogram_dentition={DENTITION}
             visibility={staffVisibility()}
             files={[]}
+            can_view_files={canViewFiles}
             can_manage_files={false}
             follow_ups={[]}
             can_update_follow_ups={false}
@@ -211,6 +213,7 @@ describe('halaman kunjungan staf, tab Pemeriksaan', () => {
                 odontogram_dentition={DENTITION}
                 visibility={staffVisibility()}
                 files={[]}
+                can_view_files={false}
                 can_manage_files={false}
                 follow_ups={[]}
                 can_update_follow_ups={false}
@@ -270,6 +273,34 @@ describe('halaman kunjungan staf, tab Pemeriksaan', () => {
             document.querySelector(
                 '[data-test="change-request-conflict-alert"]',
             ),
+        ).toBeNull();
+    });
+});
+
+describe('halaman kunjungan staf, tab Lampiran', () => {
+    afterEach(() => {
+        usePage.mockReset();
+        usePage.mockReturnValue({ url: '/staff/visits/7?tab=odontogram' });
+        vi.unstubAllGlobals();
+    });
+
+    it('D-1015: can_view_files tanpa can_manage_files diteruskan ke panel: daftar lampiran tanpa kartu unggah', () => {
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        );
+        usePage.mockReturnValue({ url: '/staff/visits/12?tab=files' });
+        renderPage(undefined, true);
+
+        expect(
+            screen.getByRole('heading', { name: 'Lampiran kunjungan' }),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('heading', { name: 'Unggah lampiran' }),
         ).toBeNull();
     });
 });

@@ -112,7 +112,7 @@ it('FILE-02, D-186: patients/show mengirim lampiran lintas kunjungan dalam scope
     $props = $this->actingAs($this->owner)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('staff/patients/show')
             ->where('files.data', [$extra($b, $secondVisit, true), $extra($a, $this->visit)])
-            ->where('can_manage_files', true))->inertiaProps();
+            ->where('can_view_files', true))->inertiaProps();
     expect(array_keys($props['files']['data'][0]))->toBe(['id', 'name', 'size', 'mime_type', 'created_at', 'uploaded_by_name', 'visible_to_patient', 'download_url', 'visit_id', 'visit_started_at', 'doctor_name']);
 });
 
@@ -129,18 +129,18 @@ it('FILE-02, D-186, domains/06-clinical-records/backend.md §4.1: patients/show 
         ->assertDontSee('Milik Dokter Lain')->assertDontSee('Pasien Lain');
 });
 
-it('FILE-02, D-186: patients/show untuk asisten hanya praktik assignment aktif; tanpa izin kelola atau Superadmin files kosong dan false', function () {
+it('FILE-02, D-186: patients/show untuk asisten hanya praktik assignment aktif, Superadmin membaca; tanpa izin kelola files kosong dan false', function () {
     $own = ($this->makeFile)($this->visit, 'Dalam Scope', '2036-01-01 01:00:00');
     $this->actingAs($this->assistant)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('files.data', 1)->where('files.data.0.id', $own->id)->where('can_manage_files', true));
+        ->assertInertia(fn (Assert $page) => $page->has('files.data', 1)->where('files.data.0.id', $own->id)->where('can_view_files', true));
 
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
     $this->actingAs($superadmin)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('files', null)->where('can_manage_files', false))->assertDontSee('Dalam Scope');
+        ->assertInertia(fn (Assert $page) => $page->has('files.data', 1)->where('files.data.0.id', $own->id)->where('can_view_files', true));
 
     Role::findByName('assistant')->revokePermissionTo('medical-files.manage');
     $this->actingAs($this->assistant)->get(route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'files']))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('files', null)->where('can_manage_files', false))->assertDontSee('Dalam Scope');
+        ->assertInertia(fn (Assert $page) => $page->where('files', null)->where('can_view_files', false))->assertDontSee('Dalam Scope');
 });
 
 it('FILE-02, D-186: jumlah query tidak bertambah menurut jumlah lampiran (tanpa N+1) di kedua halaman', function () {

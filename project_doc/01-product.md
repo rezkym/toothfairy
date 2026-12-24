@@ -107,7 +107,7 @@ Rincian role, permission, dan matriks hak akses: [domains/02-access-organization
 | Asisten | Hanya untuk pasangan dokter dan cabang dari undangan yang diterima: mendaftarkan pasien, jadwal, persetujuan, antrean, laporan, lampiran, mengajukan edit klinis. | Kalender asisten |
 | Dokter | Jadwal sendiri, mengundang asisten, antrean pasien sendiri, mengisi dan mengedit data medis, memutuskan delegasi dan permintaan perubahan. | Dashboard petugas |
 | Admin cabang | Pengelolaan operasional cabang yang ditetapkan Superadmin; tanpa akses rekam medis. | Dashboard petugas |
-| Superadmin | Mengelola sistem, pengguna, role, klinik dan cabang, konfigurasi, audit; tanpa akses rekam medis. | Dashboard petugas |
+| Superadmin | Mengelola sistem, pengguna, role, klinik dan cabang, konfigurasi, audit; membaca rekam medis tanpa mengubahnya. | Dashboard petugas |
 
 **Halaman pertama berbeda per peran: dokter dan admin = kartu angka + daftar sesi; asisten = kalender, rekap N janji temu.** Pemetaan lengkap kebutuhan `REPORT-01` per peran: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md) §3; dashboard petugas: [domains/04-booking/spec.md](domains/04-booking/spec.md) §4.13; kalender: [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md).
 
@@ -115,7 +115,7 @@ Aturan peran yang berlaku di seluruh produk:
 
 - **Hak hanya dari role** (ditambah cabang Admin, profil dokter, dan penugasan asisten). Izin langsung per akun tidak ada.
 - **Dokter tanpa asisten** memegang seluruh kemampuan operasional asisten untuk praktiknya sendiri, sehingga sistem tetap berjalan bila dokter belum mengundang asisten. Pengecualian: pendaftaran walk-in dan pengubahan jadwal janji pasien oleh staf dijalankan asisten atau admin, bukan dokter murni. Akun yang juga berperan asisten, admin, atau Superadmin tetap memegang tugas peran itu.
-- **Superadmin tidak mengakses rekam medis.** Hak klinis hanya dari role dokter dan penugasan asisten ([domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md)).
+- Superadmin boleh membaca semua data, termasuk rekam medis, tetapi tidak mengisi atau mengubahnya. Setiap pembukaan data medis dicatat. Rinciannya di [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md).
 - **Admin cabang** bertugas di cabang yang ditetapkan; Admin tanpa cabang tidak berwenang atas apa pun. Admin cabang boleh mengelola cabangnya sendiri: membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu (tunduk aturan zona waktu), status, dan jam buka cabangnya, serta mengundang asisten. Admin cabang tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain (hanya Superadmin). Rinciannya di [domains/02-access-organization/spec.md](domains/02-access-organization/spec.md#43-admin-cabang).
 - **Superadmin pertama** dibuat dengan perintah saat instalasi, bukan oleh seeder ([domains/02-access-organization/spec.md](domains/02-access-organization/spec.md) §4.4).
 
@@ -285,7 +285,8 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan D-x
 - D-26 — cadangan otomatis ditunda di luar versi pertama; alasan tidak tertulis di sumber.
 - D-477 — lampiran pasien tetap di disk privat server tanpa alamat publik, bukan di awan, dan cadangannya wajib diatur saat produksi; alasan: diputuskan sekarang agar penyimpanan berkas pasien tidak menunggu produksi.
 - D-266 — dokter murni tidak membuat walk-in dan tidak memindah jadwal pasien; alasan: dokter difokuskan pada tindakan dan rekam medis.
-- D-439 — hak hanya dari role dan lingkupnya, izin langsung per akun dihapus, Superadmin tanpa rekam medis; alasan: batas wewenang klinis dan operasional harus jelas dan tidak meluas.
+- D-439 — hak hanya dari role dan lingkupnya, izin langsung per akun dihapus; alasan: batas wewenang klinis dan operasional harus jelas dan tidak meluas. Bagian "Superadmin tanpa rekam medis" pada keputusan itu digantikan D-1010.
+- D-1010 — Superadmin membaca semua data medis dan tidak mengubahnya; alasan di [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md#7-keputusan--alasan).
 - D-440 — Admin cabang diarahkan boleh mengelola cabangnya sendiri dan arah itu dirinci di D-546; alasan: user menyatakan Admin cabang "seharusnya boleh melakukan apapun di sistem cabangnya".
 - D-546 — Admin cabang boleh mengelola cabangnya sendiri tetapi tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; alasan: user memilih "Ya, dengan batas" atas arah D-440, dan akun Admin hanya diatur Superadmin supaya Admin cabang tidak dapat menaikkan haknya sendiri.
 - D-545 — Admin cabang boleh memasang, mengubah, dan menghapus jadwal mundur hanya di cabangnya; alasan: antrean cabangnya sudah menjadi haknya.

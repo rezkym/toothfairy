@@ -96,7 +96,7 @@ function renderTab(
             visits={singlePage([staffVisitHistoryItem()])}
             files={null}
             followUps={null}
-            canManageFiles
+            canViewFiles
             {...overrides}
         />,
     );
@@ -279,7 +279,7 @@ describe('PatientTabContent (D-255)', () => {
             tab: 'files',
             visits: null,
             files: null,
-            canManageFiles: false,
+            canViewFiles: false,
         });
         expect(screen.queryByLabelText('Cari lampiran')).toBeNull();
         expect(screen.getByRole('status')).not.toBeNull();

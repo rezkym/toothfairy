@@ -13,7 +13,7 @@ Komponen odontogram adalah komponen domain; tempatnya di berkas ini, bukan di `d
 
 | Halaman | Route | Isi odontogram | Pengguna |
 |---|---|---|---|
-| `staff/visits/show`, tab "Odontogram" | `staff.visits.show` | `OdontogramPanel`: grafik, layar detail gigi, panel probing, legenda, daftar entri, satu tombol utama. Dapat diedit sesuai hak. | Dokter pemilik, asisten (langsung bila berdelegasi, mengajukan bila tidak), dokter lain yang pernah menangani pasien (hanya-baca). Admin dan Superadmin tidak punya akses (403). |
+| `staff/visits/show`, tab "Odontogram" | `staff.visits.show` | `OdontogramPanel`: grafik, layar detail gigi, panel probing, legenda, daftar entri, satu tombol utama. Dapat diedit sesuai hak. | Dokter pemilik, asisten (langsung bila berdelegasi, mengajukan bila tidak), dokter lain yang pernah menangani pasien (hanya-baca), Superadmin (hanya-baca). Admin tidak punya akses (403). |
 | `patient/visits/show` | `patient.visits.show` | `PatientVisitOdontogram`: grafik hanya-baca, legenda, daftar entri, pengalih "Jenis gigi". Dirender hanya bila server mengirim `odontogram` (ditandai terlihat). | Pasien. |
 | `admin/tooth-conditions` | `admin.tooth-conditions.index` | Tabel katalog kondisi gigi dan sheet tambah/ubah. | Pengelola katalog ([spec.md](spec.md) §4.7; keadaan hak sekarang di [backend.md](backend.md) §4.2). |
 

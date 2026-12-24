@@ -163,19 +163,25 @@ it('ODONTO-09, TC-36, D-167: di luar scope 404, tanpa hak 403, tanpa PDF, tanpa 
     $neverHandled = ($this->otherDoctorUser)(false);
     $elsewhere = DoctorBranch::factory()->create();
     $outsideAssistant = User::factory()->assistantOf($elsewhere->doctor, $elsewhere->branch)->withCurrentConsent()->create();
-    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    $superadmin->givePermissionTo('medical-records.view');
     $patientOwner = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
 
     foreach ([$neverHandled, $outsideAssistant] as $actor) {
         ($this->print)($actor)->assertNotFound()->assertDontSee('Diagnosis fiktif');
     }
-    foreach ([$superadmin, $patientOwner] as $actor) {
-        ($this->print)($actor)->assertForbidden()->assertDontSee('Diagnosis fiktif');
-    }
+    ($this->print)($patientOwner)->assertForbidden()->assertDontSee('Diagnosis fiktif');
     ($this->print)($this->owner, '/staff/visits/'.($this->visit->id + 1000).'/summary.pdf')->assertNotFound();
     expect($this->captured)->toBeNull();
     $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('ODONTO-09, D-181: Superadmin mencetak dengan satu catatan print_visit_summary tanpa catatan lintas dokter; tanpa permission 403 tanpa log', function () {
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    ($this->print)($superadmin)->assertOk();
+    expect(Activity::query()->pluck('description')->all())->toBe(['print_visit_summary']);
+
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
+    ($this->print)($superadmin->fresh())->assertForbidden()->assertDontSee('Diagnosis fiktif');
+    $this->assertDatabaseCount('activity_log', 1);
 });
 
 it('ODONTO-09, D-193: tamu diarahkan login tanpa PDF', function () {

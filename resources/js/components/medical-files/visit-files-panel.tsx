@@ -14,23 +14,26 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
  * Tab Lampiran `staff/visits/show` (domains/06-clinical-records/ui.md §2.2, FILE-02/05, D-185, D-186, D-187): kartu unggah + daftar lampiran dengan
  * switch visibilitas per file. Klik switch = PUT `staff.files.visibility.update` satu file, menunggu respons (tidak
  * optimistic); selama proses switch lain nonaktif; status baru dari props + toast server; galat 422 = alert danger
- * (pola D-183). Tanpa `can_manage_files`: alert info saja (D-187 b).
+ * (pola D-183). Tanpa `can_view_files`: alert info saja (D-187 b). Berhak melihat tanpa `can_manage_files`: daftar tanpa
+ * kartu unggah dan switch.
  */
 export function VisitFilesPanel({
     visitId,
     branchTimezone,
     files,
+    canViewFiles,
     canManageFiles,
 }: {
     visitId: number;
     branchTimezone: string;
     files: StaffMedicalFile[];
+    canViewFiles: boolean;
     canManageFiles: boolean;
 }) {
     const [savingId, setSavingId] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    if (!canManageFiles) {
+    if (!canViewFiles) {
         return <NoFilePermissionAlert />;
     }
 
@@ -57,7 +60,7 @@ export function VisitFilesPanel({
 
     return (
         <div data-test="visit-files-panel" className="grid gap-4">
-            <MedicalFileUpload visitId={visitId} />
+            {canManageFiles && <MedicalFileUpload visitId={visitId} />}
             {error !== null && (
                 <Alert
                     variant="danger"
@@ -71,7 +74,9 @@ export function VisitFilesPanel({
                 emptyText="Belum ada lampiran untuk kunjungan ini."
                 timeZone={branchTimezone}
                 files={files}
-                visibility={{ savingId, onToggle: toggle }}
+                visibility={
+                    canManageFiles ? { savingId, onToggle: toggle } : undefined
+                }
             />
         </div>
     );

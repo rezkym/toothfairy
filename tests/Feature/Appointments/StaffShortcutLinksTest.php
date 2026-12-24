@@ -55,7 +55,7 @@ it('OQ-25, D-241: antrean dokter pemilik — visit_url hanya ada bila kunjungan 
         ->where('appointments.1.visit_url', route('staff.visits.show', $started->visit, absolute: false)));
 });
 
-it('OQ-25, D-167: antrean asisten ber-assignment mendapat visit_url; Superadmin tidak (akses klinis 403)', function () {
+it('OQ-25, D-167: antrean asisten ber-assignment dan Superadmin mendapat visit_url', function () {
     $started = ($this->makeRow)(AppointmentStatus::InService, 1, true);
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
     $superadmin = User::factory()->withCurrentConsent()->create();
@@ -64,7 +64,7 @@ it('OQ-25, D-167: antrean asisten ber-assignment mendapat visit_url; Superadmin 
     shortcutQueueRows($this, $assistant)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('appointments.0.visit_url', route('staff.visits.show', $started->visit, absolute: false)));
     shortcutQueueRows($this, $superadmin)->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('appointments.0.id', $started->id)->where('appointments.0.visit_url', null));
+        ->where('appointments.0.id', $started->id)->where('appointments.0.visit_url', route('staff.visits.show', $started->visit, absolute: false)));
 });
 
 it('D-241 butir 2: Admin tidak pernah mendapat visit_url (tanpa akses klinis)', function () {
@@ -145,12 +145,12 @@ it('OQ-25, D-141: detail pendaftaran — visit_url dan patient_url untuk dokter 
         ->where('appointment.visit_url', route('staff.visits.show', $started->visit, absolute: false)));
 });
 
-it('OQ-25, D-167: detail untuk Superadmin — visit_url null; patient_url mengikuti PatientPolicy::viewForStaff', function () {
+it('OQ-25, D-167: detail untuk Superadmin — visit_url ada; patient_url mengikuti PatientPolicy::viewForStaff', function () {
     $started = ($this->makeRow)(AppointmentStatus::InService, 1, true);
     $superadmin = User::factory()->withCurrentConsent()->create();
     $superadmin->assignRole('superadmin');
     $this->actingAs($superadmin)->get(route('staff.appointments.show', $started))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('appointment.visit_url', null)
+        ->where('appointment.visit_url', route('staff.visits.show', $started->visit, absolute: false))
         ->where('appointment.patient_url', route('staff.patients.show', $started->patient_id, absolute: false)));
 });
 
