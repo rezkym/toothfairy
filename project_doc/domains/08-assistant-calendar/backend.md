@@ -17,7 +17,7 @@
 | `staff.calendar.appointments.show` | `GET staff/calendar/appointments/{appointment}` | `CalendarAppointmentController@show` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` | JSON detail untuk panel Detail |
 | `staff.calendar.appointments.visit-history` | `GET staff/calendar/appointments/{appointment}/visit-history` | `CalendarVisitHistoryController@index` | `whereNumber('appointment')` + `can('viewForStaff', 'appointment')` + `can('medical-records.view')` | JSON riwayat untuk panel Riwayat |
 
-`routes/staff.php:68–71`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:139–142`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) [OQ-68](../../09-open-items.md#oq-68) (terbuka).
+`routes/staff.php:68–71`. Pemilihan varian: `User::usesAssistantCalendar()` benar untuk pengguna berperan `assistant` yang bukan `doctor`, `admin`, atau `superadmin` (`app/Models/User.php:149–152`). Akun ganda tetap memakai `staff/dashboard`. Pilihan kalender untuk akun ganda: lihat [09-open-items.md](../../09-open-items.md) [OQ-68](../../09-open-items.md#oq-68) (terbuka).
 
 ### Route domain lain yang dipanggil kalender
 
@@ -100,7 +100,7 @@ Izin yang dihitung sekali per respons halaman (`AssistantCalendarResource::toArr
 Aturan peran:
 
 - Asisten hanya melihat pasangan dokter dan cabang dari undangan yang assignment-nya aktif.
-- Superadmin tidak membaca rekam medis dan tidak memakai varian kalender.
+- Superadmin tidak memakai varian kalender. Isi wizard pemeriksaan tidak dikirim kepadanya (`wizard` tidak aktif, `reason: forbidden`), sedangkan `visit_url` tetap dikirim; riwayat kunjungan di kalender dibacanya dan dicatat ([06 §4.14](../06-clinical-records/spec.md)).
 - Dokter murni tidak mendaftarkan walk-in dan tidak memindahkan jadwal; akunnya memakai `staff/dashboard`.
 - Panel Detail memakai memo Policy per kelompok sehingga setiap kelompok diperiksa sekali (`CalendarAppointmentDetailResource`).
 - Wizard: mode `direct` bila `VisitPolicy::updateMedicalRecord` mengizinkan; dokter pemilik mendapat semua field; asisten mendapat irisan `allowed_fields` delegasi berlaku (`MedicalEditDelegation::effectiveFor`) dengan `DELEGABLE_FIELDS`; mode `request_change` bila `MedicalChangeRequest` boleh dibuat; selain itu `unavailable` (`CalendarWizardResource::toArray`).
@@ -167,7 +167,7 @@ Aturan aksi tercantum di [spec.md §4.7](spec.md#47-aksi-dari-kalender). Flag di
 
 Server menentukan alasan tombol Selesai nonaktif dari status atau Policy; kelengkapan catatan medis tidak diuji. Jadwal lama pada permintaan pindah dimuat eager (`rescheduledFromAppointment.session.doctor|branch`) hanya untuk status Menunggu Persetujuan.
 
-Bagian keterlambatan menurut kode sekarang: `actions.check_in` dan `actions.restore` memuat status Terlambat pada hari sesi (`CalendarAppointmentDetailResource.php:97,102`), `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:134`), dan `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:154`), kecuali pada sesi Dibatalkan. `session_delay_minutes` berisi menit jadwal mundur aktif sesi pendaftaran itu atau `null`; query tambahan hanya dijalankan bila sesinya punya penanda. `session_past_hours_unserved_count` berisi jumlah pasien Terdaftar, Terlambat, dan Menunggu di seluruh sesi (bukan hanya pendaftaran ini) mulai `ends_at` sampai hari sesi berakhir, selain itu `null`; tepat satu query hitung tambahan, dan hanya di dalam jendela itu.
+Bagian keterlambatan menurut kode sekarang: `actions.check_in` dan `actions.restore` memuat status Terlambat pada hari sesi (`CalendarAppointmentDetailResource.php:98,103`), `reschedule_from.replaced` berlaku untuk asal Terdaftar atau Terlambat (`:135`), dan `complete_reason` untuk Terdaftar atau Terlambat bernilai `not_checked_in` (`:155`), kecuali pada sesi Dibatalkan. `session_delay_minutes` berisi menit jadwal mundur aktif sesi pendaftaran itu atau `null`; query tambahan hanya dijalankan bila sesinya punya penanda. `session_past_hours_unserved_count` berisi jumlah pasien Terdaftar, Terlambat, dan Menunggu di seluruh sesi (bukan hanya pendaftaran ini) mulai `ends_at` sampai hari sesi berakhir, selain itu `null`; tepat satu query hitung tambahan, dan hanya di dalam jendela itu.
 
 ### JSON wizard (`CalendarWizardResource`)
 

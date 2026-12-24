@@ -108,7 +108,7 @@ Gigi tanpa baris berversi 0.
 
 ### 2.2 Baris aktif dan riwayat
 - Baris aktif = `superseded_at IS NULL`. Scope `active()` di `OdontogramEntry.php:35–38` dan `PeriodontalMeasurement.php:44–47` mengualifikasi kolom agar aman bersama join.
-- Semua pembaca isi odontogram dan ukuran periodontal wajib lewat baris aktif. Relasi `Visit::odontogramEntries()` hanya memuat entri aktif (`app/Models/Visit.php:125–128`); `Visit::periodontalMeasurements()` hanya ukuran aktif, urut `tooth_number` lalu `id` (`Visit.php:131–134`).
+- Semua pembaca isi odontogram dan ukuran periodontal wajib lewat baris aktif. Relasi `Visit::odontogramEntries()` hanya memuat entri aktif (`app/Models/Visit.php:131–134`); `Visit::periodontalMeasurements()` hanya ukuran aktif, urut `tooth_number` lalu `id` (`Visit.php:137–140`).
 - Simpan = ganti set: baris aktif lama diberi `superseded_at` dan `updated_at` = waktu simpan, lalu baris baru ditulis (`SaveOdontogram.php:56–64`; periodontal `SavePeriodontalTooth.php:47–61`). Tidak ada `DELETE` pada tabel domain ini.
 - Penanda versi (`visits.odontogram_version`, `periodontal_tooth_versions.version`) hanya naik, dalam transaksi yang sama dengan perubahan isinya.
 - Kiriman yang sama dengan set aktif (urutan diabaikan) tidak menulis apa pun dan tidak mengaudit (`SaveOdontogram.php:50–54`; `SavePeriodontalTooth.php:40–42`). Pengecualian: simpan jenis gigi selalu menulis dan mengaudit (§2.5).

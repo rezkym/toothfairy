@@ -229,7 +229,7 @@ Aturan wajib: setiap server yang berada di belakang perantara (mis. Cloudflare) 
 
 ### Cadangan lampiran pasien
 
-Lampiran pasien tetap disimpan di disk privat server: disk `medical`, `storage/app/private/medical`, visibilitas privat, tanpa URL publik dan tidak ditautkan lewat `storage:link`, selalu diunduh lewat otorisasi (`config/filesystems.php:51–58`; `Visit.php:144`). Penyimpanan awan tidak dipakai. Aturan unggah dan unduh: [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) dan [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §1 Route.
+Lampiran pasien tetap disimpan di disk privat server: disk `medical`, `storage/app/private/medical`, visibilitas privat, tanpa URL publik dan tidak ditautkan lewat `storage:link`, selalu diunduh lewat otorisasi (`config/filesystems.php:51–58`; `Visit.php:150`). Penyimpanan awan tidak dipakai. Aturan unggah dan unduh: [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) dan [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §1 Route.
 
 Cadangan (backup) wajib diatur saat produksi. Keadaan: di staging folder ini ada di volume `toothfairy_staging-storage-app`, yang bertahan antar restart tetapi bukan cadangan. Prosedur cadangan lampiran (cakupan, frekuensi, tempat penyimpanan, uji pulih) belum ditetapkan; rincian masih terbuka (§Hal terbuka). Database MySQL dan database service WhatsApp ikut cadangan database biasa. Sesi WhatsApp disimpan lokal tanpa cadangan.
 
