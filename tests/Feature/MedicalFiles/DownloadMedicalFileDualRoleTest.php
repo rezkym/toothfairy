@@ -15,8 +15,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 /**
  * MT-T11.3-01 (OQ-30, D-241 butir 2; D-185, D-242/D-244 butir 4): akun yang berperan pasien SEKALIGUS staf memakai aturan
  * staf lebih dulu saat mengunduh lampiran; bila staf tidak berhak, aturan pasien (milik sendiri + terlihat); selain itu 404.
- * Admin dan Superadmin tidak punya akses klinis, sehingga akun gandanya hanya memakai aturan pasien. Matriks lama:
- * `DownloadMedicalFileTest` (tidak berubah).
+ * Admin tidak punya akses klinis, sehingga akun gandanya hanya memakai aturan pasien; Superadmin membaca semua lampiran
+ * (domains/06-clinical-records/spec.md §2). Matriks peran tunggal: `DownloadMedicalFileTest`.
  */
 beforeEach(function () {
     Storage::fake('medical');
@@ -77,7 +77,7 @@ it('OQ-30, TC-36: milik sendiri tetapi tidak terlihat dan di luar lingkup kerja 
 
     $this->actingAs($actor)->get("/files/{$media->id}/download")->assertNotFound();
     expect(Activity::query()->count())->toBe(0);
-})->with(['dokter' => ['dokter'], 'asisten' => ['asisten'], 'admin' => ['admin'], 'superadmin' => ['superadmin']]);
+})->with(['dokter' => ['dokter'], 'asisten' => ['asisten'], 'admin' => ['admin']]);
 
 it('OQ-30, TC-36: lampiran pasien lain di luar lingkup kerja → 404 walau ditandai terlihat, tanpa audit', function (string $who) {
     $actor = ($this->actorFor)($who);
@@ -85,7 +85,7 @@ it('OQ-30, TC-36: lampiran pasien lain di luar lingkup kerja → 404 walau ditan
 
     $this->actingAs($actor)->get("/files/{$media->id}/download")->assertNotFound();
     expect(Activity::query()->count())->toBe(0);
-})->with(['dokter' => ['dokter'], 'asisten' => ['asisten'], 'admin' => ['admin'], 'superadmin' => ['superadmin']]);
+})->with(['dokter' => ['dokter'], 'asisten' => ['asisten'], 'admin' => ['admin']]);
 
 it('D-242/D-244 butir 4: Admin cabang + pasien tidak mendapat akses klinis — lampiran pasien lain di cabangnya 404; miliknya hanya bila terlihat', function () {
     $admin = ($this->actorFor)('admin');
@@ -98,11 +98,20 @@ it('D-242/D-244 butir 4: Admin cabang + pasien tidak mendapat akses klinis — l
     $this->actingAs($admin)->get("/files/{$visibleOwn->id}/download")->assertOk();
 });
 
-it('D-185: Superadmin + pasien — lampiran pasien lain tetap 404 (tidak ada akses klinis), miliknya hanya bila terlihat', function () {
+it('D-185: Superadmin + pasien — membaca lampiran pasien lain dan miliknya yang terlihat', function () {
     $superadmin = ($this->actorFor)('superadmin');
     $others = ($this->fileOf)(($this->visitFor)(Patient::factory()->create(), $this->session), true);
     $visibleOwn = ($this->fileOf)(($this->visitFor)(($this->ownProfile)($superadmin), $this->session), true);
 
-    $this->actingAs($superadmin)->get("/files/{$others->id}/download")->assertNotFound();
+    $this->actingAs($superadmin)->get("/files/{$others->id}/download")->assertOk();
     $this->actingAs($superadmin)->get("/files/{$visibleOwn->id}/download")->assertOk();
 });
+
+it('OQ-30, D-185: Superadmin + pasien mengunduh sebagai staf lampiran tersembunyi di luar praktik mana pun', function (string $patient) {
+    $superadmin = ($this->actorFor)('superadmin');
+    $owner = $patient === 'milik sendiri' ? ($this->ownProfile)($superadmin) : Patient::factory()->create();
+    $media = ($this->fileOf)(($this->visitFor)($owner, $this->otherSession), false);
+
+    $this->actingAs($superadmin)->get("/files/{$media->id}/download")->assertOk();
+    expect(Activity::query()->pluck('description')->all())->toBe(['download_medical_file']);
+})->with(['milik sendiri', 'pasien lain']);

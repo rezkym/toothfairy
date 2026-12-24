@@ -15,9 +15,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class MedicalFilePolicy
 {
     /**
-     * Staf: `medical-files.manage` + scope kunjungan (sama dengan unggah, D-184). Pasien: pemilik akun pasien kunjungan
-     * dan lampiran ditandai terlihat (FILE-05); selain itu 404 agar keberadaan file tidak bocor [TC-30, TC-36]. Akun
-     * berperan pasien yang juga staf berhak (izin + scope) mengunduh seperti staf [OQ-30]; Admin/Superadmin tanpa akses klinis.
+     * Staf: `VisitPolicy::viewMedicalFiles`. Pasien: pemilik akun pasien kunjungan dan lampiran ditandai terlihat (FILE-05);
+     * selain itu 404 agar keberadaan file tidak bocor [TC-30, TC-36]. Akun berperan pasien yang juga staf berhak mengunduh
+     * seperti staf [OQ-30]; Admin tanpa akses klinis.
      */
     public function download(User $user, Media $media): Response
     {
@@ -26,7 +26,7 @@ class MedicalFilePolicy
             return Response::denyAsNotFound();
         }
 
-        $staff = $this->manage($user, $visit);
+        $staff = Gate::forUser($user)->inspect('viewMedicalFiles', $visit);
         if (! $user->hasRole('patient')) {
             return $staff;
         }
@@ -46,12 +46,7 @@ class MedicalFilePolicy
     {
         $visit = $this->visit($media);
 
-        return $visit === null ? Response::denyAsNotFound() : $this->manage($user, $visit);
-    }
-
-    private function manage(User $user, Visit $visit): Response
-    {
-        return Gate::forUser($user)->inspect('manageMedicalFiles', $visit);
+        return $visit === null ? Response::denyAsNotFound() : Gate::forUser($user)->inspect('manageMedicalFiles', $visit);
     }
 
     private function visit(Media $media): ?Visit

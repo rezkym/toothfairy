@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Lang;
  */
 class CalendarWizardResource extends JsonResource
 {
-    /** @param bool $canViewVisit hasil `VisitPolicy::view`, dihitung sekali oleh pemanggil (juga dasar `visit_url`). */
-    public function __construct(private readonly ?Visit $visit, private readonly bool $canViewVisit)
+    /** @param bool $mayReceiveContent `VisitPolicy::view` dan bukan pembaca semua rekam medis; dihitung sekali oleh pemanggil. */
+    public function __construct(private readonly ?Visit $visit, private readonly bool $mayReceiveContent)
     {
         parent::__construct($visit);
     }
@@ -31,7 +31,7 @@ class CalendarWizardResource extends JsonResource
         if ($this->visit === null) {
             return $this->inactive('no_visit');
         }
-        if (! $this->canViewVisit) {
+        if (! $this->mayReceiveContent) {
             return $this->inactive('forbidden');
         }
 

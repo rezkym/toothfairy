@@ -183,10 +183,14 @@ it('REPORT-04/05/07, DL-32: angka dan tindakan dari Action lewat Resource whitel
         ->assertInertia(fn (Assert $page) => $page->where('report.counts.completed', 1));
 });
 
-it('REPORT-07/08, D-208 USER: Superadmin menerima angka operasional tanpa tindakan walau diberi izin klinis', function () {
+it('REPORT-07/08, D-208 USER: Superadmin menerima angka operasional beserta tindakan; tanpa medical-records.view tanpa tindakan', function () {
     ($this->visit)('2036-11-10 02:00:00', null, ['treatment' => 'Tambal']);
-    $this->superadmin->givePermissionTo('medical-records.view');
     $this->actingAs($this->superadmin)->get(route('staff.reports.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('report.counts.completed', 1)->where('report.can_view_treatments', true)
+        ->where('report.top_treatments', [['treatment' => 'Tambal', 'visit_count' => 1]]));
+
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
+    $this->actingAs($this->superadmin->fresh())->get(route('staff.reports.index'))->assertInertia(fn (Assert $page) => $page
         ->where('report.counts.completed', 1)->where('report.can_view_treatments', false)->where('report.top_treatments', []));
 });
 

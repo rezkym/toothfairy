@@ -30,7 +30,7 @@ type Props = {
     filters: { q: string | null };
     /** Daftar hanya dimuat untuk tab aktif (berpaginasi, D-255); tab lain `null`. */
     files: Paginated<StaffPatientMedicalFile> | null;
-    can_manage_files: boolean;
+    can_view_files: boolean;
     /** D-244 butir 4: tab klinis (Kunjungan, Lampiran, Kontrol) hanya bila server mengizinkan; Admin dan Superadmin tidak. */
     can_view_clinical: boolean;
     /** D-205: pasien berakun dan PatientPolicy::resetPasswordForStaff mengizinkan (D-204). */
@@ -57,7 +57,7 @@ export default function PatientShow({
     relationships,
     filters,
     files,
-    can_manage_files,
+    can_view_files,
     can_view_clinical,
     can_reset_password,
     follow_ups,
@@ -138,7 +138,7 @@ export default function PatientShow({
                                 visits={visits}
                                 files={files}
                                 followUps={follow_ups}
-                                canManageFiles={can_manage_files}
+                                canManageFiles={can_view_files}
                             />
                         )}
                     </div>

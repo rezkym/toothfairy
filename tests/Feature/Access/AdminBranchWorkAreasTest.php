@@ -172,7 +172,7 @@ it('D-132, D-128, D-242 (2): pasien petugas — daftar menandai pasien cabang la
     $this->patch(route('staff.patients.update', $own), ['address' => 'Alamat baru'])->assertSessionHasNoErrors();
     expect($own->refresh()->address)->toBe('Alamat baru');
     $this->get(route('staff.patients.show', $own))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('visits', null)->where('follow_ups', null)->where('files', null)->where('can_manage_files', false));
+        ->where('visits', null)->where('follow_ups', null)->where('files', null)->where('can_view_files', false));
     $this->get(route('staff.patients.show', $foreign))->assertNotFound();
     $this->actingAs($this->adminNone)->get(route('staff.patients.index'))->assertForbidden();
 });
@@ -232,14 +232,14 @@ it('D-242 (2): membuat sesi, jadwal rutin, dan pengecualian hanya untuk praktik 
 
 // ---------------------------------------------------------------- patients/show: bendera klinis dan toleransi
 
-it('D-242 (2): staff/patients/show mengirim can_view_clinical false untuk Admin dan Superadmin, true untuk dokter dan asisten ber-scope', function () {
+it('D-242 (2): staff/patients/show mengirim can_view_clinical false untuk Admin, true untuk Superadmin, dokter, dan asisten ber-scope', function () {
     $patient = ($this->appointment)($this->sessionA)->patient;
     $doctor = User::factory()->withCurrentConsent()->create()->assignRole('doctor');
     $this->doctorA->update(['user_id' => $doctor->id]);
     $assistant = User::factory()->withCurrentConsent()->assistantOf($this->doctorA, $this->branchA)->create()->assignRole('assistant');
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
 
-    foreach ([['admin', $this->adminA, false], ['superadmin', $superadmin, false], ['doctor', $doctor, true], ['assistant', $assistant, true]] as [$label, $actor, $expected]) {
+    foreach ([['admin', $this->adminA, false], ['superadmin', $superadmin, true], ['doctor', $doctor, true], ['assistant', $assistant, true]] as [$label, $actor, $expected]) {
         $this->actingAs($actor)->get(route('staff.patients.show', $patient))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('can_view_clinical', $expected), "peran {$label}");
     }

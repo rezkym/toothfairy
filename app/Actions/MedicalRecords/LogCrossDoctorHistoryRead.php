@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Gate;
  * Audit pembacaan riwayat lintas dokter [PRD ACCESS-12, domains/10-reports-audit/spec-audit-aksi.md §4.3, D-191 (c)]: satu baris `medical-records` / `view_cross_doctor_history`
  * setiap pembukaan halaman kunjungan oleh dokter yang membuka data dokter lain, yaitu kunjungan milik dokter lain (`visit`) atau
  * kondisi terakhir odontogram yang memuat entri dokter lain (`odontogram_latest`). Tanpa isi klinis, tanpa dedup; asisten tidak dicatat
- * (tidak pernah membaca lintas dokter). Pemanggil menulisnya sebelum merender, jadi gagal menulis log = permintaan gagal.
+ * (tidak pernah membaca lintas dokter). Pembaca semua rekam medis dicatat `LogSuperadminMedicalRead`, bukan di sini. Pemanggil menulisnya sebelum merender, jadi gagal menulis log = permintaan gagal.
  */
 class LogCrossDoctorHistoryRead
 {
@@ -26,7 +26,7 @@ class LogCrossDoctorHistoryRead
     public function handle(User $reader, Visit $visit, Collection $latest): void
     {
         // D-599: akun dokter yang membaca sebagai asisten (praktik penugasannya) tidak membaca lintas dokter.
-        if (! $reader->hasRole('doctor') || Gate::forUser($reader)->allows('actsAsAssistant', $visit)) {
+        if ($reader->readsAllClinicalRecords() || ! $reader->hasRole('doctor') || Gate::forUser($reader)->allows('actsAsAssistant', $visit)) {
             return;
         }
 

@@ -34,7 +34,7 @@ class StaffVisibilityResource extends JsonResource
         $canUpdate = $user->can('updateVisibility', $this->resource);
         // D-173: halaman tujuan hanya terbuka bagi asisten ber-`medical-records.request-change`, dan prefill hanya untuk pasangan
         // dokter-cabang assignment aktif asisten itu (= canOperatePractice).
-        $mayRequest = ! $canUpdate && $user->hasRole('assistant') && $user->can('medical-records.request-change')
+        $mayRequest = ! $canUpdate && ! $user->hasRole('superadmin') && $user->hasRole('assistant') && $user->can('medical-records.request-change')
             && $user->canOperatePractice($this->doctor, $this->branch);
 
         return [

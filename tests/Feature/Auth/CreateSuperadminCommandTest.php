@@ -30,7 +30,8 @@ it('ACCESS-02, domains/02-access-organization/spec.md §4.4, D-54: membuat super
         ->and($user->last_login_at)->toBeNull()
         ->and($user->getRoleNames()->all())->toBe(['superadmin'])
         ->and($user->hasPermissionTo('users.manage'))->toBeTrue()
-        ->and($user->hasPermissionTo('medical-records.view'))->toBeFalse();
+        ->and($user->hasPermissionTo('medical-records.view'))->toBeTrue()
+        ->and($user->hasPermissionTo('medical-records.edit'))->toBeFalse();
 })->with(['0812 3456-7890', '+62 (812) 3456 7890']);
 
 it('D-54, 04-security-privacy.md §Auth: menerima batas nama 150 karakter dan password 8 karakter', function () {

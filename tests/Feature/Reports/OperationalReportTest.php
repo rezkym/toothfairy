@@ -277,11 +277,12 @@ it('REPORT-08/10, D-208 USER: angka operasional tidak memberi akses tindakan tan
     $superadmin = User::factory()->create()->assignRole('superadmin')->givePermissionTo('medical-records.view');
     Role::findByName('assistant')->revokePermissionTo('medical-records.view');
     $assistant->unsetRelation('roles')->unsetRelation('permissions');
-    foreach ([$assistant, $superadmin] as $actor) {
-        $report = ($this->report)([], $actor);
-        expect($report['counts']['completed'])->toBe(1)->and($report['can_view_treatments'])->toBeFalse()
-            ->and($report['top_treatments'])->toBe([]);
-    }
+    $report = ($this->report)([], $assistant);
+    expect($report['counts']['completed'])->toBe(1)->and($report['can_view_treatments'])->toBeFalse()
+        ->and($report['top_treatments'])->toBe([]);
+    $report = ($this->report)([], $superadmin);
+    expect($report['counts']['completed'])->toBe(1)->and($report['can_view_treatments'])->toBeTrue()
+        ->and($report['top_treatments'])->toBe([['treatment' => 'Tambal', 'visit_count' => 1]]);
 });
 
 it('REPORT-08, D-208: reports.view wajib termasuk Superadmin dan izin lain tidak menggantikannya', function () {

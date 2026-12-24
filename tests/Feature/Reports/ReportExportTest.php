@@ -204,17 +204,19 @@ it('REPORT-03/07, D-211: tanpa tanggal memakai Minggu ini zona klinik dan period
         ->and(array_slice($month, 1, 2))->toBe(($this->rowsOf)([['Filter', 'Tanggal mulai', 'Sabtu, 1 November 2036'], ['Filter', 'Tanggal akhir', 'Minggu, 30 November 2036']]));
 });
 
-it('REPORT-10, D-208, D-211 USER: Tindakan terbanyak hanya bagi yang melihatnya di layar; Superadmin tidak punya bagian itu sama sekali', function () {
+it('REPORT-10, D-208, D-211 USER: Tindakan terbanyak hanya bagi yang melihatnya di layar; Superadmin melihatnya selama berizin medical-records.view', function () {
     $superadmin = ($this->csvRows)(($this->export)($this->superadmin, 'csv', $this->query)->assertOk()->getContent());
     $superadminXlsx = ($this->xlsxRows)(($this->export)($this->superadmin, 'xlsx', $this->query)->getContent());
-    $this->superadmin->givePermissionTo('medical-records.view');
-    $superadminWithPermission = ($this->csvRows)(($this->export)($this->superadmin, 'csv', $this->query)->getContent());
 
-    $expected = ($this->expected)('Super Admin', false);
-    // Superadmin berizin semua cabang: angka operasional sama dengan fixture, tanpa bagian Tindakan terbanyak (juga bila diberi izin klinis manual).
-    expect($superadmin)->toBe($expected)->and($superadminXlsx)->toBe($expected)->and($superadminWithPermission)->toBe($expected);
+    // Superadmin berizin semua cabang: angka operasional dan Tindakan terbanyak sama dengan fixture.
+    $expected = ($this->expected)('Super Admin');
+    expect($superadmin)->toBe($expected)->and($superadminXlsx)->toBe($expected);
     ($this->export)($this->superadmin, 'pdf', $this->query)->assertOk();
-    expect(collect($this->captured['sections'])->pluck('title')->contains('Tindakan terbanyak'))->toBeFalse();
+    expect(collect($this->captured['sections'])->pluck('title')->contains('Tindakan terbanyak'))->toBeTrue();
+
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
+    $withoutPermission = ($this->csvRows)(($this->export)($this->superadmin->fresh(), 'csv', $this->query)->getContent());
+    expect($withoutPermission)->toBe(($this->expected)('Super Admin', false));
 
     // Asisten mengikuti can_view_treatments dari Action yang sama dengan layar.
     $report = app(BuildOperationalReport::class)->handle([...$this->query, 'period' => 'week', 'branch_id' => null, 'doctor_id' => null, 'status' => null, 'source' => null], $this->assistant);
@@ -253,7 +255,7 @@ it('REPORT-10, D-211 (d): setiap unduhan menulis satu baris log reports tanpa su
             'branch_id' => null, 'doctor_id' => null, 'status' => null, 'source' => null], 'format' => 'pdf', 'includes_treatments' => true])
         ->and($logs[2]->causer_id)->toBe($this->superadmin->id)
         ->and($logs[2]->properties->toArray())->toEqual(['filters' => ['period' => 'week', 'date_from' => '2036-11-10', 'date_to' => '2036-11-16',
-            'branch_id' => null, 'doctor_id' => null, 'status' => null, 'source' => null], 'format' => 'xlsx', 'includes_treatments' => false]);
+            'branch_id' => null, 'doctor_id' => null, 'status' => null, 'source' => null], 'format' => 'xlsx', 'includes_treatments' => true]);
 });
 
 it('REPORT-10, D-211: gagal menulis log menggagalkan permintaan tanpa berkas dan tanpa log tersisa', function () {

@@ -156,12 +156,12 @@ it('MED-02, D-167: asisten dalam scope 200 dengan internal_note dan tanpa hak si
     ($this->open)(($assistant))->assertOk();
 });
 
-it('D-167: superadmin, role lain, tanpa permission, pasien dan tamu ditolak', function () {
+it('D-167: superadmin berizin membaca; superadmin tanpa permission, role lain, tanpa permission, pasien dan tamu ditolak', function () {
     MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis privat']);
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
-    ($this->open)(($superadmin))->assertForbidden()->assertDontSee('Diagnosis privat');
-    $superadmin->givePermissionTo('medical-records.view');
-    ($this->open)(($superadmin))->assertForbidden();
+    ($this->open)(($superadmin))->assertOk()->assertSee('Diagnosis privat');
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
+    ($this->open)(($superadmin->fresh()))->assertForbidden()->assertDontSee('Diagnosis privat');
 
     $plain = User::factory()->withCurrentConsent()->create();
     ($this->open)(($plain))->assertForbidden();

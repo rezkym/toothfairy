@@ -105,12 +105,22 @@ class User extends Authenticatable
     }
 
     /**
-     * Hak baca klinis tingkat role [domains/06-clinical-records/backend.md §4.1, D-244 butir 4]: dokter atau asisten berizin `medical-records.view`, bukan
-     * Superadmin dan bukan Admin (kecuali akun itu juga dokter/asisten). Scope per kunjungan tetap diperiksa Policy/query.
+     * Hak baca klinis tingkat role [domains/06-clinical-records/backend.md §4.1, D-244 butir 4]: pembaca semua rekam medis, atau dokter/asisten
+     * berizin `medical-records.view`; bukan Admin (kecuali akun itu juga dokter/asisten). Scope per kunjungan tetap diperiksa Policy/query.
      */
     public function mayViewClinicalRecords(): bool
     {
-        return ! $this->hasRole('superadmin') && $this->hasAnyRole(['doctor', 'assistant']) && $this->can('medical-records.view');
+        return $this->readsAllClinicalRecords()
+            || (! $this->hasRole('superadmin') && $this->hasAnyRole(['doctor', 'assistant']) && $this->can('medical-records.view'));
+    }
+
+    /**
+     * Superadmin berizin `medical-records.view` membaca semua rekam medis di semua cabang, tanpa hak ubah
+     * (domains/06-clinical-records/spec.md §2); setiap pembukaan dicatat `LogSuperadminMedicalRead`.
+     */
+    public function readsAllClinicalRecords(): bool
+    {
+        return $this->hasRole('superadmin') && $this->can('medical-records.view');
     }
 
     /**

@@ -24,7 +24,7 @@ class RoleAndPermissionSeeder extends Seeder
             'patients.move-account' => ['assistant', 'doctor', 'admin', 'superadmin'],
             'schedules.manage' => ['assistant', 'doctor', 'admin', 'superadmin'],
             'queue.manage' => ['assistant', 'doctor', 'admin', 'superadmin'],
-            'medical-records.view' => ['assistant', 'doctor'],
+            'medical-records.view' => ['assistant', 'doctor', 'superadmin'],
             'medical-records.edit' => ['doctor'],
             'medical-records.request-change' => ['assistant'],
             'medical-files.manage' => ['assistant', 'doctor'],

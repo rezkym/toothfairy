@@ -117,11 +117,16 @@ it('D-167/176: asisten kehilangan scope klinis sesudah pencabutan atau praktik n
 
 it('D-176: role dan permission wajib tanpa bypass superadmin, gerbang tamu tetap', function () {
     $this->get('/staff/change-requests')->assertRedirect('/login');
-    foreach (['patient', 'admin', 'superadmin'] as $role) {
+    foreach (['patient', 'admin'] as $role) {
         $actor = User::factory()->withCurrentConsent()->create()->assignRole($role);
         $actor->givePermissionTo(['medical-records.view', 'medical-records.edit', 'medical-records.request-change']);
         $this->actingAs($actor)->get('/staff/change-requests')->assertForbidden();
     }
+    // Superadmin membaca daftar ini hanya selama role-nya memegang medical-records.view.
+    $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    $this->actingAs($superadmin)->get('/staff/change-requests')->assertOk();
+    Role::findByName('superadmin')->revokePermissionTo('medical-records.view');
+    $this->actingAs($superadmin->fresh())->get('/staff/change-requests')->assertForbidden();
     $actor = User::factory()->withCurrentConsent()->create()->assignRole('doctor');
     $this->actingAs($actor)->get('/staff/change-requests')->assertForbidden();
     foreach ([['doctor', $this->owner, 'medical-records.edit'], ['doctor', $this->owner, 'medical-records.view'],

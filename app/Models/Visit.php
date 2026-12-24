@@ -39,19 +39,21 @@ class Visit extends Model implements HasMedia
     }
 
     /**
-     * Kunjungan yang lampirannya boleh dikelola `user` [D-186]; padanan query `VisitPolicy::manageMedicalFiles` (role doctor/assistant
-     * + `medical-files.manage`; dokter = pemilik, asisten = assignment aktif pada praktik dan cabang aktif; Superadmin tidak).
+     * Kunjungan yang lampirannya boleh dilihat `user` [D-186]; padanan query `VisitPolicy::viewMedicalFiles` (role doctor/assistant
+     * + `medical-files.manage`; dokter = pemilik, asisten = assignment aktif pada praktik dan cabang aktif; pembaca semua rekam medis
+     * semua kunjungan).
      *
      * @param  Builder<Visit>  $query
      */
-    public function scopeFilesManageableBy(Builder $query, User $user): void
+    public function scopeFilesViewableBy(Builder $query, User $user): void
     {
         $this->restrictToClinicalScope($query, $user, 'medical-files.manage');
     }
 
     /**
      * Kunjungan yang boleh dibaca `user` dalam scope praktiknya [D-189]; padanan `VisitPolicy::view` tanpa perluasan "pernah menangani"
-     * lintas dokter (D-191 (e): daftar Kunjungan petugas dan tab Kontrol tetap dalam scope ini). Permission `medical-records.view`.
+     * lintas dokter (D-191 (e): daftar Kunjungan petugas dan tab Kontrol tetap dalam scope ini). Permission `medical-records.view`;
+     * pembaca semua rekam medis tidak dibatasi.
      *
      * @param  Builder<Visit>  $query
      */
@@ -74,6 +76,10 @@ class Visit extends Model implements HasMedia
     /** @param  Builder<Visit>  $query */
     private function restrictToClinicalScope(Builder $query, User $user, string $permission): void
     {
+        if ($user->readsAllClinicalRecords()) {
+            return;
+        }
+
         $isDoctor = $user->hasRole('doctor');
         if ($user->hasRole('superadmin') || ! ($isDoctor || $user->hasRole('assistant')) || ! $user->can($permission)) {
             $query->whereRaw('1 = 0');
