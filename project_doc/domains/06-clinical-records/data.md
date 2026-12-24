@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: tabel, kolom, indeks, relasi (beserta aksi hapus), invarian, urutan penguncian, dan seeder/factory milik domain rekam medis. |
-| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`, `013011`, `013012`, `013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `2026_12_24_200000_create_treatments_table.php`, `2026_12_24_400000_create_medical_record_treatments_table.php`, `app/Models/Treatment.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordTreatment,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
+| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`, `013011`, `013012`, `013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `2026_12_24_200000_create_treatments_table.php`, `2026_12_24_400000_create_medical_record_treatments_table.php`, `2026_12_24_100000_add_odontogram_version_to_visits_table.php`, `2026_12_24_100100_add_version_to_follow_ups_table.php`, `app/Models/Treatment.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordTreatment,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [spec-bank-tindakan.md](spec-bank-tindakan.md) · [backend.md](backend.md) · [tests.md](tests.md) · [../07-odontogram/data.md](../07-odontogram/data.md) · [../01-auth-account/data.md](../01-auth-account/data.md) · [../05-queue/data.md](../05-queue/data.md) · [../02-access-organization/data.md](../02-access-organization/data.md) · [../../03-data-model.md](../../03-data-model.md) |
 
@@ -11,7 +11,7 @@ Aturan umum DB (tipe waktu, enum sebagai string, `restrictOnDelete`) ada di [03-
 
 ## 1. Tabel milik domain
 
-Semua kolom waktu bertipe `datetime` (UTC), kecuali `created_at`, `updated_at`, dan `medical_record_treatments.superseded_at` yang bertipe `timestamp`. Semua FK tabel di bawah memakai `restrictOnDelete`: baris induk tidak dapat dihapus selama masih punya baris anak. Tidak ada FK `cascade` atau `nullOnDelete` di domain ini; tidak ada migrasi lain yang mengubah tabel-tabel ini selain migrasi pembuatnya.
+Semua kolom waktu bertipe `datetime` (UTC), kecuali `created_at`, `updated_at`, dan `medical_record_treatments.superseded_at` yang bertipe `timestamp`. Semua FK tabel di bawah memakai `restrictOnDelete`: baris induk tidak dapat dihapus selama masih punya baris anak. Tidak ada FK `cascade` atau `nullOnDelete` di domain ini. Selain migrasi pembuatnya, hanya dua migrasi yang mengubah tabel-tabel ini: `2026_12_24_100000_add_odontogram_version_to_visits_table.php` (`visits.odontogram_version`) dan `2026_12_24_100100_add_version_to_follow_ups_table.php` (`follow_ups.version`).
 
 ### 1.1 `visits`
 
