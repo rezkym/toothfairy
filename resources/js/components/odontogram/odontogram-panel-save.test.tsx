@@ -433,6 +433,22 @@ describe('satu antrean simpan per panel (PK-40, D-984)', () => {
         expect(put).toHaveBeenCalledTimes(1);
     });
 
+    it('gigi 16 diisi, gigi 17 dibuka lewat grafik lalu diisi sebelum jeda 700 ms: keduanya terkirim (domains/07-odontogram/ui.md §3.4)', () => {
+        renderPanel();
+        openProbing();
+        moveTo(16);
+        pick('3');
+        fireEvent.click(screen.getByRole('button', { name: /^Gigi 17,/ }));
+        fireEvent.click(byTest('periodontal-summary')!);
+        pick('4');
+        wait();
+
+        expect(url(0)).toBe(`${PERIODONTAL}/16`);
+        succeed(0, periodontalPage(16, 1));
+        expect(url(1)).toBe(`${PERIODONTAL}/17`);
+        expect(put).toHaveBeenCalledTimes(2);
+    });
+
     it('galat baris odontogram dipetakan ke entri yang benar-benar dikirim', () => {
         renderPanel(
             detail(),

@@ -152,6 +152,11 @@ export function usePeriodontalAutosave(
         resetSaveState: () => setSaveState('idle'),
         flush,
         change: (tooth: number, rows: PeriodontalMeasurement[]) => {
+            // Pindah lewat grafik tidak melewati `flush`: gigi sebelumnya dikirim sebelum jedanya diganti gigi ini.
+            if (pendingTooth.current !== tooth) {
+                flush();
+            }
+
             const next = [
                 ...latest.current.filter((row) => row.tooth_number !== tooth),
                 ...rows,
