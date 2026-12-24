@@ -39,6 +39,12 @@ function storedDeliveryRetention(): mixed
     return SystemSetting::query()->findOrFail('audit_retention')->value['whatsapp-deliveries'] ?? null;
 }
 
+/** Keadaan dialog perpendek saat ini (null = tidak ada di halaman); dibaca sekali, tanpa diulang. */
+function retentionDialogState(mixed $page): ?string
+{
+    return $page->script('() => document.querySelector(\'[data-test="audit-retention-dialog"]\')?.dataset.state ?? null');
+}
+
 function retentionBox(string $selector, string $property): string
 {
     return "() => Math.round(document.querySelector('{$selector}').getBoundingClientRect().{$property})";
@@ -106,9 +112,12 @@ it('D-605, design/06-accessibility.md §Fokus keyboard: keyboard saja — Tab ke
     $page->keys('html > body', ['Enter']);
 
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
+    expect(retentionDialogState($page))->toBe('open');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
+    expect(retentionDialogState($page))->toBe('open');
     $page->keys('html > body', ['Escape']);
+    $page->assertMissing('[data-test="audit-retention-dialog"]');
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-select-auth');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     expect(storedAuthRetention())->toBe(5);
@@ -120,6 +129,7 @@ it('D-605, design/06-accessibility.md §Fokus keyboard: keyboard saja — Tab ke
     $page->assertScript('document.activeElement.textContent', '3 tahun');
     $page->keys('html > body', ['Enter']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
+    expect(retentionDialogState($page))->toBe('open');
     $page->keys('html > body', ['Tab']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-confirm');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
@@ -161,10 +171,13 @@ it('D-826, D-605, PK-44.13, design/06-accessibility.md §Fokus keyboard: baris P
     $page->keys('html > body', ['Enter']);
 
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
+    expect(retentionDialogState($page))->toBe('open');
     $page->assertSee('Perpendek masa simpan Pengiriman WhatsApp?');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
 
+    expect(retentionDialogState($page))->toBe('open');
     $page->keys('html > body', ['Escape']);
+    $page->assertMissing('[data-test="audit-retention-dialog"]');
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-select-whatsapp-deliveries');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     expect(storedDeliveryRetention())->toBe(2);
@@ -176,6 +189,7 @@ it('D-826, D-605, PK-44.13, design/06-accessibility.md §Fokus keyboard: baris P
     $page->assertScript('document.activeElement.textContent', '1 tahun');
     $page->keys('html > body', ['Enter']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-back');
+    expect(retentionDialogState($page))->toBe('open');
     $page->keys('html > body', ['Tab']);
     $page->assertScript('document.activeElement.dataset.test', 'audit-retention-dialog-confirm');
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);

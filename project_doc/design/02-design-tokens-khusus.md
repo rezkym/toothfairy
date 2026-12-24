@@ -41,7 +41,7 @@ Rencana penggantian ukuran arbitrer berlaku pada lima komponen kit yang disebut 
 |---|---|---|
 | `components/ui/tooltip.tsx:49` | `rounded-[2px]`, `translate-y-[calc(-50%_-_2px)]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
 | `components/ui/checkbox.tsx:15` | `rounded-[4px]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
-| `components/ui/select.tsx:68`, `components/ui/dropdown-menu.tsx:43,231` | `min-w-[8rem]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
+| `components/ui/select.tsx:69`, `components/ui/dropdown-menu.tsx:43,231` | `min-w-[8rem]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
 | `components/ui/sidebar.tsx:329` | `w-[2px]` (`SidebarRail`, tanpa pemakai) | Ikut dicopot bersama `SidebarRail` ([03-layout-navigation-sidebar.md](03-layout-navigation-sidebar.md) §2.1) |
 
 **Keadaan kode di luar rencana di atas:** `components/ui/dialog.tsx:58` juga memuat nilai arbitrer (`top-[50%] left-[50%] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%]`). Untuk berkas dialog tidak ada rencana tertulis.

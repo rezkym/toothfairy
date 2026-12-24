@@ -58,6 +58,7 @@ function SelectContent({
   side = "bottom",
   sideOffset = 4,
   align = "center",
+  onKeyDown,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (
@@ -75,6 +76,11 @@ function SelectContent({
         sideOffset={sideOffset}
         avoidCollisions={false}
         align={align}
+        // D-1007: Radix memilih pada keydown tanpa mencegah Enter, sehingga keypress-nya menekan tombol yang baru mendapat fokus.
+        onKeyDown={(event) => {
+          onKeyDown?.(event)
+          if (event.key === "Enter") event.preventDefault()
+        }}
         {...props}
       >
         <SelectScrollUpButton />

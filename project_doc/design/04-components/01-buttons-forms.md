@@ -104,7 +104,7 @@ Input dan Textarea berbeda pada empat hal (tinggi minimum vs tinggi tetap, radiu
 
 **Anatomi.** Pemicu (`SelectTrigger`, nilai terpilih atau placeholder + ikon panah), daftar (`SelectContent`, tampil lewat Portal), butir (`SelectItem`, tanda centang pada yang terpilih), label grup, pemisah (`select.tsx`).
 
-**Varian dan keadaan.** Pemicu: `data-size="default"` `h-11 md:h-10`, `data-size="sm"` `h-8` (`select.tsx:41`); nilai panjang dipotong dengan elipsis (`select.tsx:41`); `data-[placeholder]` berwarna `muted-foreground`; fokus dan tidak sah sama dengan Input. Butir: sorot `accent` saat fokus, `disabled` opasitas 50% (`select.tsx:118`).
+**Varian dan keadaan.** Pemicu: `data-size="default"` `h-11 md:h-10`, `data-size="sm"` `h-8` (`select.tsx:41`); nilai panjang dipotong dengan elipsis (`select.tsx:41`); `data-[placeholder]` berwarna `muted-foreground`; fokus dan tidak sah sama dengan Input. Butir: sorot `accent` saat fokus, `disabled` opasitas 50% (`select.tsx:124`).
 
 *Ukuran sentuh di dalam formulir.* Pemicu pada formulir memakai `SELECT_TRIGGER` (`w-full bg-card text-base`, tinggi sama) dan butirnya `SELECT_ITEM` (`min-h-11 text-base md:min-h-10`) (`schedules/practice-fields.tsx:20–28`). Konstanta ini dipakai lintas domain (mis. `booking/walk-in-patient-field.tsx:407`, `patients/account-transfer-dialog.tsx:312`).
 
@@ -119,13 +119,13 @@ Dua pemakai terakhir menambah `md:py-1.5` agar satu baris tetap 40 px mulai 768 
 
 **Teks.** Kit tidak punya placeholder bawaan; setiap pemakai memberi sendiri dalam bahasa Indonesia (contoh "Pilih hubungan", `patients/account-transfer-dialog.tsx:305`).
 
-**Aksesibilitas.** Radix Select: panah atas/bawah, ketik untuk lompat, Esc menutup dan fokus kembali ke pemicu. Pemicu perlu Label (§3) atau `aria-label`.
+**Aksesibilitas.** Radix Select: panah atas/bawah, ketik untuk lompat, Esc menutup dan fokus kembali ke pemicu. Pemicu perlu Label (§3) atau `aria-label`. Enter yang memilih butir tidak diteruskan ke elemen yang mendapat fokus sesudahnya (`select.tsx`, `SelectContent`).
 
 **Path kode.** `components/ui/select.tsx`, `components/schedules/practice-fields.tsx`.
 
 **Test penjaga.** `components/ui/select.test.tsx`; `components/form-sheet-control-size.test.tsx` (kelas `CONTROL_SIZE` pada `SelectTrigger` bukan redundan).
 
-**Hal terbuka kit.** Kit memakai ukuran arbitrer pada `min-w-[8rem]` dan dua tinggi/lebar berbasis variabel Radix (`select.tsx:68,85`). Aturan disetujui: ukuran arbitrer kit diganti padanan skala atau token bernama bila pemeriksaan visual menuntut ukuran tetap; keadaan kode adalah masih arbitrer; belum diterapkan di kode; pekerjaan terpisah, lihat [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Apakah dua nilai berbasis variabel Radix masuk lingkup aturan itu atau dikecualikan karena mengikuti pemicu belum diputuskan: [OQ-154](../../09-open-items.md#oq-154).
+**Hal terbuka kit.** Kit memakai ukuran arbitrer pada `min-w-[8rem]` dan dua tinggi/lebar berbasis variabel Radix (`select.tsx:69,91`). Aturan disetujui: ukuran arbitrer kit diganti padanan skala atau token bernama bila pemeriksaan visual menuntut ukuran tetap; keadaan kode adalah masih arbitrer; belum diterapkan di kode; pekerjaan terpisah, lihat [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Apakah dua nilai berbasis variabel Radix masuk lingkup aturan itu atau dikecualikan karena mengikuti pemicu belum diputuskan: [OQ-154](../../09-open-items.md#oq-154).
 
 ## 5. InputError dan penautan galat
 
@@ -402,3 +402,4 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 - D-423 — Ukuran arbitrer kit diganti padanan skala (atau token bernama bila tampilan menuntut ukuran tetap) karena ukuran yang ditulis langsung menjadi sumber ganda yang bisa berbeda ketika skala desain berubah.
 - D-437 — Pola umum cari otomatis di tabel dan cari manual dijelaskan di satu tempat; cakupan dan batas per daftar tetap milik domain.
 - D-1006 — Kotak pilihan banyak memakai `Popover` dan `cmdk` (izin user 23 Des 2026), status terpilih ditandai `aria-checked`, pencarian memakai potongan kata buatan sendiri, dan komponennya terkontrol tanpa input tersembunyi (§12); alasan: `cmdk` memakai `aria-selected` untuk sorotan dan tidak bisa ditimpa, pencarian bawaannya menebak huruf dan memindah urutan butir, dan melepas semua pilihan harus dikirim secara jelas oleh formulir pemakainya.
+- D-1007 — `SelectContent` mencegah aksi bawaan tombol Enter (§4), sesudah `onKeyDown` pemakai dipanggil dan tanpa mengubah tombol lain; alasan: tanpa itu, Enter yang memilih nilai juga menekan tombol yang baru mendapat fokus, sehingga dialog konfirmasi masa simpan langsung tertutup sendiri.
