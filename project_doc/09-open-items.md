@@ -337,8 +337,8 @@ Pekerjaan berikut sudah diputuskan user; status tiap butir (`belum`, `di pre-sta
 
 ### Klinis dan odontogram
 
-- **PK-40** — Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update; bentuk penanda sudah ditetapkan (odontogram per kunjungan, periodontal per gigi), nama kolom atau tabel ditetapkan saat tiket. Keputusan terkait: D-495, D-554.
-- **PK-41** — Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keputusan terkait: D-487.
+- **PK-40** — Penguncian optimistis untuk semua simpanan klinis, dimulai dari test lost update; bentuk penanda sudah ditetapkan (odontogram per kunjungan, periodontal per gigi), nama kolom atau tabel ditetapkan saat tiket. Keadaan kode: dikerjakan di paket G6-simpanan; simpanan rekam medis, wizard, tindak lanjut, odontogram, dan periodontal mengirim versi yang dibuka dan ditolak bila berbeda ([06-clinical-records/spec.md](domains/06-clinical-records/spec.md) §4.18, [07-odontogram/spec.md](domains/07-odontogram/spec.md) §4.11). Keputusan terkait: D-495, D-554.
+- **PK-41** — Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keadaan kode: dikerjakan di paket G6-simpanan (`tests/Browser/AssistantCalendarV2Test.php`). Keputusan terkait: D-487.
 - **PK-42** — Fitur perbandingan riwayat satu gigi: panel samping "Riwayat gigi NN" di layar odontogram kunjungan staf ([07-odontogram/spec.md](domains/07-odontogram/spec.md)); susunan kolom rinci dikonfirmasi singkat ke user saat tiket. Keputusan terkait: D-445, D-572.
 - **PK-43** — Laporan dan ekspor menandai angka tindakan "dari teks bebas, belum sah" sampai katalog tindakan ada. Keputusan terkait: D-476.
 

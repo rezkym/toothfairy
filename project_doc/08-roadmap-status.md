@@ -139,8 +139,8 @@ Urutan jalan gelombang 5 (paling banyak tiga mandor bersamaan; gelombang ini sel
 | PK-37 | Rumus Terlambat dan lewat jam praktik (bagian d ke PK-33, bagian e ke PK-38) | Jadwal, sesi, dan pendaftaran | G4 | G4-terlambat | PK-30 (bagian rumus Terlambat dan tampilan jadwal mundur), PK-33 (bagian tanda Melewati jam praktik) | di staging |
 | PK-38 | Pasien tersisa setelah sesi lewat (termasuk PK-37 bagian e) | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-33 | di staging |
 | PK-39 | Laporan empat angka keterlambatan | Jadwal, sesi, dan pendaftaran | G4 | G4-laporan | PK-30 (bagian dua angka jadwal mundur) | di staging |
-| PK-40 | Penguncian optimistis simpanan klinis | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-41 | Test Browser tombol Spasi kalender | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-40 | Penguncian optimistis simpanan klinis | Klinis dan odontogram | G6 | G6-simpanan | — | di pre-staging |
+| PK-41 | Test Browser tombol Spasi kalender | Klinis dan odontogram | G6 | G6-simpanan | — | di pre-staging |
 | PK-42 | Perbandingan riwayat satu gigi | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-43 | Tanda angka tindakan teks bebas | Klinis dan odontogram | G6 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-44.1 | Test balapan OTP (sama dengan PK-17a) | WhatsApp dan notifikasi | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | di staging |

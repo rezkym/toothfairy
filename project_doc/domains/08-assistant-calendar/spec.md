@@ -152,7 +152,7 @@ Aturan antrean (pemilik aturan: [../05-queue/spec.md](../05-queue/spec.md); kale
 2. Enter membuka panel detail pada semua kotak di luar drag.
 3. Spasi pada kotak dengan `can_drag` mengambil kotak (mulai drag keyboard). Spasi pada kotak tanpa `can_drag` membuka panel detail (klik bawaan tombol): kotak Sedang Diperiksa, Selesai, Tidak Hadir, dan kotak menunggu persetujuan.
 4. Saat drag keyboard: panah atas/bawah mengubah urutan dalam sesi asal, panah kiri/kanan memilih sesi tujuan sah lain; Spasi atau Enter melepas dan membuka dialog; Esc atau Tab membatalkan. Perubahan diumumkan lewat `aria-live`.
-5. Cakupan test Browser untuk Spasi pada kotak tanpa `can_drag` belum ada; lihat [tests.md](tests.md) §2.
+5. Cakupan test Browser untuk Spasi pada kotak tanpa `can_drag`: [tests.md](tests.md) §2.
 
 ### 4.10 Walk-in dari kalender
 
@@ -342,7 +342,7 @@ Format: `D-xx — alasan`.
 - D-495 — Simpanan wizard ikut cek versi supaya catatan yang diubah orang lain tidak tertimpa.
 - D-496 — Panggil ditolak selama dokter masih punya pasien Sedang Diperiksa di sesi mana pun; pesan menyebut pasien yang tertinggal dan status tidak pernah diubah otomatis.
 - D-509 — Panggil ditolak bila pasien itu sedang diperiksa di sesi lain (cabang mana pun) dan pesan menyebut cabangnya.
-- D-487 — Satu test Browser ditambahkan di pekerjaan terpisah untuk membuktikan Spasi membuka panel pada kotak tanpa `can_drag`.
+- D-487 — Satu test Browser membuktikan Spasi membuka panel pada kotak tanpa `can_drag`.
 - D-488 — Toleransi pasien terlambat tidak diberi angka bawaan. User menolak angka tetap karena kondisi lapangan bervariasi ("bisa jadi pasien yang masih di tangani lebih lama sehingga pasien selanjutnya akan tertunda"); jawabannya adalah jadwal mundur yang dipasang manusia dan batas toleransi sepanjang jam praktik (aturan di [../03-schedule-sessions/spec.md](../03-schedule-sessions/spec.md)). Kalender hanya menampilkan (§4.14).
 - D-514 — Kartu pengingat memberi petugas tempat untuk menangani sesi berpasien yang terdampak perubahan jadwal.
 - D-520 — Kalender menampilkan penanda jadwal mundur yang dipasang petugas karena petugas mengetahui keadaan pelayanan di lapangan.
@@ -375,7 +375,6 @@ Tautan: [../../09-open-items.md](../../09-open-items.md).
 | Hak sunting klinis akun dokter+asisten lewat jalur asisten | Diterapkan per kunjungan (`VisitPolicy::actsAsAssistant`, [../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.4); wizard kalender, kalender, dan dashboard akun ganda belum ([OQ-68](../../09-open-items.md#oq-68)) | `09-open-items.md` |
 | Perapian konstanta piksel kalender | 28 konstanta berakhiran `_PX` di `calendar-geometry.ts`; tahap kelipatan 4 dan tahap pengukuran teks adalah pekerjaan terpisah | `09-open-items.md` |
 | Penjaga token dan grid arbitrer panel walk-in | Penjaga hanya memindai berkas langsung folder kalender; `panels/walk-in-panel.tsx:141` memuat `grid-cols-[auto_minmax(0,1fr)]`. Tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`; bentuk akhir (mis. variabel bernama) ditetapkan saat spec tiket. Satu pekerjaan kode terpisah | `09-open-items.md` |
-| Test Browser Spasi pada kotak tanpa `can_drag` | Belum ada; pekerjaan test terpisah | `09-open-items.md` |
 | Alasan pindah jadwal wajib di semua jalur petugas | Diterapkan; server `required` (`RescheduleAppointmentRequest.php:23`) dan kedua dialog mewajibkan di klien (§4.8 butir 4); pemilik [../04-booking/spec.md](../04-booking/spec.md) | `09-open-items.md` |
 | Aksi antrean sesuai hari sesi dan penanganan pasien tersisa setelah sesi lewat | Tombol detail sudah mengikuti hari sesi dan sesi Dibatalkan (§4.7 butir 1); Pindah jadwal bagi pasien Menunggu pada sesi lewat dan penghapusan Batalkan bagi pasien tersisa juga sudah (PK-38, D-696, D-697); pemilik [Antrean](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat) | — |
 | Panggil ditolak bila dokter masih punya pasien Sedang Diperiksa di sesi mana pun, atau pasien sedang diperiksa di sesi lain | Disetujui; kode memeriksa sesi yang sama saja (§4.7 butir 2); pekerjaan terpisah, pemilik [../05-queue/spec.md](../05-queue/spec.md) | `09-open-items.md` |
