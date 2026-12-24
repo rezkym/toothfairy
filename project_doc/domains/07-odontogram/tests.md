@@ -42,6 +42,7 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 | Kondisi nonaktif tetap tampil, label surut | `ToothConditionManagementTest`; `SaveOdontogramTest`; Vitest `odontogram-panel.test.tsx` (badge "Tidak tersedia" + alert warning); Browser `StaffVisitOdontogramTest` |
 | Simbol ≤ 4 karakter, warna klinik, kolom legenda 48 px | `ToothConditionManagementTest` (simbol 4 karakter); Vitest `odontogram-legend.test.tsx` (`w-12`, kotak warna, slot kosong); Browser `StaffVisitOdontogramTest` (warna = satu penanda di tombol gigi + kotak legenda; kolom singkatan memuat simbol 4 karakter tanpa meluap) |
 | Preferensi jenis gigi lintas kunjungan | `PatientDentitionTest`; `Concurrency/ParallelPatientDentitionTest.php` (§3.3) |
+| Simpanan dari layar lama ditolak ([spec.md](spec.md) §4.11) | `Feature/MedicalRecords/ClinicalVersionTest.php` (odontogram dan periodontal: versi lama, simpan pertama ganda, gigi berbeda, gigi dikosongkan, persetujuan permintaan perubahan, data berversi 0, bentuk flash); `LatestOdontogramTest` dan `OdontogramDetailPropsTest` (props `version` dan `versions`, portal tanpa `versions`); `Feature/Database/{VisitsSchemaTest,PeriodontalToothVersionsSchemaTest}.php`; `Concurrency/ParallelClinicalSaveTest.php` (§3.3) |
 
 ## 2. Test wajib keamanan dan tampilan
 
@@ -71,12 +72,14 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 | Kolom singkatan legenda memuat simbol 4 karakter tanpa meluap dan tidak menempel ke label | `StaffVisitOdontogramTest` | 390 / 768 / 1440 |
 | Admin kondisi gigi: pratinjau warna, tambah, ubah (sheet berisi nilai saat ini + peringatan berlaku surut, kode tetap), kotak centang "Kondisi aktif", sheet mengurung fokus + Esc + fokus kembali ke "Ubah", Enter membuka sheet, tanpa gulir horizontal, satu h1, kotak warna 16 px, daftar di ponsel (judul test "daftar dua baris"; tata letak sekarang empat baris, [ui.md](ui.md) §6), menu "Kondisi gigi" membuka halaman | `ToothConditionManagementFlowTest` | 390 / 768 / 1440 |
 | Halaman pasien: kontrol "Jenis gigi" dan urutan Tab | `PatientVisitsTest` | 390 / 768 / 1440 |
+| Simpan atas catatan yang sudah diubah orang lain (odontogram dan periodontal): pesan terlihat, isian tetap, data orang lain utuh, "Muat ulang" lalu simpan berhasil; pindah halaman saat antrean belum kosong tetap menyimpan kedua gigi | `ClinicalVersionConflictTest` | 390 / 768 / 1440 |
 
 Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test tampilan di atas (acuan: [design/06-accessibility.md](../../design/06-accessibility.md) §Keterbacaan, reflow, dan target sentuh).
 
 ### 2.3 Test komponen (Vitest)
 | Berkas | Yang dikunci |
 |---|---|
+| `odontogram-panel-save.test.tsx` | Satu antrean panel, nilai dan versi saat berangkat, antrean sesudah gagal jaringan dan sesudah panel dilepas, gigi ditolak atau belum pasti berhenti tersimpan, "Muat ulang" menunggu simpanan gigi lain, gigi yang gagal terkirim tetap berstatus gagal dan dikirim ulang oleh "Coba lagi" dan "Muat ulang", pindah gigi lewat grafik sebelum jeda habis ([spec.md](spec.md) §4.11) |
 | `odontogram-panel.test.tsx` | Pengalih "Jenis gigi", legenda "Keterangan", teks kosong; titik awal + alert info + label asal; entri kunjungan menang atas kondisi terakhir; "Simpan" → PUT set lengkap; galat 422 tampil di baris + alert; kondisi nonaktif |
 | `odontogram-panel-dentition.test.tsx` | Dua kelompok pil; pilihan jenis gigi tersimpan per pasien; "Kembali otomatis"; tanpa hak simpan |
 | `odontogram-panel-periodontal.test.tsx` | Garis gusi pudar tanpa data; pil tampilan dan lapisan; lapisan Perio/Dental; area biru hanya gigi berdata; panel probing dari pil, simpan otomatis; hanya-baca |
@@ -100,7 +103,9 @@ Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test ta
 - `odontogram-panel-tokens.test.tsx` memastikan token judul dan tata letak odontogram bernilai persis dan tidak ada ukuran arbitrer (`[…px/rem/svh]`) pada kelas komponen panel. Kelas grid arbitrer yang ada sekarang di komponen lain ([ui.md](ui.md) §3.10) berada di luar jangkauan pemeriksaan ini; penyeragamannya pekerjaan kode terpisah.
 
 ### 3.3 Concurrency
-`tests/Concurrency/ParallelPatientDentitionTest.php`: dua proses menyimpan jenis gigi pertama untuk pasien yang sama dari kunjungan berbeda; hasilnya satu baris preferensi dan dua audit `update_patient_dentition` berurutan. Proses anak memakai `tests/Support/set-patient-dentition.php` dan hanya berjalan pada database `toothfairy_poli_gigi_testing` (penjaga di skrip). Pola umum test Concurrency: [06-testing.md](../../06-testing.md).
+`tests/Concurrency/ParallelPatientDentitionTest.php`: dua proses menyimpan jenis gigi pertama untuk pasien yang sama dari kunjungan berbeda; hasilnya satu baris preferensi dan dua audit `update_patient_dentition` berurutan. Proses anak memakai `tests/Support/set-patient-dentition.php` dan hanya berjalan pada database `toothfairy_poli_gigi_testing` (penjaga di skrip).
+
+`tests/Concurrency/ParallelClinicalSaveTest.php` (skrip `tests/Support/save-clinical-record.php`): dua simpan serentak pada odontogram atau gigi yang sama dengan versi sama menghasilkan tepat satu simpan; dua gigi berbeda, dan isian pertama odontogram serta gigi di dua kunjungan berbeda, sama-sama berhasil. Pada dua kunjungan berbeda, tiap proses menunggu yang lain tepat sebelum `INSERT` pertamanya, tanpa jeda waktu. Pola umum test Concurrency: [06-testing.md](../../06-testing.md).
 
 ### 3.4 Seeder dan factory
 - `ToothConditionSeeder` adalah salah satu dari sedikit seeder yang dipakai test (bersama `RoleAndPermissionSeeder`); Browser `StaffVisitOdontogramTest` menyemainya di awal. `ToothConditionSeederTest` mengunci 15 kondisi persis daftar baku tanpa simbol dan warna, idempoten, dan seed ulang mempertahankan pengaturan klinik ([spec.md](spec.md) §6.7).
@@ -120,7 +125,6 @@ Test props staf dan portal mengunci jumlah query yang tidak bertambah menurut ju
 | Celah | Keterangan |
 |---|---|
 | Hak kelola kondisi gigi hanya Superadmin | Test sekarang mengharapkan pemegang `settings.manage` non-Admin boleh mengelola; disesuaikan bersama perubahan kode (§2.1). |
-| Simpanan odontogram dan periodontal tertimpa (penguncian versi) | Belum ada test; aturan disetujui, belum diterapkan di kode ([spec.md](spec.md) §4.11). Test pertama pekerjaan itu membuktikan simpanan tertimpa. |
 | Perbandingan riwayat satu gigi antarkunjungan | Belum ada fitur dan test; rancangan hal terbuka ([spec.md](spec.md) §8). |
 | Pengajuan perubahan periodontal oleh asisten | Belum ada jalur dan test ([spec.md](spec.md) §8). |
 | Collation per lingkungan | Pemeriksaan per lingkungan dimiliki [07-environments.md](../../07-environments.md); test keunikan label tanpa beda huruf besar/kecil ada di `ToothConditionManagementTest`. |

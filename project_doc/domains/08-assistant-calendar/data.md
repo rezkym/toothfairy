@@ -47,7 +47,7 @@ Tabel yang dibaca (pemilik menjelaskan kolomnya):
 | Halaman dashboard asisten (seluruh permintaan) | ≤ 14 query | `tests/Feature/Calendar/AssistantCalendarPageTest.php` |
 | Penyusun data kalender (`AssistantCalendarData`) | ≤ 12 query | `tests/Feature/Calendar/AssistantCalendarPageTest.php:404` |
 | Halaman dashboard asisten dengan kartu "perlu ditangani" (PK-26, PK-38) | tetap ≤ 14 query (terukur 14, sama dengan dan tanpa baris kartu, termasuk lebih dari lima baris dan kedua jenis; gerbang onboarding digabung jadi satu query, D-695); tiap jenis satu query | `tests/Feature/Calendar/AssistantCalendarNeedsAttentionTest.php` |
-| JSON detail pendaftaran (termasuk pasien tersisa dengan `no_show_notice`) | ≤ 40 query, tetap terhadap jumlah lampiran, permintaan, delegasi | `CalendarAppointmentDetailTest.php:276` |
+| JSON detail pendaftaran (termasuk pasien tersisa dengan `no_show_notice`) | ≤ 40 query, tetap terhadap jumlah lampiran, permintaan, delegasi | `CalendarAppointmentDetailTest.php:286` |
 | JSON detail kotak menunggu | ≤ 40 query | `CalendarPendingDetailTest.php:158` |
 | JSON riwayat kunjungan | ≤ 8 query | `CalendarVisitHistoryTest.php:104` |
 

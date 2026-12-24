@@ -47,7 +47,7 @@ beforeEach(function () {
 it('TC-48, ODONTO-02/03/05, D-178: dokter menyimpan kondisi per gigi dan permukaan dengan catatan, audit langsung, dan toast', function () {
     $entries = [($this->entry)(16, 'occlusal', $this->caries, 'Lubang dalam'), ($this->entry)(16, null, $this->filling), ($this->entry)(55, 'mesial')];
     $this->actingAs($this->owner)->from('/staff/dashboard')->put($this->url, [
-        'entries' => $entries, 'visit_id' => 999999, 'patient_id' => 999999, 'recorded_by_user_id' => 999999,
+        'entries' => $entries, 'base_version' => 0, 'visit_id' => 999999, 'patient_id' => 999999, 'recorded_by_user_id' => 999999,
     ])->assertRedirect('/staff/dashboard')->assertSessionHasNoErrors();
     expect(($this->stored)())->toBe([
         ($this->entry)(16, null, $this->filling), ($this->entry)(16, 'occlusal', $this->caries, 'Lubang dalam'), ($this->entry)(55, 'mesial'),
@@ -71,8 +71,8 @@ it('TC-48, ODONTO-02/03/05, D-178: dokter menyimpan kondisi per gigi dan permuka
 it('TC-48, ODONTO-04, D-178: simpan mengganti seluruh entri kunjungan dan audit old/new tanpa version, kunjungan lain tidak tersentuh', function () {
     $otherVisit = Visit::factory()->create();
     $otherEntry = OdontogramEntry::factory()->create(['visit_id' => $otherVisit->id, 'tooth_number' => 11]);
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)]])->assertRedirect();
-    $this->putJson($this->url, ['entries' => [($this->entry)(26, null, $this->filling, 'Diganti')]])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)], 'base_version' => 0])->assertRedirect();
+    $this->putJson($this->url, ['entries' => [($this->entry)(26, null, $this->filling, 'Diganti')], 'base_version' => 1])->assertRedirect();
     expect(($this->stored)())->toBe([($this->entry)(26, null, $this->filling, 'Diganti')])
         ->and($otherEntry->refresh()->tooth_number)->toBe(11);
     $audit = Activity::query()->latest('id')->first();
@@ -85,13 +85,13 @@ it('TC-48, ODONTO-04, D-178: simpan mengganti seluruh entri kunjungan dan audit 
 
 it('D-178: entries kosong mengosongkan odontogram kunjungan dan kiriman sama tanpa urutan sukses tanpa tulis atau audit', function () {
     $entries = [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)];
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => $entries])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => $entries, 'base_version' => 0])->assertRedirect();
     $created = OdontogramEntry::query()->pluck('created_at', 'id')->all();
     $this->travel(5)->minutes();
-    $this->putJson($this->url, ['entries' => array_reverse($entries)])->assertRedirect()->assertSessionHasNoErrors();
+    $this->putJson($this->url, ['entries' => array_reverse($entries), 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     expect(OdontogramEntry::query()->pluck('created_at', 'id')->all())->toEqual($created);
     $this->assertDatabaseCount('activity_log', 1);
-    $this->putJson($this->url, ['entries' => []])->assertRedirect()->assertSessionHasNoErrors();
+    $this->putJson($this->url, ['entries' => [], 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     expect(($this->stored)())->toBe([]);
     $this->assertDatabaseCount('activity_log', 2);
     expect(Activity::query()->latest('id')->first()->properties->all())->toEqual(['old' => $entries, 'new' => [], 'method' => 'direct']);
@@ -100,7 +100,7 @@ it('D-178: entries kosong mengosongkan odontogram kunjungan dan kiriman sama tan
 it('D-178: simpan odontogram tidak menyentuh catatan medis, versi, atau membuat record', function () {
     $record = MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'diagnosis' => 'Diagnosis tetap', 'version' => 3]);
     $before = $record->refresh()->getRawOriginal();
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)]])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)], 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     expect($record->refresh()->getRawOriginal())->toBe($before);
 });
 
@@ -117,7 +117,7 @@ it('ODONTO-01, D-178: pesan nomor gigi tidak valid, kondisi tidak tersedia, dan 
         [...($this->entry)(10, null)],
         [...($this->entry)(16, null, $inactive)],
         ($this->entry)(17, 'mesial'), ($this->entry)(17, 'mesial'),
-    ]])->assertUnprocessable();
+    ], 'base_version' => 0])->assertUnprocessable();
     expect($response->json('errors'))->toEqual([
         'entries.0.tooth_number' => ['Nomor gigi tidak valid.'],
         'entries.1.tooth_condition_id' => ['Kondisi gigi yang dipilih tidak tersedia.'],
@@ -146,7 +146,7 @@ it('D-178: entries wajib hadir berbentuk daftar dan duplikat pasangan sama ditol
     $this->putJson($this->url, ['entries' => [($this->entry)(16, 'mesial'), ($this->entry)(16, 'mesial')]])
         ->assertUnprocessable()->assertJsonValidationErrors('entries.1.tooth_number');
     $this->assertDatabaseCount('odontogram_entries', 0);
-    $this->putJson($this->url, ['entries' => [($this->entry)(16, null), ($this->entry)(16, 'mesial'), ($this->entry)(16, 'distal'), ($this->entry)(26, null)]])
+    $this->putJson($this->url, ['entries' => [($this->entry)(16, null), ($this->entry)(16, 'mesial'), ($this->entry)(16, 'distal'), ($this->entry)(26, null)], 'base_version' => 0])
         ->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseCount('odontogram_entries', 4);
 });
@@ -158,18 +158,18 @@ it('D-178: semua 52 gigi FDI dengan lima permukaan dan seluruh gigi tanpa batas 
             $entries[] = ($this->entry)($tooth, $surface);
         }
     }
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => $entries])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => $entries, 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseCount('odontogram_entries', 312);
 });
 
 it('D-178: kegagalan di tengah penggantian membatalkan seluruh transaksi', function () {
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)]])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)], 'base_version' => 0])->assertRedirect();
     $before = ($this->stored)();
     $auditCount = Activity::query()->count();
     Activity::creating(function (): never {
         throw new RuntimeException('audit gagal');
     });
-    expect(fn () => app(SaveOdontogram::class)->handle($this->visit, [($this->entry)(26, null)], $this->owner))->toThrow(RuntimeException::class);
+    expect(fn () => app(SaveOdontogram::class)->handle($this->visit, [($this->entry)(26, null)], $this->owner, 1))->toThrow(RuntimeException::class);
     Activity::flushEventListeners();
     expect(($this->stored)())->toBe($before)->and(Activity::query()->count())->toBe($auditCount);
 });
@@ -190,7 +190,7 @@ it('ODONTO-06, D-165, D-178: dokter bukan pemilik 404, tanpa permission edit 403
 
 it('ODONTO-06, D-165: dokter pemilik tetap boleh mengisi kunjungan selesai', function () {
     $this->visit->update(['finished_at' => now('UTC')->subDay()]);
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)]])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)], 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseCount('odontogram_entries', 1);
 });
 
@@ -198,7 +198,7 @@ it('ODONTO-06, D-169, D-178: asisten dengan delegasi odontogram menyimpan langsu
     $delegation = ($this->delegate)(['odontogram']);
     ($this->delegate)(['odontogram', 'diagnosis']);
     ($this->delegate)(['diagnosis']);
-    $this->actingAs($this->assistant)->from('/staff/dashboard')->put($this->url, ['entries' => [($this->entry)(16, 'occlusal')]])
+    $this->actingAs($this->assistant)->from('/staff/dashboard')->put($this->url, ['entries' => [($this->entry)(16, 'occlusal')], 'base_version' => 0])
         ->assertRedirect('/staff/dashboard')->assertSessionHasNoErrors();
     expect(($this->stored)())->toBe([($this->entry)(16, 'occlusal')])
         ->and(OdontogramEntry::query()->sole()->recorded_by_user_id)->toBe($this->assistant->id);
@@ -228,7 +228,7 @@ it('ODONTO-06, D-169, D-178: asisten tanpa delegasi odontogram berlaku ditolak 4
 
 it('ODONTO-06, D-38, D-169: delegasi tepat di valid_until masih berlaku dan sedetik sesudahnya tidak', function () {
     ($this->delegate)(['odontogram'], ['valid_until' => now()]);
-    $this->actingAs($this->assistant)->putJson($this->url, ['entries' => [($this->entry)(16, null)]])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->assistant)->putJson($this->url, ['entries' => [($this->entry)(16, null)], 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     $this->travel(1)->seconds();
     $this->putJson($this->url, ['entries' => [($this->entry)(26, null)]])->assertForbidden();
     $this->assertDatabaseCount('odontogram_entries', 1);
@@ -238,7 +238,7 @@ it('D-169, D-178: delegasi dibaca ulang setelah kunci kunjungan dan kosong membu
     ($this->delegate)(['odontogram']);
     $this->actingAs($this->assistant);
     MedicalEditDelegation::query()->update(['status' => 'revoked', 'revoked_at' => now()]);
-    expect(fn () => app(SaveOdontogram::class)->handle($this->visit, [($this->entry)(16, null)], $this->assistant))->toThrow(AuthorizationException::class);
+    expect(fn () => app(SaveOdontogram::class)->handle($this->visit, [($this->entry)(16, null)], $this->assistant, 0))->toThrow(AuthorizationException::class);
     expect(DB::table('odontogram_entries')->count())->toBe(0);
 });
 
@@ -252,18 +252,18 @@ it('ODONTO-06, D-178: asisten tanpa assignment aktif ke praktik kunjungan mendap
 
 it('TC-36, D-178: kunjungan hilang 404 dan sisipan metode atau delegasi dari input tidak dipakai', function () {
     $this->actingAs($this->owner)->putJson('/staff/visits/'.($this->visit->id + 1000).'/odontogram', ['entries' => []])->assertNotFound();
-    $this->putJson($this->url, ['entries' => [($this->entry)(16, null)], 'method' => 'delegation', 'delegation_ids' => [1], 'giver_user_id' => 1])->assertRedirect();
+    $this->putJson($this->url, ['entries' => [($this->entry)(16, null)], 'base_version' => 0, 'method' => 'delegation', 'delegation_ids' => [1], 'giver_user_id' => 1])->assertRedirect();
     expect(Activity::query()->sole()->properties->all())->toEqual(['old' => [], 'new' => [($this->entry)(16, null)], 'method' => 'direct']);
 });
 
 it('D-179, 03-data-model.md §1: simpan ulang menandai entri lama diganti tanpa menghapus baris; yang aktif hanya set baru', function () {
     $otherVisit = Visit::factory()->create();
     $otherEntry = OdontogramEntry::factory()->create(['visit_id' => $otherVisit->id, 'tooth_number' => 11]);
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)]])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)], 'base_version' => 0])->assertRedirect();
     $firstAt = now();
     $this->travel(5)->minutes();
     $secondAt = now();
-    $this->putJson($this->url, ['entries' => [($this->entry)(26, null, $this->filling, 'Diganti')]])->assertRedirect();
+    $this->putJson($this->url, ['entries' => [($this->entry)(26, null, $this->filling, 'Diganti')], 'base_version' => 1])->assertRedirect();
     $this->assertDatabaseCount('odontogram_entries', 4);
     $rows = OdontogramEntry::query()->where('visit_id', $this->visit->id)->orderBy('id')->get();
     expect($rows->pluck('superseded_at')->map(fn ($at) => $at?->toISOString())->all())
@@ -276,12 +276,12 @@ it('D-179, 03-data-model.md §1: simpan ulang menandai entri lama diganti tanpa 
 });
 
 it('D-179: baris yang sudah diganti tidak ditandai ulang pada simpan berikutnya dan riwayat tetap utuh', function () {
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)]])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)], 'base_version' => 0])->assertRedirect();
     $this->travel(5)->minutes();
     $replacedAt = now();
-    $this->putJson($this->url, ['entries' => [($this->entry)(17, null)]])->assertRedirect();
+    $this->putJson($this->url, ['entries' => [($this->entry)(17, null)], 'base_version' => 1])->assertRedirect();
     $this->travel(5)->minutes();
-    $this->putJson($this->url, ['entries' => [($this->entry)(18, null)]])->assertRedirect();
+    $this->putJson($this->url, ['entries' => [($this->entry)(18, null)], 'base_version' => 2])->assertRedirect();
     $rows = OdontogramEntry::query()->where('visit_id', $this->visit->id)->orderBy('id')->get();
     expect($rows)->toHaveCount(3)
         ->and($rows[0]->superseded_at->equalTo($replacedAt))->toBeTrue()
@@ -291,8 +291,8 @@ it('D-179: baris yang sudah diganti tidak ditandai ulang pada simpan berikutnya 
 });
 
 it('D-179: entries kosong menandai seluruh entri aktif diganti tanpa menghapus satu baris pun', function () {
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)]])->assertRedirect();
-    $this->putJson($this->url, ['entries' => []])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)], 'base_version' => 0])->assertRedirect();
+    $this->putJson($this->url, ['entries' => [], 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseCount('odontogram_entries', 2);
     expect(OdontogramEntry::query()->whereNull('superseded_at')->count())->toBe(0)
         ->and(OdontogramEntry::query()->whereNotNull('superseded_at')->count())->toBe(2)
@@ -301,20 +301,20 @@ it('D-179: entries kosong menandai seluruh entri aktif diganti tanpa menghapus s
 
 it('D-179: kiriman sama (no-op) tidak menandai, menulis, atau mengubah updated_at baris mana pun', function () {
     $entries = [($this->entry)(16, 'occlusal'), ($this->entry)(26, null)];
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => $entries])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => $entries, 'base_version' => 0])->assertRedirect();
     $before = DB::table('odontogram_entries')->orderBy('id')->get()->all();
     $this->travel(5)->minutes();
-    $this->putJson($this->url, ['entries' => array_reverse($entries)])->assertRedirect();
+    $this->putJson($this->url, ['entries' => array_reverse($entries), 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
     expect(DB::table('odontogram_entries')->orderBy('id')->get()->all())->toEqual($before)
         ->and(OdontogramEntry::query()->whereNotNull('superseded_at')->count())->toBe(0);
 });
 
 it('D-179: kegagalan audit membatalkan penandaan diganti dan baris baru', function () {
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)]])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(16, null)], 'base_version' => 0])->assertRedirect();
     Activity::creating(function (): never {
         throw new RuntimeException('audit gagal');
     });
-    expect(fn () => app(SaveOdontogram::class)->handle($this->visit, [($this->entry)(26, null)], $this->owner))->toThrow(RuntimeException::class);
+    expect(fn () => app(SaveOdontogram::class)->handle($this->visit, [($this->entry)(26, null)], $this->owner, 1))->toThrow(RuntimeException::class);
     Activity::flushEventListeners();
     $this->assertDatabaseCount('odontogram_entries', 1);
     expect(OdontogramEntry::query()->sole()->superseded_at)->toBeNull();
@@ -323,7 +323,7 @@ it('D-179: kegagalan audit membatalkan penandaan diganti dan baris baru', functi
 it('D-179: audit old hanya memuat entri aktif walau ada riwayat diganti', function () {
     OdontogramEntry::factory()->superseded()->create(['visit_id' => $this->visit->id, 'tooth_number' => 11, 'tooth_condition_id' => $this->caries->id]);
     OdontogramEntry::factory()->create(['visit_id' => $this->visit->id, 'tooth_number' => 12, 'tooth_condition_id' => $this->caries->id]);
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(11, null)]])->assertRedirect();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [($this->entry)(11, null)], 'base_version' => 0])->assertRedirect();
     expect(Activity::query()->sole()->properties->all())->toEqual([
         'old' => [($this->entry)(12, null)], 'new' => [($this->entry)(11, null)], 'method' => 'direct',
     ]);
@@ -332,7 +332,7 @@ it('D-179: audit old hanya memuat entri aktif walau ada riwayat diganti', functi
 
 it('D-179: set yang sama dengan entri aktif tetap no-op walau ada riwayat diganti yang berbeda', function () {
     OdontogramEntry::factory()->superseded()->create(['visit_id' => $this->visit->id, 'tooth_number' => 11, 'tooth_condition_id' => $this->caries->id]);
-    $this->actingAs($this->owner)->putJson($this->url, ['entries' => []])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->putJson($this->url, ['entries' => [], 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseCount('activity_log', 0);
     $this->assertDatabaseCount('odontogram_entries', 1);
 });

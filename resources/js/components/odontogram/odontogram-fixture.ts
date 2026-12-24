@@ -76,6 +76,7 @@ export function staffOdontogram(
             { value: 'buccal', label: 'Bukal/Labial' },
             { value: 'lingual', label: 'Lingual/Palatal' },
         ],
+        version: 0,
         can: { update: true },
         ...overrides,
     };

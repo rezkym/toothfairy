@@ -32,7 +32,7 @@ import type {
 } from '@/types/assistant-calendar';
 
 type VisitOptions = {
-    onSuccess?: () => void;
+    onSuccess?: (page?: unknown) => void;
     onError?: (errors: Record<string, string>) => void;
     onHttpException?: (response: { status: number }) => boolean | void;
     onFinish?: () => void;
@@ -55,6 +55,21 @@ vi.mock('@inertiajs/react', () => ({
     ),
 }));
 vi.mock('sonner', () => ({ toast }));
+
+/** Jawaban sukses `PATCH` catatan: flash `saved_version` (domains/06-clinical-records/backend.md §3.5). */
+function savedPage(version = 2) {
+    return {
+        flash: {
+            saved_version: {
+                kind: 'medical_record',
+                visit_id: 40,
+                tooth_number: null,
+                follow_up_id: null,
+                version,
+            },
+        },
+    };
+}
 
 // Harapan dari domains/08-assistant-calendar/ui-panels.md §3.11 (D-308, D-312 U1/U2/U4 (e)), domains/08-assistant-calendar/ui-panels.md §3.11 dan domains/08-assistant-calendar/backend.md §1 (rantai PATCH → permintaan →
 // visibilitas, berurutan lewat onSuccess; alasan hanya bila ada perubahan `request_fields`; gagal sebagian; jeda polling;
@@ -432,11 +447,11 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
 
         const [url, body, options] = lastCall(router.patch);
         expect(url).toBe('/staff/visits/40/medical-record');
-        expect(body).toEqual({ complaint: 'Ngilu' });
+        expect(body).toEqual({ complaint: 'Ngilu', base_version: 1 });
         expect(router.put).not.toHaveBeenCalled();
 
         await act(async () => {
-            options.onSuccess?.();
+            options.onSuccess?.(savedPage());
             options.onFinish?.();
         });
         const [putUrl, putBody, putOptions] = lastCall(router.put);
@@ -483,11 +498,14 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
         type('Alasan perubahan', 'Diagnosis dari dokter jaga');
         fireEvent.click(button('Simpan'));
 
-        expect(lastCall(router.patch)[1]).toEqual({ complaint: 'Ngilu' });
+        expect(lastCall(router.patch)[1]).toEqual({
+            complaint: 'Ngilu',
+            base_version: 1,
+        });
         expect(router.post).not.toHaveBeenCalled();
 
         await act(async () => {
-            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onSuccess?.(savedPage());
             lastCall(router.patch)[2].onFinish?.();
         });
         const [url, body, options] = lastCall(router.post);
@@ -524,7 +542,7 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
         type('Alasan perubahan', 'Koreksi');
         fireEvent.click(button('Simpan'));
         await act(async () => {
-            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onSuccess?.(savedPage());
             lastCall(router.patch)[2].onFinish?.();
         });
 
@@ -614,7 +632,7 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
         type('Alasan perubahan', 'Koreksi');
         fireEvent.click(button('Simpan'));
 
-        expect(lastCall(router.patch)[1]).toEqual({});
+        expect(lastCall(router.patch)[1]).toEqual({ base_version: 1 });
         expect(router.post).not.toHaveBeenCalled();
     });
 
@@ -660,7 +678,7 @@ describe('ExamWizardPanel: mode simpan (D-308, D-312 U2)', () => {
         type('Alasan perubahan', 'Koreksi');
         fireEvent.click(button('Simpan'));
         await act(async () => {
-            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onSuccess?.(savedPage());
             lastCall(router.patch)[2].onFinish?.();
         });
         const fetchCount = fetchMock.mock.calls.length;
@@ -892,7 +910,7 @@ describe('ExamWizardPanel: fokus kembali ke pemicu (V4 T6, domains/08-assistant-
         await goToStep(4);
         fireEvent.click(button('Simpan'));
         await act(async () => {
-            lastCall(router.patch)[2].onSuccess?.();
+            lastCall(router.patch)[2].onSuccess?.(savedPage());
             lastCall(router.patch)[2].onFinish?.();
         });
 
@@ -918,5 +936,202 @@ describe('ExamWizardPanel: fokus kembali ke pemicu (V4 T6, domains/08-assistant-
 
         await waitFor(() => expect(panelElement('history')).toBeNull());
         await waitFor(() => expect(document.activeElement).toBe(history));
+    });
+});
+
+const VERSION_CONFLICT =
+    'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.';
+const UNCERTAIN =
+    'Belum pasti tersimpan. Salin isian Anda bila masih diperlukan, lalu muat ulang untuk memeriksanya.';
+const LOAD_FAILED = 'Gagal memuat detail pendaftaran.';
+
+// Harapan: domains/06-clinical-records/spec.md §4.18, domains/08-assistant-calendar/spec.md §4.11, ui-panels.md §3.11 (D-985).
+describe('ExamWizardPanel: versi yang dipegang (PK-40, D-985)', () => {
+    const conflict = () =>
+        wizardPanel().querySelector<HTMLElement>(
+            '[data-test="wizard-conflict"]',
+        );
+    const textareaValue = (label: string) =>
+        (within(wizardPanel()).getByLabelText(label) as HTMLTextAreaElement)
+            .value;
+
+    async function rejectFirstPatch() {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(4);
+        type('Ringkasan pemeriksaan', 'Ketikan asisten');
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onError?.({
+                base_version: VERSION_CONFLICT,
+            });
+            lastCall(router.patch)[2].onFinish?.();
+        });
+    }
+
+    async function reload() {
+        await act(async () => {
+            fireEvent.click(button('Muat ulang'));
+        });
+    }
+
+    it('PATCH mengirim versi catatan saat wizard dibuka', async () => {
+        useWizard({ record_version: 3 });
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(4);
+        fireEvent.click(button('Simpan'));
+
+        expect(lastCall(router.patch)[1]).toEqual({
+            complaint: 'Ngilu',
+            base_version: 3,
+        });
+    });
+
+    it('PATCH pertama ditolak: pesan di tempat galat rantai, rantai berhenti, isian tetap', async () => {
+        useWizard({
+            direct_fields: ['complaint', 'summary'],
+            request_fields: ['diagnosis'],
+        });
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Koreksi');
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onError?.({
+                base_version: VERSION_CONFLICT,
+            });
+            lastCall(router.patch)[2].onFinish?.();
+        });
+
+        expect(conflict()?.textContent).toBe(`${VERSION_CONFLICT}Muat ulang`);
+        expect(document.activeElement).toBe(conflict());
+        expect(router.post).not.toHaveBeenCalled();
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(textareaValue('Alasan perubahan')).toBe('Koreksi');
+        expect(panelElement('wizard')).not.toBeNull();
+    });
+
+    it('sukses tanpa saved_version yang cocok: rantai berhenti, panel tidak ditutup, pesan belum pasti', async () => {
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(4);
+        fireEvent.click(
+            within(wizardPanel()).getByRole('switch', {
+                name: 'Tampilkan ke pasien: Hasil pemeriksaan',
+            }),
+        );
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onSuccess?.({ flash: {} });
+            lastCall(router.patch)[2].onFinish?.();
+        });
+
+        expect(router.put).not.toHaveBeenCalled();
+        expect(conflict()?.textContent).toBe(`${UNCERTAIN}Muat ulang`);
+        expect(button('Simpan').hasAttribute('disabled')).toBe(false);
+        expect(spies.onSavingChange).toHaveBeenLastCalledWith(false);
+        expect(panelElement('wizard')).not.toBeNull();
+    });
+
+    it('unggah berkas memuat ulang detail tetapi tidak mengganti versi yang dipegang', async () => {
+        await openWizard(3);
+        detail = detailFixture({
+            wizard: wizardFixture({ record_version: 9 }),
+        });
+        fireEvent.change(within(wizardPanel()).getByLabelText('Pilih berkas'), {
+            target: { files: [new File(['x'], 'foto.png')] },
+        });
+        const fetchCount = fetchMock.mock.calls.length;
+        await act(async () => lastCall(router.post)[2].onSuccess?.());
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.length).toBeGreaterThan(fetchCount),
+        );
+        await goToStepFrom(3, 4);
+        type('Ringkasan pemeriksaan', 'Sudah ditambal');
+        fireEvent.click(button('Simpan'));
+
+        expect(lastCall(router.patch)[1]).toMatchObject({ base_version: 1 });
+    });
+
+    it('PATCH berhasil lalu permintaan gagal: Simpan berikutnya memakai versi baru dari flash', async () => {
+        useWizard({
+            direct_fields: ['complaint'],
+            request_fields: ['diagnosis'],
+        });
+        await openWizard();
+        type('Keluhan', 'Ngilu');
+        await goToStep(2);
+        type('Diagnosis', 'Karies');
+        await goToStepFrom(2, 4);
+        type('Alasan perubahan', 'Koreksi');
+        fireEvent.click(button('Simpan'));
+        await act(async () => {
+            lastCall(router.patch)[2].onSuccess?.(savedPage(2));
+            lastCall(router.patch)[2].onFinish?.();
+        });
+        await act(async () => {
+            lastCall(router.post)[2].onError?.({
+                change_request: 'Catatan sedang diubah dokter.',
+            });
+            lastCall(router.post)[2].onFinish?.();
+        });
+        fireEvent.click(button('Simpan'));
+
+        // Catatan fixture masih berisi keluhan lama, jadi PATCH dikirim lagi, kini dengan versi 2.
+        expect(lastCall(router.patch)[1]).toMatchObject({ base_version: 2 });
+    });
+
+    it('"Muat ulang" memasang ulang isi sesudah data datang, di langkah yang sama, fokus ke judul langkah', async () => {
+        await rejectFirstPatch();
+        detail = detailFixture({
+            wizard: wizardFixture({
+                record_version: 5,
+                record: {
+                    ...wizardFixture().record!,
+                    summary: 'Ringkasan dokter',
+                },
+            }),
+        });
+        await reload();
+
+        await waitFor(() =>
+            expect(textareaValue('Ringkasan pemeriksaan')).toBe(
+                'Ringkasan dokter',
+            ),
+        );
+        expect(conflict()).toBeNull();
+        expect(document.activeElement).toBe(
+            within(wizardPanel()).getByRole('heading', {
+                level: 3,
+                name: STEP_TITLES[3],
+            }),
+        );
+        type('Ringkasan pemeriksaan', 'Ringkasan baru');
+        fireEvent.click(button('Simpan'));
+        expect(lastCall(router.patch)[1]).toMatchObject({ base_version: 5 });
+    });
+
+    it('"Muat ulang" yang gagal memuat mempertahankan isian dan bisa ditekan lagi', async () => {
+        await rejectFirstPatch();
+        fetchMock.mockImplementationOnce(async () => jsonResponse({}, 500));
+        await reload();
+
+        await waitFor(() =>
+            expect(conflict()?.textContent).toBe(
+                `${VERSION_CONFLICT}${LOAD_FAILED}Muat ulang`,
+            ),
+        );
+        expect(textareaValue('Ringkasan pemeriksaan')).toBe('Ketikan asisten');
+
+        detail = detailFixture({
+            wizard: wizardFixture({ record_version: 5 }),
+        });
+        await reload();
+        await waitFor(() => expect(conflict()).toBeNull());
+        expect(textareaValue('Ringkasan pemeriksaan')).toBe('');
     });
 });

@@ -137,7 +137,7 @@ it('D-308 U2: tanpa kunjungan wizard nonaktif dengan alasan dan data kosong', fu
     expect($wizard)->toBe([
         'active' => false, 'reason' => 'Catatan pemeriksaan bisa diisi setelah pasien dipanggil.', 'mode' => null,
         'direct_fields' => [], 'request_fields' => [], 'can_manage_visibility' => false, 'can_manage_files' => false,
-        'has_record' => false, 'has_content' => false, 'record' => null, 'fields' => [], 'files' => [],
+        'has_record' => false, 'has_content' => false, 'record' => null, 'record_version' => 0, 'fields' => [], 'files' => [],
     ]);
 });
 
@@ -237,14 +237,24 @@ it('D-308: files hanya bila can_manage_files, bentuk StaffMedicalFile', function
         'uploaded_by_name' => $this->assistant->name, 'download_url' => '/files/'.$media->id.'/download']);
 });
 
-it('D-382: wizard aktif hanya memuat key kontrak domains/08-assistant-calendar/backend.md §5 (JSON wizard), tanpa record_version dan latest_change_request', function () {
+it('D-382: wizard aktif hanya memuat key kontrak domains/08-assistant-calendar/backend.md §5 (JSON wizard), tanpa latest_change_request', function () {
     $visit = ($this->visitOf)($this->appointment);
     MedicalRecord::factory()->create(['visit_id' => $visit->id, 'complaint' => 'Sakit gigi']);
 
     expect(array_keys(($this->detail)()['wizard']))->toBe([
         'active', 'reason', 'mode', 'direct_fields', 'request_fields', 'can_manage_visibility', 'can_manage_files',
-        'has_record', 'has_content', 'record', 'fields', 'files',
+        'has_record', 'has_content', 'record', 'record_version', 'fields', 'files',
     ]);
+});
+
+it('PK-40, domains/08-assistant-calendar/spec.md §4.11 butir 8: wizard membawa record_version catatan, nol bila catatan belum ada atau wizard tidak aktif', function () {
+    expect(($this->detail)()['wizard'])->toMatchArray(['active' => false, 'record_version' => 0]);
+
+    $visit = ($this->visitOf)($this->appointment);
+    expect(($this->detail)()['wizard'])->toMatchArray(['active' => true, 'record_version' => 0]);
+
+    MedicalRecord::factory()->create(['visit_id' => $visit->id, 'version' => 5]);
+    expect(($this->detail)()['wizard']['record_version'])->toBe(5);
 });
 
 it('NFR-08, domains/08-assistant-calendar/data.md §2 (Anggaran query), keputusan orchestrator (opsi A): query detail konstan terhadap lampiran, permintaan, dan delegasi, tanpa N+1, ≤ 40', function () {

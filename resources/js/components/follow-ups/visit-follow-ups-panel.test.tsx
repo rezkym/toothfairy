@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import {
     afterEach,
     beforeEach,
@@ -94,6 +100,33 @@ describe('VisitFollowUpsPanel (domains/06-clinical-records/ui.md §2.3, D-189, D
         expect(document.getElementById('due_on')?.textContent).toBe(
             '18 Nov 2036',
         );
+    });
+
+    // design/06-accessibility.md §Fokus keyboard, ui.md §2.3 (D-985): "Muat ulang" memasang ulang halaman; fokusnya milik tab aktif.
+    it('panel yang dibuang selagi sheet terbuka tidak merebut fokus ke pemicu di panel baru', async () => {
+        const panel = (key: number) => (
+            <VisitFollowUpsPanel
+                key={key}
+                visitId={12}
+                patientName="Siti Aminah"
+                branchTimezone="Asia/Jakarta"
+                canUpdate
+                followUps={[staffFollowUp()]}
+            />
+        );
+        const view = render(panel(1));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Ubah jadwal kontrol Selasa, 18 November 2036',
+            }),
+        );
+
+        view.rerender(panel(2));
+        await act(
+            () => new Promise<void>((resolve) => setTimeout(resolve, 20)),
+        );
+
+        expect(document.activeElement).toBe(document.body);
     });
 
     it('tanpa hak (asisten): alert info, tanpa tombol tambah dan tanpa aksi baris, daftar tetap tampil', () => {

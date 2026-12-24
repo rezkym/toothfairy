@@ -14,21 +14,46 @@ import {
     staffMedicalRecord,
 } from '@/components/visits/staff-visit-fixture';
 
-const post = vi.hoisted(() => vi.fn());
+type SavedPage = { flash: { saved_version?: Record<string, unknown> } };
+type FormCallbacks = {
+    transform?: (data: Record<string, unknown>) => Record<string, unknown>;
+    onStart?: () => void;
+    onSuccess?: (page: SavedPage) => void;
+};
+
+const { post, visit, form } = vi.hoisted(() => ({
+    post: vi.fn(),
+    visit: vi.fn(),
+    form: {
+        callbacks: {} as FormCallbacks,
+        errors: {} as Record<string, string>,
+    },
+}));
 
 vi.mock('@inertiajs/react', () => ({
-    router: { post },
+    router: { post, visit },
     Form: ({
         children,
         options: _options,
+        transform,
+        onStart,
+        onSuccess,
         ...props
-    }: {
+    }: FormCallbacks & {
         children: (state: {
             processing: boolean;
             errors: Record<string, string>;
         }) => ReactNode;
         options?: unknown;
-    }) => <form {...props}>{children({ processing: false, errors: {} })}</form>,
+    }) => {
+        form.callbacks = { transform, onStart, onSuccess };
+
+        return (
+            <form {...props}>
+                {children({ processing: false, errors: form.errors })}
+            </form>
+        );
+    },
 }));
 
 // Harapan: domains/06-clinical-records/ui.md §2.1 baris `staff/visits/show` ("Dokter/delegasi: Simpan. Asisten tanpa delegasi: Ajukan perubahan"),
@@ -41,6 +66,8 @@ vi.mock('@inertiajs/react', () => ({
 afterEach(() => {
     cleanup();
     post.mockReset();
+    visit.mockReset();
+    form.errors = {};
 });
 
 function renderForm(canSave: boolean, canRequestChange: boolean) {
@@ -185,5 +212,141 @@ describe('MedicalRecordForm (D-168, D-177)', () => {
                 ),
             ].map((chip) => chip.textContent),
         ).toEqual(['Catatan internal']);
+    });
+});
+
+const VERSION_CONFLICT =
+    'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.';
+const UNCERTAIN =
+    'Belum pasti tersimpan. Salin isian Anda bila masih diperlukan, lalu muat ulang untuk memeriksanya.';
+
+// Harapan: domains/06-clinical-records/spec.md §4.18, backend.md §3.5, ui.md §2.1 (D-985): versi dipegang dari saat layar
+// dibuka, diganti hanya dari `saved_version` simpanan sendiri; ditolak atau belum pasti → pesan dengan "Muat ulang".
+describe('MedicalRecordForm: versi yang dipegang (PK-40, D-985)', () => {
+    const element = (medicalRecord = staffMedicalRecord()) => (
+        <MedicalRecordForm
+            visitId={12}
+            patientName="Siti Aminah"
+            fields={medicalRecordFields()}
+            medicalRecord={medicalRecord}
+            canSave
+            canRequestChange
+        />
+    );
+    const sentVersion = () =>
+        form.callbacks.transform?.({ complaint: 'x' }).base_version;
+    const savedPage = (version: number): SavedPage => ({
+        flash: {
+            saved_version: {
+                kind: 'medical_record',
+                visit_id: 12,
+                tooth_number: null,
+                follow_up_id: null,
+                version,
+            },
+        },
+    });
+    const latest = () =>
+        staffMedicalRecord({
+            version: 5,
+            complaint: 'Diubah dokter',
+            diagnosis: 'Pulpitis',
+        });
+    const alert = () =>
+        document.querySelector<HTMLElement>(
+            '[data-test="medical-record-conflict"]',
+        );
+
+    it('mengirim versi saat layar dibuka; 0 bila catatan belum ada', () => {
+        const view = render(element());
+
+        expect(sentVersion()).toBe(1);
+        expect(form.callbacks.transform?.({ complaint: 'x' }).complaint).toBe(
+            'x',
+        );
+
+        view.unmount();
+        render(element(staffMedicalRecord({ version: null })));
+        expect(sentVersion()).toBe(0);
+    });
+
+    it('ditolak lalu props berubah: versi lama tetap dikirim, isian yang diketik tidak ikut berubah, pesan di atas tombol dengan "Muat ulang"', () => {
+        const view = render(element());
+        fireEvent.change(textarea('complaint'), {
+            target: { value: 'Ketikan asisten' },
+        });
+        act(() => {
+            form.callbacks.onStart?.();
+        });
+        form.errors = { base_version: VERSION_CONFLICT };
+        view.rerender(element(latest()));
+
+        expect(sentVersion()).toBe(1);
+        expect(textarea('complaint').value).toBe('Ketikan asisten');
+        // Isian yang tidak disentuh mengikuti isi terbaru; simpan tetap ditolak karena versinya lama.
+        expect(textarea('diagnosis').value).toBe('Pulpitis');
+        expect(alert()?.textContent).toBe(`${VERSION_CONFLICT}Muat ulang`);
+        expect(document.activeElement).toBe(alert());
+        expect(
+            alert()?.nextElementSibling?.querySelector(
+                '[data-test="save-medical-record-button"]',
+            ),
+        ).not.toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Muat ulang' }));
+        expect(visit).toHaveBeenCalledWith(
+            window.location.href,
+            expect.objectContaining({
+                preserveState: false,
+                preserveScroll: true,
+                replace: true,
+            }),
+        );
+    });
+
+    it('sukses memakai versi dari flash walau props berisi versi lebih baru', () => {
+        const view = render(element());
+        act(() => {
+            form.callbacks.onSuccess?.(savedPage(2));
+        });
+        view.rerender(element(latest()));
+
+        expect(sentVersion()).toBe(2);
+        expect(alert()).toBeNull();
+    });
+
+    it('sukses tanpa saved_version yang cocok: pesan belum pasti dan versi lama', () => {
+        render(element());
+        act(() => {
+            form.callbacks.onSuccess?.({ flash: {} });
+        });
+
+        expect(alert()?.textContent).toBe(`${UNCERTAIN}Muat ulang`);
+        expect(sentVersion()).toBe(1);
+    });
+
+    it('sesudah "Ajukan perubahan" isi dan versi sama-sama terbaru', () => {
+        const view = render(element());
+        fireEvent.change(textarea('complaint'), {
+            target: { value: 'Ketikan asisten' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ajukan perubahan' }),
+        );
+        fireEvent.change(screen.getByLabelText('Alasan perubahan'), {
+            target: { value: 'Keluhan tambahan.' },
+        });
+        fireEvent.click(
+            document.querySelector<HTMLButtonElement>(
+                '[data-test="confirm-request-change-button"]',
+            )!,
+        );
+        view.rerender(element(latest()));
+        act(() => {
+            post.mock.calls[0][2].onSuccess();
+        });
+
+        expect(textarea('complaint').value).toBe('Diubah dokter');
+        expect(sentVersion()).toBe(5);
     });
 });

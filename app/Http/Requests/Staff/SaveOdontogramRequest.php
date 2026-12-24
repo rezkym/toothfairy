@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Staff;
 
 use App\Models\Visit;
+use App\Support\ClinicalVersion;
 use App\Support\OdontogramEntries;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -20,13 +21,13 @@ class SaveOdontogramRequest extends FormRequest
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
-        return OdontogramEntries::rules('entries');
+        return [...OdontogramEntries::rules('entries'), ...ClinicalVersion::rules()];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return OdontogramEntries::messages('entries');
+        return [...OdontogramEntries::messages('entries'), ...ClinicalVersion::messages()];
     }
 
     /** @return list<callable(Validator): void> */

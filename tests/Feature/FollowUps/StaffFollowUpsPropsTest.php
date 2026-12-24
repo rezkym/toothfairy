@@ -15,7 +15,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 // Props tab Kontrol petugas [D-189, MT-T6.8-02, MED-07, D-188]: `follow_ups` (+ `can_update_follow_ups`) di staff/visits/show dan staff/patients/show.
-const STAFF_FOLLOW_UP_KEYS = ['id', 'due_on', 'note', 'status', 'status_label', 'can_update'];
+const STAFF_FOLLOW_UP_KEYS = ['id', 'due_on', 'note', 'status', 'status_label', 'can_update', 'version'];
 
 beforeEach(function () {
     $this->withoutVite();
@@ -43,6 +43,7 @@ beforeEach(function () {
     $this->item = fn (FollowUp $followUp, bool $canUpdate) => [
         'id' => $followUp->id, 'due_on' => $followUp->due_on?->toDateString(), 'note' => $followUp->note,
         'status' => $followUp->status->value, 'status_label' => $followUp->status->label(), 'can_update' => $canUpdate,
+        'version' => (int) DB::table('follow_ups')->where('id', $followUp->id)->value('version'),
     ];
     $this->visitUrl = fn (?Visit $visit = null): string => '/staff/visits/'.($visit ?? $this->visit)->id;
     $this->patientUrl = fn (): string => route('staff.patients.show', ['patient' => $this->patient, 'tab' => 'follow-ups']);
@@ -59,6 +60,14 @@ it('MED-07, D-189: visits/show mengirim follow_ups kunjungan itu (id turun) deng
             ->where('follow_ups', [($this->item)($cancelled, false), ($this->item)($done, false), ($this->item)($first, true)])
             ->where('can_update_follow_ups', true))->assertDontSee('Kunjungan Lain')->inertiaProps();
     expect(array_keys($props['follow_ups'][0]))->toBe(STAFF_FOLLOW_UP_KEYS);
+});
+
+it('PK-40: baris tindak lanjut membawa versi simpanannya di kedua halaman', function () {
+    $followUp = ($this->followUp)($this->visit, ['note' => 'Sudah diubah dua kali']);
+    DB::table('follow_ups')->where('id', $followUp->id)->update(['version' => 3]);
+
+    $this->actingAs($this->owner)->get(($this->visitUrl)())->assertInertia(fn (Assert $page) => $page->where('follow_ups.0.version', 3));
+    $this->get(($this->patientUrl)())->assertInertia(fn (Assert $page) => $page->where('follow_ups.data.0.version', 3));
 });
 
 it('MED-07, D-189: visits/show tanpa tindak lanjut mengirim follow_ups kosong', function () {

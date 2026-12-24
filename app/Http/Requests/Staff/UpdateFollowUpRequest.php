@@ -4,6 +4,7 @@ namespace App\Http\Requests\Staff;
 
 use App\Enums\FollowUpStatus;
 use App\Models\FollowUp;
+use App\Support\ClinicalVersion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,14 @@ class UpdateFollowUpRequest extends FormRequest
             'due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'note' => ['sometimes', 'nullable', 'string'],
             'status' => ['sometimes', 'required', Rule::enum(FollowUpStatus::class)],
+            ...ClinicalVersion::rules(),
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ClinicalVersion::messages();
     }
 
     /** @return array<string, string> */

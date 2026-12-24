@@ -123,7 +123,7 @@ it('MED-04/06, D-169/175: sebagian delegasi tetap boleh mengajukan seluruh diff 
     ($this->delegate)(['diagnosis']);
     $proposed = ['diagnosis' => 'Diagnosis usulan privat', 'treatment' => 'Tindakan usulan'];
     $before = $this->record->refresh()->getRawOriginal();
-    $this->actingAs($this->assistant)->patchJson('/staff/visits/'.$this->visit->id.'/medical-record', $proposed)
+    $this->actingAs($this->assistant)->patchJson('/staff/visits/'.$this->visit->id.'/medical-record', [...$proposed, 'base_version' => 4])
         ->assertUnprocessable()->assertJsonPath('errors.treatment.0', 'Anda tidak memiliki izin delegasi untuk mengubah Tindakan.');
     $this->postJson($this->url, ['proposed_values' => $proposed, 'reason' => 'Alasan'])->assertRedirect()->assertSessionHasNoErrors();
     expect(MedicalChangeRequest::query()->sole()->proposed_values)->toBe($proposed)

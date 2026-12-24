@@ -56,7 +56,7 @@ Semua di `app/Http/Requests/Staff/` kecuali disebut lain. `authorize()` memanggi
 
 | Kelas | Aturan |
 |---|---|
-| `SaveMedicalRecordRequest` | Gate `updateMedicalRecord`. Untuk setiap field catatan (delapan field teks): `sometimes`, `nullable`, `string`. Key lain tidak divalidasi dan diabaikan Action. |
+| `SaveMedicalRecordRequest` | Gate `updateMedicalRecord`. Untuk setiap field catatan (delapan field teks): `sometimes`, `nullable`, `string`. `base_version`: aturan cek versi (§3.5). Key lain tidak divalidasi dan diabaikan Action. |
 | `UpdateMedicalRecordVisibilityRequest` | Gate `updateVisibility`. `field`: `bail`, `required`, enum `MedicalRecordField`. `is_visible_to_patient`: `required`, `boolean`. |
 | `RequestMedicalRecordChangeRequest` | Gate `create` pada `MedicalChangeRequest` untuk kunjungan. `proposed_values`: `required`, `array`, kunci hanya delapan field teks atau `odontogram` (selain itu galat `change_request_invalid_field`). Tiap field teks `nullable`, `string`. `proposed_values.odontogram`: opsional, aturan dan pesan entri odontogram milik [07](../07-odontogram/backend.md#2-formrequest). `reason`: `required`, `string`. |
 | `ApproveMedicalChangeRequest` | Gate `approve` pada permintaan; tanpa isian. |
@@ -65,7 +65,7 @@ Semua di `app/Http/Requests/Staff/` kecuali disebut lain. `authorize()` memanggi
 | `StoreMedicalFilesRequest` | Gate `uploadMedicalFile`. `files`: `bail`, `required`, `array`, `min:1`. `files.*`: `bail`, `required`, `file`, `mimes:jpg,jpeg,png,pdf`, `mimetypes:image/jpeg,image/png,application/pdf`, `max:` `config('clinic.medical_file_max_kilobytes')` (10240). |
 | `UpdateMedicalFileVisibilityRequest` | Gate `updateVisibility` pada media. `is_visible_to_patient`: `required`, `boolean`. |
 | `StoreFollowUpRequest` | Gate `updateFollowUp`. `due_on`: `nullable`, `date_format:Y-m-d`. `note`: `nullable`, `string`. |
-| `UpdateFollowUpRequest` | Gate `update` pada tindak lanjut. `due_on` dan `note`: `sometimes`, `nullable` (format sama). `status`: `sometimes`, `required`, enum `FollowUpStatus`; nama atribut galat "Status tindak lanjut". |
+| `UpdateFollowUpRequest` | Gate `update` pada tindak lanjut. `due_on` dan `note`: `sometimes`, `nullable` (format sama). `status`: `sometimes`, `required`, enum `FollowUpStatus`; nama atribut galat "Status tindak lanjut". `base_version`: aturan cek versi (§3.5). |
 | `GrantMedicalEditDelegationRequest` | Gate `create`. `assistant_user_id`, `branch_id`: `required`, `integer`. `allowed_fields`: `present`, `array`; tanpa duplikat; tiap nilai enum `MedicalRecordField`; berisi `internal_note` → `delegations.internal_note_not_allowed`; kosong tanpa `can_manage_visibility` → `delegations.fields_required`. `can_manage_visibility`: `sometimes`, `boolean`. `valid_until`: `required`, `date`, `after:` waktu sekarang, `before_or_equal:` `MedicalEditDelegation::maxValidUntil()` (paling lama 30 hari; teks `validation.custom.valid_until.before_or_equal`). |
 | `RevokeMedicalEditDelegationRequest` | Gate `revoke`; tanpa isian. |
 | `RequestMedicalEditDelegationRequest` | Gate `create` pada permintaan delegasi. `doctor_id`, `branch_id`: `required`, `integer`. `requested_fields`: aturan sama dengan `allowed_fields`. `requested_valid_until`: `required`, `date`, `after:` waktu sekarang (masa berlaku wajib), `before_or_equal:` `MedicalEditDelegation::maxValidUntil()` (teks `validation.custom.requested_valid_until.before_or_equal`). `can_manage_visibility`: `sometimes`, `boolean`. `reason`: `required`, `string`. |
@@ -73,10 +73,6 @@ Semua di `app/Http/Requests/Staff/` kecuali disebut lain. `authorize()` memanggi
 | `RejectMedicalEditDelegationRequest` | Gate `reject`; `review_note`: `required`, `string`. |
 | `DelegationIndexRequest` | Query `delegations_q`, `requests_q`, `my_delegations_q`, `my_requests_q` (pencarian per daftar), `*_per_page`, dan urut per daftar (`delegations_sort`/`_direction`, dst.; kolom `assistant` atau `doctor`, `branch`, `valid_until`; bawaan `id` turun). Izin diperiksa controller. |
 | `Patient`: `PatientSearchListRequest` (daftar kunjungan dan kontrol pasien) | `q` dan `per_page` umum (milik daftar berpaginasi, lihat di bawah). |
-
-Aturan yang diputuskan dan belum ada di FormRequest di atas (pekerjaan kode terpisah tercatat di [09-open-items](../../09-open-items.md)):
-
-- Cek versi simpanan klinis ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)): `SaveMedicalRecordRequest`, `StoreFollowUpRequest`, dan `UpdateFollowUpRequest` menerima versi yang dibuka klien. Keadaan sekarang: `SaveMedicalRecordRequest.php:20–23` hanya berisi aturan delapan field teks.
 
 Aturan umum daftar berpaginasi: jumlah baris dipilih dari `ListPagination::PER_PAGE_OPTIONS` (10, 20, 25, 30, 40, 50), bawaan 10; nilai di luar pilihan memakai bawaan, hanya nilai non-bilangan-bulat ditolak. Aturan lengkap milik [05-code-style](../../05-code-style.md) dan [design/04-components](../../design/04-components/README.md).
 
@@ -88,12 +84,12 @@ Semua Action berjalan dalam transaksi; urutan kunci dan alasannya ada di [data.m
 
 | Action | Perilaku |
 |---|---|
-| `SaveMedicalRecord` | Kunci kunjungan, otorisasi ulang `updateMedicalRecord`, kunci catatan (atau catatan baru). Hanya delapan field (`FIELDS`) yang diisi. Pelaku yang bertindak sebagai asisten pada kunjungan ini (`VisitPolicy::actsAsAssistant`, §4.1) → `method = delegation`; selain itu `method = direct`. Jalur delegasi memakai `authorizeDelegatedChanges`: baca delegasi berlaku (kunci), tolak bila kosong (`AuthorizationException`), lalu tolak seluruh simpan dengan 422 `field_not_delegated` bila ada field berubah yang tidak tercakup gabungan delegasi (hanya `DELEGABLE_FIELDS`, tanpa `internal_note`). Catatan baru: field kosong bukan perubahan. Simpan bila catatan baru atau ada perubahan nyata: `version` = 1 (baru) atau +1, `updated_by_user_id`, audit `save_medical_record`. Tanpa perubahan: tidak menulis dan tidak mengaudit. |
+| `SaveMedicalRecord` | Menerima `base_version`. Kunci kunjungan, otorisasi ulang `updateMedicalRecord`, baca catatan tanpa kunci baris (atau catatan baru; [data.md §3](data.md#3-transaksi--locking)), lalu bandingkan versi (0 bila catatan belum ada, §3.5). Hanya delapan field (`FIELDS`) yang diisi. Pelaku yang bertindak sebagai asisten pada kunjungan ini (`VisitPolicy::actsAsAssistant`, §4.1) → `method = delegation`; selain itu `method = direct`. Jalur delegasi memakai `authorizeDelegatedChanges`: baca delegasi berlaku (kunci), tolak bila kosong (`AuthorizationException`), lalu tolak seluruh simpan dengan 422 `field_not_delegated` bila ada field berubah yang tidak tercakup gabungan delegasi (hanya `DELEGABLE_FIELDS`, tanpa `internal_note`). Catatan baru: field kosong bukan perubahan. Simpan bila catatan baru atau ada perubahan nyata: `version` = 1 (baru) atau +1, `updated_by_user_id`, audit `save_medical_record`. Tanpa perubahan: tidak menulis dan tidak mengaudit. |
 | `UpdateMedicalRecordVisibility` | Kunci kunjungan, otorisasi `updateVisibility`; `internal_note` ditolak (`visibility_internal_note`); catatan harus ada (`visibility_record_unavailable`); jalur delegasi membaca delegasi ber-`can_manage_visibility` (kunci); upsert baris visibilitas bila nilai efektif berbeda; audit `update_medical_record_visibility`. |
 | `RequestMedicalRecordChange` | Kunci kunjungan dan catatan (catatan harus ada: `change_request_record_unavailable`). Memilih hanya field teks yang beda dari catatan; `odontogram` dibandingkan dengan entri kunjungan (bentuk kanonik) dan snapshot disimpan di `before_values`. Tanpa beda: `change_request_no_changes`. Seluruhnya sudah tercakup delegasi (gabungan, hanya `DELEGABLE_FIELDS` dan `odontogram`): `change_request_delegated`. Membuat permintaan `pending` dengan `base_version`; notifikasi `MedicalChangeRequestSubmitted` ke pengguna dokter pemilik setelah commit. |
 | `ApproveMedicalChangeRequest` | Menentukan `visit_id` sebelum transaksi; di transaksi: kunci kunjungan, catatan, permintaan; otorisasi `approve`; hanya `pending` (`change_request_already_reviewed`). Konflik bila `record.version != base_version` atau (ada `odontogram` di usulan dan entri kunjungan kini berbeda dari snapshot `before_values.odontogram`). Tanpa konflik: terapkan perubahan teks (versi +1, audit `save_medical_record`, `method = approval`, `change_request_id`) dan odontogram lewat `SaveOdontogram::replace` (kondisi gigi harus aktif, selain itu `change_request_condition_unavailable`); status `approved`. Konflik: status `conflict`, audit `conflict_medical_change_request`. Mengisi `reviewed_by_user_id`, `reviewed_at`; notifikasi `MedicalChangeRequestReviewed` ke pengaju. |
 | `RejectMedicalChangeRequest` | Kunci sama; otorisasi `reject`; hanya `pending`; `review_note` wajib; status `rejected`; audit `reject_medical_change_request`; notifikasi `MedicalChangeRequestReviewed`. |
-| `SaveFollowUp` | Kunci kunjungan (dan baris tindak lanjut bila mengubah); otorisasi `updateFollowUp`. Tindak lanjut baru: `due_on`, `note` saja, status `scheduled`, menyalin `patient_id` dan `doctor_id`, `created_by_user_id` = pelaku. Ubah: `due_on`, `note`, `status`. Tanpa beda nyata (untuk yang sudah ada): kembalikan tanpa tulis, audit, atau notifikasi. Validasi: yang sudah `completed` atau `cancelled` → `follow-ups.final`; `due_on` dan `note` kosong keduanya → `due_on_or_note_required`; `due_on` baru atau berubah lebih awal dari hari ini di zona cabang kunjungan → `due_on_past`. Audit `save_follow_up` (`method = direct`). Notifikasi `FollowUpScheduled` ke pemilik akun pasien setelah commit, kecuali status akhir `completed` atau tanpa akun pasien. |
+| `SaveFollowUp` | Kunci kunjungan (dan baris tindak lanjut bila mengubah); otorisasi `updateFollowUp`. Saat mengubah, `base_version` dibandingkan dengan `follow_ups.version` sebelum pemeriksaan lain (§3.5); perubahan nyata menaikkan versi satu, tindak lanjut baru versi 1. Tindak lanjut baru: `due_on`, `note` saja, status `scheduled`, menyalin `patient_id` dan `doctor_id`, `created_by_user_id` = pelaku. Ubah: `due_on`, `note`, `status`. Tanpa beda nyata (untuk yang sudah ada): kembalikan tanpa tulis, audit, atau notifikasi. Validasi: yang sudah `completed` atau `cancelled` → `follow-ups.final`; `due_on` dan `note` kosong keduanya → `due_on_or_note_required`; `due_on` baru atau berubah lebih awal dari hari ini di zona cabang kunjungan → `due_on_past`. Audit `save_follow_up` (`method = direct`). Notifikasi `FollowUpScheduled` ke pemilik akun pasien setelah commit, kecuali status akhir `completed` atau tanpa akun pasien. |
 | `LogCrossDoctorHistoryRead` | Hanya untuk pembaca berperan dokter yang tidak bertindak sebagai asisten pada kunjungan itu (`actsAsAssistant`). Menulis satu baris audit `view_cross_doctor_history` bila kunjungan milik dokter lain atau kondisi odontogram terakhir memuat entri dokter lain; properti `patient_id`, `doctor_ids`, `sources` (`visit`, `odontogram_latest`). Tanpa isi klinis, tanpa deduplikasi. |
 | `PrintVisitSummary` | Membuat PDF (`pdf.visit-summary`, A4) lebih dulu, lalu dalam satu transaksi memanggil `LogCrossDoctorHistoryRead` (sumber `visit`; `latest` kosong) dan menulis `print_visit_summary` (properti `patient_id`). |
 | `SaveOdontogram` | Milik [07](../07-odontogram/backend.md#3-action); domain ini memakainya dari `ApproveMedicalChangeRequest`. |
@@ -120,6 +116,24 @@ Semua Action berjalan dalam transaksi; urutan kunci dan alasannya ada di [data.m
 ### 3.4 Nomor RM
 
 `CreatePatient`, `GenerateMedicalRecordNumber`, dan `ReserveNextNumber` ([app/Actions/Patients/CreatePatient.php](../01-auth-account/backend.md), `app/Actions/Patients/GenerateMedicalRecordNumber.php`, `app/Actions/Numbering/ReserveNextNumber.php`): lihat [data.md §3](data.md#3-transaksi--locking).
+
+### 3.5 Cek versi simpanan klinis
+
+`app/Support/ClinicalVersion.php` dipakai semua jalur simpan klinis (aturan: [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)):
+
+- `rules()` dan `messages()`: `base_version` `required`, `integer`, `min:0`; ketiga pelanggaran memakai `medical-records.version_missing`.
+- `ensureCurrent($currentVersion, $baseVersion)`: berbeda → `ValidationException` pada kunci `base_version` (`medical-records.version_conflict`).
+- `flashSaved(...)`: flash Inertia `saved_version` setelah simpan berhasil, termasuk simpan tanpa perubahan; `version` diambil dari hasil Action. Simpan yang ditolak dan pembuatan tindak lanjut baru tidak mengirimnya.
+
+Bentuk `saved_version` selalu lima kunci:
+
+| Kunci | Isi |
+|---|---|
+| `kind` | `medical_record`, `odontogram`, `periodontal`, atau `follow_up` |
+| `visit_id` | kunjungan yang disimpan |
+| `tooth_number` | nomor gigi untuk `periodontal`; selain itu `null` |
+| `follow_up_id` | id tindak lanjut untuk `follow_up`; selain itu `null` |
+| `version` | versi sesudah simpan |
 
 ## 4. Policy & otorisasi
 
@@ -178,7 +192,7 @@ Semua keluaran lewat Resource dengan whitelist; tidak ada model mentah di props.
 | `history` | Daftar `StaffVisitHistoryResource` (`id`, `started_at`, `doctor_name`, `branch_name`, `branch_timezone`): kunjungan lain pasien itu oleh dokter selain pembaca, terbaru dulu (`started_at` turun, lalu `id` turun), tanpa paginasi; hanya untuk pelaku yang bertindak sebagai dokter pada kunjungan ini (bukan `actsAsAssistant`), selain itu `[]`. |
 | `visibility` | `StaffVisibilityResource`: `fields` (tanpa `internal_note`, delapan butir sisanya termasuk `odontogram`), `can_update`, `record_exists`, `request_permission_url` (tidak `null` hanya bagi asisten tanpa `can_update`, dengan `medical-records.request-change` dan penugasan aktif; berisi tautan ke `staff.delegations.index` dengan isian awal `request_doctor_id`, `request_branch_id`, `request_can_manage_visibility`). |
 | `files`, `can_manage_files` | `StaffMedicalFileResource::listFor`; tanpa izin kelola lampiran: `files = []` dan `can_manage_files = false` (nama dan ukuran berkas tidak dikirim). Item: `id`, `name`, `size`, `mime_type`, `created_at`, `uploaded_by_name` (`null` bila tak dikenal), `visible_to_patient`, `download_url` (relatif ke `files.download`). Urut terbaru dulu (`created_at` turun, lalu `id` turun), tanpa paginasi. |
-| `follow_ups`, `can_update_follow_ups` | `StaffFollowUpResource::listFor`: `id`, `due_on`, `note`, `status`, `status_label`, `can_update` (hanya bila hak ubah dan status `scheduled`). Urut `id` turun. |
+| `follow_ups`, `can_update_follow_ups` | `StaffFollowUpResource::listFor`: `id`, `due_on`, `note`, `status`, `status_label`, `can_update` (hanya bila hak ubah dan status `scheduled`), `version`. Urut `id` turun. |
 
 Sebelum render, `LogCrossDoctorHistoryRead` ditulis (gagal menulis berarti permintaan gagal).
 
@@ -244,6 +258,8 @@ Galat validasi berbentuk 422 dengan kunci pesan di `lang/id/`. Teks toast sukses
 | `visibility_internal_note` | Catatan internal tidak pernah dapat ditampilkan kepada pasien. |
 | `visibility_record_unavailable` | Catatan medis kunjungan ini belum tersedia. Simpan catatan medis terlebih dahulu agar pengaturan tampilan dapat disimpan. |
 | `field_not_delegated` | Anda tidak memiliki izin delegasi untuk mengubah :field. |
+| `version_conflict` | Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang. |
+| `version_missing` | Versi catatan tidak ikut terkirim. Muat ulang halaman, lalu simpan lagi. |
 | `change_request_invalid_field` | Field perubahan yang dipilih tidak valid. |
 | `change_request_record_unavailable` | Catatan medis kunjungan ini belum tersedia. Minta dokter menyimpan catatan medis terlebih dahulu. |
 | `change_request_no_changes` | Tidak ada perubahan catatan medis yang diajukan. |
@@ -322,7 +338,8 @@ Pesan validasi tanggal berakhir (`validation.custom.valid_until.after` dan `.bef
 | Permintaan delegasi: penugasan tak aktif saat menyetujui | `delegation_request` | `review_assignment_unavailable` |
 | Permintaan delegasi: sudah diputuskan | `delegation_request` | `request_already_reviewed` |
 | Lampiran | `files.*` | `files_required`, `upload_failed`, `invalid_type`, `too_large` |
-| Simpanan klinis dengan versi berbeda (aturan yang diputuskan, [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis); belum ada di aplikasi) | ditetapkan saat tiket | "Catatan sudah diubah orang lain, muat ulang" (teks final ikut [design/05-ux-writing](../../design/05-ux-writing.md)); kode HTTP dan kunci pesan ditetapkan saat tiket |
+| Simpanan klinis dengan versi berbeda ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) | `base_version` | `version_conflict` |
+| Simpanan klinis tanpa versi yang sah | `base_version` | `version_missing` |
 | Masa berlaku izin edit lebih dari 30 hari ([spec.md §4.7](spec.md#47-delegasi-edit-medis)) | `valid_until` atau `requested_valid_until` | `validation.custom.*.before_or_equal` |
 | Permintaan izin edit baru saat masih ada yang menunggu ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)) | `doctor_id` | `request_pending_exists` |
 
@@ -331,6 +348,7 @@ Pesan validasi tanggal berakhir (`validation.custom.valid_until.after` dan `.bef
 | Hal | Path |
 |---|---|
 | Route | `routes/staff.php`, `routes/web.php` |
+| Cek versi simpanan klinis | `app/Support/ClinicalVersion.php` |
 | Controller petugas | `app/Http/Controllers/Staff/` (`VisitController`, `MedicalRecordController`, `MedicalRecordVisibilityController`, `MedicalChangeRequestController`, `MedicalFileController`, `FollowUpController`, `DelegationController`, `DelegationRequestController`, `VisitSummaryPdfController`, `CalendarVisitHistoryController`) |
 | Controller pasien dan bersama | `app/Http/Controllers/Patient/{VisitHistoryController,FollowUpController}.php`, `app/Http/Controllers/MedicalFileDownloadController.php` |
 | FormRequest | `app/Http/Requests/Staff/` (kelas di §2); `PatientSearchListRequest` di `app/Http/Requests/` |

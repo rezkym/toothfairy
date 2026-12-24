@@ -71,6 +71,7 @@ export function wizardFixture(
                 is_visible_to_patient: true,
             },
         ],
+        record_version: 1,
         files: [],
         ...overrides,
     };

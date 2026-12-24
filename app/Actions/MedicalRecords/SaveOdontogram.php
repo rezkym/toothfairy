@@ -6,6 +6,7 @@ use App\Models\MedicalEditDelegation;
 use App\Models\OdontogramEntry;
 use App\Models\User;
 use App\Models\Visit;
+use App\Support\ClinicalVersion;
 use App\Support\OdontogramEntries;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -16,12 +17,16 @@ class SaveOdontogram
     /** Nama field odontogram di delegasi dan change request [MedicalRecordField::Odontogram]. */
     public const FIELD = 'odontogram';
 
-    /** @param array<int, array<string, mixed>> $entries */
-    public function handle(Visit $visit, array $entries, User $actor): Visit
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     * @param  int  $baseVersion  `visits.odontogram_version` yang dibaca layar pengirim
+     */
+    public function handle(Visit $visit, array $entries, User $actor, int $baseVersion): Visit
     {
-        return DB::transaction(function () use ($visit, $entries, $actor): Visit {
+        return DB::transaction(function () use ($visit, $entries, $actor, $baseVersion): Visit {
             $currentVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
             Gate::forUser($actor)->authorize('updateOdontogram', $currentVisit);
+            ClinicalVersion::ensureCurrent($currentVisit->odontogram_version, $baseVersion);
             $method = Gate::forUser($actor)->allows('actsAsAssistant', $currentVisit)
                 ? ['method' => 'delegation', ...$this->delegationContext($currentVisit, $actor)]
                 : ['method' => 'direct'];
@@ -34,7 +39,8 @@ class SaveOdontogram
     /**
      * Mengganti seluruh entri aktif kunjungan (domains/07-odontogram/backend.md §3.1): entri lama ditandai `superseded_at`, bukan dihapus [D-179],
      * lalu set baru ditulis. Visit harus sudah terkunci dan pemanggil sudah mengotorisasi.
-     * Mengembalikan false bila himpunan entri tidak berubah: tanpa tulis dan tanpa audit.
+     * Perubahan menaikkan `visits.odontogram_version`; versi tidak dibandingkan di sini karena persetujuan memakai snapshotnya sendiri.
+     * Mengembalikan false bila himpunan entri tidak berubah: tanpa tulis, tanpa naik versi, dan tanpa audit.
      *
      * @param  array<int, array<string, mixed>>  $entries
      * @param  array<string, mixed>  $method
@@ -48,11 +54,16 @@ class SaveOdontogram
         }
 
         $now = now();
-        OdontogramEntry::query()->active()->where('visit_id', $visit->id)->update(['superseded_at' => $now, 'updated_at' => $now]);
+        // UPDATE tanpa baris yang cocok mengambil gap lock; pada isian pertama dua kunjungan sekaligus itu deadlock.
+        if ($old !== []) {
+            OdontogramEntry::query()->active()->where('visit_id', $visit->id)->update(['superseded_at' => $now, 'updated_at' => $now]);
+        }
         OdontogramEntry::query()->insert(array_map(fn (array $entry): array => [
             ...$entry, 'visit_id' => $visit->id, 'patient_id' => $visit->patient_id,
             'recorded_by_user_id' => $actor->id, 'created_at' => $now, 'updated_at' => $now,
         ], $new));
+        // Penanda versi saja: kolom lain kunjungan, termasuk `updated_at`, tidak berubah.
+        Visit::withoutTimestamps(fn () => $visit->increment('odontogram_version'));
         activity('medical-records')->causedBy($actor)->performedOn($visit)->withProperties([
             'old' => $old, 'new' => $new, ...$method,
         ])->log('save_odontogram');

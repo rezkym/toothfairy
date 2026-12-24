@@ -2,7 +2,9 @@ import { router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
+import { ClinicalVersionAlert } from '@/components/clinical-version-alert';
 import { DateField } from '@/components/date-field';
+import { isFollowUpSaved } from '@/components/follow-ups/follow-up';
 import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
 import {
     errorProps,
@@ -15,6 +17,7 @@ import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { reloadVisitPage, UNCERTAIN_SAVE_TEXT } from '@/lib/clinical-version';
 import { zoneAbbreviation } from '@/lib/format-date';
 import { update } from '@/routes/staff/follow-ups';
 import { store } from '@/routes/staff/visits/follow-ups';
@@ -40,6 +43,9 @@ function FollowUpForm({
     const [note, setNote] = useState(followUp?.note ?? '');
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
+    const [isUncertain, setUncertain] = useState(false);
+    const versionProblem =
+        errors.base_version ?? (isUncertain ? UNCERTAIN_SAVE_TEXT : undefined);
     const abbreviation = zoneAbbreviation(branchTimezone);
 
     function submit(event: FormEvent) {
@@ -50,17 +56,34 @@ function FollowUpForm({
             onStart: () => {
                 setProcessing(true);
                 setErrors({});
+                setUncertain(false);
             },
-            // Toast sukses datang dari flash server (`page.flash.toast`, D-188).
-            onSuccess: () => onOpenChange(false),
             onError: (received: Errors) => setErrors(received),
             onFinish: () => setProcessing(false),
         };
 
+        // Toast sukses datang dari flash server (`page.flash.toast`, D-188). Ubahan hanya menutup sheet bila versinya
+        // ikut datang; `followUp` adalah salinan baris saat sheet dibuka, jadi versinya tidak ikut props baru (D-985).
         if (followUp === null) {
-            router.post(store.url(visitId), data, options);
+            router.post(store.url(visitId), data, {
+                ...options,
+                onSuccess: () => onOpenChange(false),
+            });
         } else {
-            router.patch(update.url(followUp.id), data, options);
+            router.patch(
+                update.url(followUp.id),
+                { ...data, base_version: followUp.version },
+                {
+                    ...options,
+                    onSuccess: (page) => {
+                        if (isFollowUpSaved(page, visitId, followUp.id)) {
+                            onOpenChange(false);
+                        } else {
+                            setUncertain(true);
+                        }
+                    },
+                },
+            );
         }
     }
 
@@ -77,6 +100,13 @@ function FollowUpForm({
             />
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 md:px-6">
                 {/* Status final (D-188, 422 key `status`) tidak punya field: tampil sebagai alert di form. */}
+                {versionProblem !== undefined && (
+                    <ClinicalVersionAlert
+                        data-test="follow-up-status-error"
+                        messages={[versionProblem]}
+                        onReload={reloadVisitPage}
+                    />
+                )}
                 {errors.status && (
                     <Alert variant="danger" data-test="follow-up-status-error">
                         <AlertDescription>{errors.status}</AlertDescription>
@@ -129,7 +159,8 @@ function FollowUpForm({
  * Sheet tambah/ubah jadwal kontrol (design/04-components/05-overlays-feedback.md §2, D-188, D-190 b/d): judul "Tambah/Ubah jadwal kontrol {nama}", field
  * "Tanggal kontrol (opsional)" (isian tanggal berkalender, tanggal lokal cabang) dan "Saran kontrol (opsional)"; tambah = POST
  * `staff.visits.follow-ups.store`, ubah = PATCH `staff.follow-ups.update` {due_on, note}. Galat 422 di bawah field, fokus ke
- * galat pertama; sukses = sheet tertutup + toast server. Isi form dibuang saat tertutup (Radix), jadi membuka lagi selalu bersih.
+ * galat pertama; sukses = sheet tertutup + toast server. Ubahan yang ditolak karena versinya lama atau belum pasti
+ * tersimpan membiarkan sheet terbuka dengan pesan dan "Muat ulang" (D-985). Isi form dibuang saat tertutup (Radix), jadi membuka lagi selalu bersih.
  */
 export function FollowUpSheet({
     visitId,

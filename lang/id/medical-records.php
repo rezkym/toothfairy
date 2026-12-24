@@ -12,6 +12,8 @@ return [
     'odontogram_surface_not_applicable' => 'Permukaan :surface tidak berlaku untuk gigi :tooth. Pilih permukaan lain.',
     'odontogram_condition_unavailable' => 'Kondisi gigi yang dipilih tidak tersedia.',
     'periodontal_duplicate_site' => 'Situs ini sudah diisi lebih dari sekali.',
+    'version_conflict' => 'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.',
+    'version_missing' => 'Versi catatan tidak ikut terkirim. Muat ulang halaman, lalu simpan lagi.',
     'change_request_condition_unavailable' => 'Kondisi gigi pada permintaan ini sudah tidak tersedia. Minta asisten mengajukan ulang.',
     'field_not_delegated' => 'Anda tidak memiliki izin delegasi untuk mengubah :field.',
     'change_request_invalid_field' => 'Field perubahan yang dipilih tidak valid.',

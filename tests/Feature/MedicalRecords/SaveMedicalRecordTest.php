@@ -31,7 +31,7 @@ it('TC-27, MED-01/02/03, D-165: dokter membuat catatan versi satu dengan seluruh
         'recommendation' => 'Rekomendasi fiktif', 'internal_note' => 'Catatan privat fiktif',
     ];
     $visitBefore = $this->visit->refresh()->getRawOriginal();
-    $this->actingAs($this->actor)->from('/staff/dashboard')->patch($this->url, $payload)
+    $this->actingAs($this->actor)->from('/staff/dashboard')->patch($this->url, [...$payload, 'base_version' => 0])
         ->assertRedirect('/staff/dashboard')->assertSessionHasNoErrors()->assertDontSee('Catatan privat fiktif');
     $record = MedicalRecord::query()->sole();
     expect($record->only(array_keys($payload)))->toBe($payload)
@@ -54,7 +54,7 @@ it('TC-27, MED-01/02/03, D-165: dokter membuat catatan versi satu dengan seluruh
 it('MED-02, D-165: simpan pertama boleh tanpa isian atau semua null dan kosong dengan audit aktor', function (string $kind) {
     $fields = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation', 'internal_note'];
     $payload = $kind === 'absen' ? [] : array_fill_keys($fields, $kind === 'null' ? null : '');
-    $this->actingAs($this->actor)->patch($this->url, $payload)->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->actor)->patch($this->url, [...$payload, 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     $record = MedicalRecord::query()->sole();
     expect($record->only($fields))->toEqual(array_fill_keys($fields, null))
         ->and($record->version)->toBe(1)->and($record->updated_by_user_id)->toBe($this->actor->id)
@@ -66,7 +66,7 @@ it('MED-02, D-165: simpan pertama boleh tanpa isian atau semua null dan kosong d
 it('TC-27, DL-24, D-165: setiap perubahan naik satu versi dan audit hanya field berubah dengan nilai lama terbaru', function () {
     $record = MedicalRecord::factory()->for($this->visit)->create(['diagnosis' => 'Awal', 'summary' => 'Tetap', 'version' => 4]);
     foreach ([['Baru', 5, 'Awal'], ['Terbaru', 6, 'Baru']] as [$diagnosis, $version, $old]) {
-        $this->actingAs($this->actor)->patch($this->url, ['diagnosis' => $diagnosis, 'summary' => 'Tetap'])
+        $this->actingAs($this->actor)->patch($this->url, ['diagnosis' => $diagnosis, 'summary' => 'Tetap', 'base_version' => $version - 1])
             ->assertRedirect()->assertSessionHasNoErrors();
         expect($record->refresh()->diagnosis)->toBe($diagnosis)->and($record->version)->toBe($version)
             ->and($record->summary)->toBe('Tetap')->and($record->updated_by_user_id)->toBe($this->actor->id)
@@ -80,7 +80,7 @@ it('TC-27, DL-24, D-165: setiap perubahan naik satu versi dan audit hanya field 
 
 it('MED-02, D-165: PATCH mempertahankan field absen dan null atau teks kosong membersihkan field yang dikirim', function () {
     $record = MedicalRecord::factory()->for($this->visit)->create(['complaint' => 'Keluhan', 'diagnosis' => 'Diagnosis', 'summary' => 'Ringkasan']);
-    $this->actingAs($this->actor)->patch($this->url, ['diagnosis' => null, 'summary' => ''])
+    $this->actingAs($this->actor)->patch($this->url, ['diagnosis' => null, 'summary' => '', 'base_version' => 1])
         ->assertRedirect()->assertSessionHasNoErrors();
     expect($record->refresh()->complaint)->toBe('Keluhan')->and($record->diagnosis)->toBeNull()
         ->and($record->summary)->toBeNull()->and($record->version)->toBe(2)
@@ -95,7 +95,7 @@ it('D-165: nilai sama dan body kosong sukses tanpa mengubah versi updater timest
     $before = $record->refresh()->getRawOriginal();
     $this->travel(1)->minute();
     foreach ([['diagnosis' => 'Tetap'], []] as $payload) {
-        $this->actingAs($this->actor)->patch($this->url, $payload)->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($this->actor)->patch($this->url, [...$payload, 'base_version' => 1])->assertRedirect()->assertSessionHasNoErrors();
         expect($record->refresh()->getRawOriginal())->toBe($before);
     }
     $this->assertDatabaseCount('activity_log', 0);
@@ -115,8 +115,8 @@ it('MED-02, D-165: setiap field hanya menerima teks atau null dengan label valid
 it('D-165: sisipan identitas versi aktor metode odontogram dan kontrol tidak diterapkan melalui HTTP maupun Action', function () {
     $payload = ['diagnosis' => 'Sah', 'version' => 999, 'updated_by_user_id' => 999999, 'visit_id' => 999999,
         'method' => 'delegation', 'odontogram' => [], 'due_on' => '2036-01-01', 'is_visible_to_patient' => true];
-    $this->actingAs($this->actor)->patch($this->url, $payload)->assertRedirect()->assertSessionHasNoErrors();
-    $record = app(SaveMedicalRecord::class)->handle($this->visit, [...$payload, 'diagnosis' => 'Kedua'], $this->actor);
+    $this->actingAs($this->actor)->patch($this->url, [...$payload, 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
+    $record = app(SaveMedicalRecord::class)->handle($this->visit, [...$payload, 'diagnosis' => 'Kedua'], $this->actor, 1);
     expect($record->version)->toBe(2)->and($record->visit_id)->toBe($this->visit->id)
         ->and($record->updated_by_user_id)->toBe($this->actor->id)
         ->and(Activity::query()->latest('id')->firstOrFail()->properties->all())->toEqual([
@@ -132,7 +132,7 @@ it('MED-03, D-165: dokter kunjungan tetap boleh mengedit kunjungan selesai dan p
     $this->doctor->update(['is_active' => false]);
     $this->visit->branch()->update(['is_active' => false]);
     DoctorBranch::factory()->create(['doctor_id' => $this->doctor->id, 'branch_id' => $this->visit->branch_id, 'is_active' => false]);
-    $this->actingAs($this->actor)->patch($this->url, ['diagnosis' => 'Catatan susulan'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->actor)->patch($this->url, ['diagnosis' => 'Catatan susulan', 'base_version' => 0])->assertRedirect()->assertSessionHasNoErrors();
     expect(MedicalRecord::query()->sole()->diagnosis)->toBe('Catatan susulan');
 });
 
@@ -176,7 +176,7 @@ it('TC-27, D-165: Action mengunci visit sebelum membaca record dan memakai versi
     MedicalRecord::query()->whereKey($record->id)->update(['diagnosis' => 'Nilai DB terbaru', 'version' => 8]);
     DB::enableQueryLog();
     try {
-        $updated = app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Tersimpan'], $this->actor);
+        $updated = app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Tersimpan'], $this->actor, 8);
         $queries = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query): bool => str_starts_with(strtolower($query), 'select'))->values();
     } finally {
         DB::disableQueryLog();
@@ -184,7 +184,8 @@ it('TC-27, D-165: Action mengunci visit sebelum membaca record dan memakai versi
     }
     expect(strtolower($queries[0]))->toContain('from `visits`', 'for update');
     $recordQuery = $queries->first(fn (string $query): bool => str_contains($query, 'from `medical_records`'));
-    expect(strtolower($recordQuery))->toContain('for update')
+    // D-986 (domains/06-clinical-records/data.md §3): simpan langsung membaca catatan tanpa kunci baris; kunci kunjungan yang melindunginya.
+    expect(strtolower($recordQuery))->not->toContain('for update')
         ->and($updated->version)->toBe(9)->and($record->refresh()->version)->toBe(9)
         ->and(Activity::query()->sole()->properties->all())->toEqual([
             'old' => ['diagnosis' => 'Nilai DB terbaru'], 'new' => ['diagnosis' => 'Tersimpan'], 'version' => 9, 'method' => 'direct',
@@ -195,7 +196,7 @@ it('MED-03, D-165: Action memeriksa ulang dokter kunjungan dari DB dan menolak m
     $this->visit->load('doctor');
     $other = User::factory()->doctor()->create()->doctor()->sole();
     Visit::query()->whereKey($this->visit->id)->update(['doctor_id' => $other->id]);
-    expect(fn () => app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Ditolak'], $this->actor))
+    expect(fn () => app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Ditolak'], $this->actor, 0))
         ->toThrow(AuthorizationException::class);
     $this->assertDatabaseCount('medical_records', 0);
     $this->assertDatabaseCount('activity_log', 0);
@@ -207,7 +208,7 @@ it('DL-24, D-165: audit gagal membatalkan pembuatan atau perubahan record versi 
     $event = 'eloquent.creating: '.Activity::class;
     Event::listen($event, fn () => throw new RuntimeException('Audit gagal.'));
     try {
-        expect(fn () => app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Batal'], $this->actor))
+        expect(fn () => app(SaveMedicalRecord::class)->handle($this->visit, ['diagnosis' => 'Batal'], $this->actor, $exists ? 4 : 0))
             ->toThrow(RuntimeException::class, 'Audit gagal.');
     } finally {
         Event::forget($event);

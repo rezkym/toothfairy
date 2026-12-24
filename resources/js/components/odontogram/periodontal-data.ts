@@ -53,6 +53,8 @@ export type OdontogramDetail = {
         measurements: PeriodontalMeasurement[];
         limits: PeriodontalLimits;
         can: { update: boolean };
+        /** Versi per gigi, hanya bagi yang boleh menyimpan; gigi yang tidak tercantum berversi 0. */
+        versions?: { tooth_number: number; version: number }[];
     };
 };
 

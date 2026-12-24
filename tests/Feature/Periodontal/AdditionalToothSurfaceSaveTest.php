@@ -25,7 +25,7 @@ it('D-253: satu odontogram menyimpan permukaan lama, akar, servikal, kelas 4 dan
         'tooth_number' => $entry[0], 'surface' => $entry[1], 'tooth_condition_id' => $this->condition->id,
     ], $payload);
 
-    $this->actingAs($this->doctor)->putJson(route('staff.visits.odontogram.update', $this->visit), ['entries' => $entries])
+    $this->actingAs($this->doctor)->putJson(route('staff.visits.odontogram.update', $this->visit), ['entries' => $entries, 'base_version' => 0])
         ->assertRedirect()->assertSessionHasNoErrors();
 
     $surfaces = OdontogramEntry::query()->active()->orderBy('id')->get()->map(fn (OdontogramEntry $entry) => $entry->surface)->all();
