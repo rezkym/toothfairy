@@ -114,6 +114,39 @@ function TreatmentComparison({
     );
 }
 
+/** Isi perbandingan satu field menurut jenisnya. */
+function FieldComparison({
+    changeRequest,
+    field,
+    prefix,
+}: {
+    changeRequest: ChangeRequest;
+    field: ChangeRequest['fields'][number]['value'];
+    prefix: string;
+}) {
+    if (field === 'odontogram') {
+        return (
+            <OdontogramDiff
+                testId={prefix}
+                before={changeRequest.odontogram?.before ?? []}
+                after={changeRequest.odontogram?.after ?? []}
+            />
+        );
+    }
+
+    if (field === 'treatment') {
+        return <TreatmentComparison changeRequest={changeRequest} />;
+    }
+
+    return (
+        <ValuePair
+            prefix={prefix}
+            before={changeRequest.before_values[field]}
+            after={changeRequest.proposed_values[field]}
+        />
+    );
+}
+
 /**
  * Perbandingan sebelum/sesudah per field yang diubah (domains/06-clinical-records/ui.md §2.5, D-176, D-177 c): label field dari server, dua kolom
  * berdampingan di semua lebar — "Sebelum" `--danger-soft`, "Sesudah" `--success-soft`; nilai kosong "—" abu. Field
@@ -137,27 +170,11 @@ export function ChangeRequestComparison({
                         className="grid gap-2"
                     >
                         <h4 className="text-sm font-medium">{field.label}</h4>
-                        {field.value === 'odontogram' ? (
-                            <OdontogramDiff
-                                testId={prefix}
-                                before={changeRequest.odontogram?.before ?? []}
-                                after={changeRequest.odontogram?.after ?? []}
-                            />
-                        ) : field.value === 'treatment' ? (
-                            <TreatmentComparison
-                                changeRequest={changeRequest}
-                            />
-                        ) : (
-                            <ValuePair
-                                prefix={prefix}
-                                before={
-                                    changeRequest.before_values[field.value]
-                                }
-                                after={
-                                    changeRequest.proposed_values[field.value]
-                                }
-                            />
-                        )}
+                        <FieldComparison
+                            changeRequest={changeRequest}
+                            field={field.value}
+                            prefix={prefix}
+                        />
                     </li>
                 );
             })}

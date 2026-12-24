@@ -71,53 +71,81 @@ export function MedicalRecordCard({
                     )}
                 </div>
 
-                {treatment ? (
-                    editable && picker ? (
-                        <TreatmentInputs
-                            choices={choices}
-                            picker={picker}
-                            note={value}
-                            noteError={error}
-                        />
-                    ) : (
-                        <div
-                            data-test="medical-record-value-treatment"
-                            className="text-base text-foreground"
-                        >
-                            <TreatmentSummary
-                                names={choices.map((choice) => choice.name)}
-                                note={
-                                    value ? (
-                                        <p className="whitespace-pre-wrap">
-                                            {value}
-                                        </p>
-                                    ) : null
-                                }
-                            />
-                        </div>
-                    )
-                ) : editable ? (
-                    <>
-                        <Textarea
-                            id={field.key}
-                            name={field.key}
-                            defaultValue={value ?? ''}
-                            aria-invalid={error ? true : undefined}
-                            aria-describedby={
-                                error ? `${field.key}-error` : undefined
-                            }
-                        />
-                        <InputError id={`${field.key}-error`} message={error} />
-                    </>
-                ) : (
-                    <p
-                        data-test={`medical-record-value-${field.key}`}
-                        className="text-base break-words whitespace-pre-wrap text-foreground"
-                    >
-                        {value ?? '—'}
-                    </p>
-                )}
+                <MedicalRecordCardBody
+                    field={field}
+                    value={value}
+                    editable={editable}
+                    error={error}
+                    choices={choices}
+                    picker={picker}
+                />
             </Card>
         </li>
+    );
+}
+
+/** Isi kartu: isian bila dapat diubah, selain itu teks hanya-baca. */
+function MedicalRecordCardBody({
+    field,
+    value,
+    editable,
+    error,
+    choices,
+    picker,
+}: MedicalRecordCardProps & {
+    editable: boolean;
+    choices: TreatmentChoice[];
+}) {
+    if (field.key === 'treatment') {
+        if (editable && picker) {
+            return (
+                <TreatmentInputs
+                    choices={choices}
+                    picker={picker}
+                    note={value}
+                    noteError={error}
+                />
+            );
+        }
+
+        return (
+            <div
+                data-test="medical-record-value-treatment"
+                className="text-base text-foreground"
+            >
+                <TreatmentSummary
+                    names={choices.map((choice) => choice.name)}
+                    note={
+                        value ? (
+                            <p className="whitespace-pre-wrap">{value}</p>
+                        ) : null
+                    }
+                />
+            </div>
+        );
+    }
+
+    if (editable) {
+        return (
+            <>
+                <Textarea
+                    id={field.key}
+                    name={field.key}
+                    defaultValue={value ?? ''}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `${field.key}-error` : undefined}
+                />
+                <InputError id={`${field.key}-error`} message={error} />
+            </>
+        );
+    }
+
+    return (
+        <p
+            data-test={`medical-record-value-${field.key}`}
+            className="text-base break-words whitespace-pre-wrap text-foreground"
+        >
+            {value ?? '—'}
+        </p>
     );
 }

@@ -92,11 +92,9 @@ export function PanelLayer({
                     />
                 ) : (
                     // Lapisan bening: kunci gulir Radix menempel pada Overlay dan hanya mengecualikan panelnya sendiri, jadi
-                    // tanpa ini roda dan sentuhan di panel kedua ke atas dibatalkan (D-1033). `style` karena Radix menulis
+                    // tanpa ini roda dan sentuhan di panel kedua ke atas dibatalkan (D-1033). `!` karena Radix menulis
                     // `pointer-events: auto` inline.
-                    <DialogPrimitive.Overlay
-                        style={{ pointerEvents: 'none' }}
-                    />
+                    <DialogPrimitive.Overlay className="pointer-events-none!" />
                 )}
                 <DialogPrimitive.Content
                     data-test={`calendar-panel-${kind}`}
