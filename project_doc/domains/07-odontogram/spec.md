@@ -138,6 +138,8 @@ Simpanan odontogram dan periodontal memeriksa versi yang dibuka pengguna, agar s
 - "Muat ulang" mengirim ulang gigi yang gagal lebih dulu, lalu yang tertunda. Bila ada yang gagal, muat ulang dibatalkan sekali; klik berikutnya memuat ulang tanpa mengirim ulang, agar pengguna tidak tertahan saat jaringan mati.
 - Batasan:
   - Penolakan yang datang sesudah pengguna meninggalkan halaman tidak ditampilkan, dan angka gigi itu yang masih mengantre tidak dikirim. Pindah tab bolak-balik selagi permintaan masih berjalan dapat membuat simpanan pengguna sendiri ditolak.
+  - Angka yang diketik selagi pemuatan sesudah "Muat ulang" masih berjalan tetap terkirim, tetapi simpanan berikutnya untuk gigi itu dapat ditolak.
+  - Bila simpanan sebenarnya sudah masuk tetapi jawabannya hilang di jaringan, kiriman berikutnya untuk gigi itu (termasuk "Coba lagi") ditolak sebagai sudah diubah orang lain; datanya aman.
   - Status gagal dan "Coba lagi" hanya terlihat selama panel probing terbuka pada gigi yang tidak ditolak atau belum pasti.
   - Angka yang gagal terkirim hilang bila halaman ditinggalkan, atau bila "Muat ulang" diklik lagi sesudah pernah dibatalkan.
 
