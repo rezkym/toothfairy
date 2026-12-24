@@ -120,7 +120,7 @@ Pembacaan lintas dokter:
 - Satu kunjungan memiliki paling banyak satu catatan (`medical_records.visit_id` unik) dengan delapan field teks (§6) dan `version`.
 - Setiap field menerima teks atau `null`; tidak ada batas panjang bisnis; teks kosong atau `null` membersihkan field. Key lain dalam permintaan (identitas, `version`, odontogram, kontrol) diabaikan, kecuali `base_version` yang wajib untuk cek versi ([§4.18](#418-cek-versi-pada-simpanan-klinis)).
 - Simpan pertama membuat catatan `version = 1` walau semua field kosong, dan diaudit. Setiap perubahan nyata sesudahnya menaikkan versi satu. Nilai yang sama atau kiriman tanpa field catatan sukses tanpa menulis, tanpa naik versi, tanpa audit, bila versinya cocok.
-- Simpan bersifat atomik: kunjungan dikunci lebih dulu, lalu catatan; izin diperiksa ulang setelah kunci. Urutan kunci yang sama (kunjungan, catatan, permintaan) dipakai semua aksi yang mengubah catatan.
+- Simpan bersifat atomik: setiap aksi yang mengubah catatan mengunci kunjungan lebih dulu. Simpan langsung lalu memeriksa ulang izin dan membaca catatan tanpa kunci baris; ajukan, setujui, tolak, dan atur visibilitas mengunci kunjungan lalu catatan. Urutan kunci lengkap: [data.md §3](data.md#3-transaksi--locking).
 - Audit `medical-records` / `save_medical_record` memuat nilai lama dan baru hanya untuk field yang berubah, `version`, dan `method` (`direct`, `delegation`, atau `approval`). Jalur delegasi menambah `delegation_ids` dan `giver_user_id`; jalur persetujuan menambah `change_request_id`.
 
 ### 4.4 Siapa boleh menyimpan langsung
