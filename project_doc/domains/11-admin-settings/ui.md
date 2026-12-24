@@ -232,7 +232,7 @@ Teks ini adalah draf sampai teks resmi ditetapkan ([OQ-18](../../09-open-items.m
 | Tidak ada hasil cari | Tidak ada pengiriman yang cocok. Periksa kata kunci. |
 | Label paginasi | Halaman daftar pengiriman OTP |
 
-**Label menu:** Pengaturan sistem, Teks persetujuan, WhatsApp (`nav-items.ts:196,213,222`).
+**Label menu:** Pengaturan sistem, Teks persetujuan, WhatsApp (`nav-items.ts:198,223,232`).
 
 ### B. Rancangan disetujui
 

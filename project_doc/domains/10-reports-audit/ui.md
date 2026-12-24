@@ -17,8 +17,8 @@ Tanda: **Disetujui, belum di kode** = keputusan user sudah ada, kode belum diuba
 | `admin.audit-log.index` (`/admin/audit-log`) | `resources/js/pages/admin/audit-log.tsx` | Audit log (`:69`) | Audit log (`:138–145`) | `audit-log.view` |
 
 Item menu:
-- **Laporan** (`reportsNavItem`, `components/nav-items.ts:150–155`, `data-test` `nav-practice-reports`): grup Praktik, tampil bila akun punya `reports.view` tanpa syarat role tambahan (`components/nav-groups.ts:163`).
-- **Audit log** (`auditLogNavItem`, `nav-items.ts:230–236`, `data-test` `nav-admin-audit-log`): grup Administrasi, izin `audit-log.view` (`nav-groups.ts:218`). Dokter dan asisten melihat hanya item ini di grup Administrasi; Admin cabang melihat Pengguna, Cabang, Dokter, Pengaturan sistem (hanya seksi kuota cabangnya, [11-admin-settings/ui.md](../11-admin-settings/ui.md)), WhatsApp, dan Audit log. Aturan menu per peran: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar.
+- **Laporan** (`reportsNavItem`, `components/nav-items.ts:152–157`, `data-test` `nav-practice-reports`): grup Praktik, tampil bila akun punya `reports.view` tanpa syarat role tambahan (`components/nav-groups.ts:164`).
+- **Audit log** (`auditLogNavItem`, `nav-items.ts:240–246`, `data-test` `nav-admin-audit-log`): grup Administrasi, izin `audit-log.view` (`nav-groups.ts:221`). Dokter dan asisten melihat hanya item ini di grup Administrasi; Admin cabang melihat Pengguna, Cabang, Dokter, Pengaturan sistem (hanya seksi kuota cabangnya, [11-admin-settings/ui.md](../11-admin-settings/ui.md)), WhatsApp, dan Audit log. Aturan menu per peran: [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1 Sidebar.
 
 Tidak ada halaman detail, halaman tambah, atau halaman ubah. Layar masa simpan audit milik [11-admin-settings/ui.md](../11-admin-settings/ui.md); halaman Antrean pesan WhatsApp dan tabel WhatsApp milik [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md).
 

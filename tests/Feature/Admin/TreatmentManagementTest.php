@@ -13,7 +13,7 @@ use Spatie\Permission\Models\Role;
 
 /**
  * Bank tindakan: domains/06-clinical-records/spec-bank-tindakan.md (siapa boleh apa, aturan nama, catatan aktivitas) dan backend.md §9.
- * Halaman `admin/treatments` belum ada, sehingga isi halaman diperiksa lewat `inertiaProps`.
+ * Isi halaman `admin/treatments` diperiksa lewat `inertiaProps`; tampilannya lewat Vitest dan `TreatmentManagementFlowTest`.
  */
 beforeEach(function () {
     $this->withoutVite();
@@ -166,7 +166,8 @@ it('D-996: akun Superadmin yang juga Admin mengikuti kolom Superadmin', function
 
 it('D-996, backend.md §9.5: isi halaman Superadmin memakai whitelist Resource, asal, cabang, dan hak per baris', function () {
     $fixtures = treatmentFixtures();
-    $response = $this->actingAs($this->superadmin)->get('/admin/treatments')->assertOk();
+    $response = $this->actingAs($this->superadmin)->get('/admin/treatments')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('admin/treatments'));
     $branches = [['id' => $this->timur->id, 'name' => 'Cabang Timur'], ['id' => $this->barat->id, 'name' => 'Cabang Barat']];
     $row = fn (string $key, string $origin, ?array $branch, bool $canRename): array => [
         'id' => $fixtures[$key]->id, 'name' => $fixtures[$key]->name, 'origin' => $origin, 'branch' => $branch,

@@ -100,7 +100,7 @@ Satu Policy untuk tiga jalur tulis (odontogram, periodontal, jenis gigi): `Visit
 
 ### 4.2 `ToothConditionPolicy` (katalog kondisi gigi)
 
-`viewAny`, `create`, dan `update` semuanya memeriksa role `superadmin` dan izin `settings.manage` (`app/Policies/ToothConditionPolicy.php`). Tanpa role atau izin: 403. Item menu "Kondisi gigi" ditampilkan bila pengguna punya izin `settings.manage` (`resources/js/components/nav-items.ts:204–210`).
+`viewAny`, `create`, dan `update` semuanya memeriksa role `superadmin` dan izin `settings.manage` (`app/Policies/ToothConditionPolicy.php`). Tanpa role atau izin: 403. Item menu "Kondisi gigi" ditampilkan bila pengguna punya izin `settings.manage` (`resources/js/components/nav-items.ts:206–212`).
 
 **Aturan yang disetujui (kesepakatan hak akses):** mengelola kondisi gigi hanya Superadmin: peran `superadmin` dan izin `settings.manage` tetap diperiksa. Izin langsung per akun (di luar peran) dihapus; hak hanya dari peran. Izin `settings.manage` hanya dipegang peran `superadmin` di seeder (`database/seeders/RoleAndPermissionSeeder.php:36`).
 

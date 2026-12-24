@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa itu bank tindakan, siapa boleh melihat dan mengubahnya, aturan nama, data bawaan, dan catatan aktivitasnya. |
-| Sumber kebenaran | `database/migrations/2026_12_24_200000_create_treatments_table.php`, `database/seeders/{TreatmentSeeder.php,data/treatments.json}`, `app/Models/Treatment.php`, `app/Policies/TreatmentPolicy.php`, `app/Actions/Admin/{CreateTreatment,UpdateTreatment,SyncBuiltInTreatments}.php`, `app/Http/Requests/Admin/{Index,Store,Update}TreatmentRequest.php`, `routes/admin.php` |
+| Sumber kebenaran | `database/migrations/2026_12_24_200000_create_treatments_table.php`, `database/seeders/{TreatmentSeeder.php,data/treatments.json}`, `app/Models/Treatment.php`, `app/Policies/TreatmentPolicy.php`, `app/Actions/Admin/{CreateTreatment,UpdateTreatment,SyncBuiltInTreatments}.php`, `app/Http/Requests/Admin/{Index,Store,Update}TreatmentRequest.php`, `routes/admin.php`, `resources/js/pages/admin/treatments.tsx`, `resources/js/components/admin/treatment-{table,sheet,filters,actions-context}.tsx` |
 | Diselaraskan pada | `4452528` |
 | Baca bersama | [spec.md](spec.md) · [data.md §6](data.md#6-bank-tindakan) · [backend.md §9](backend.md#9-bank-tindakan) · [../02-access-organization/spec.md](../02-access-organization/spec.md) · [../10-reports-audit/spec.md](../10-reports-audit/spec.md) · [../07-odontogram/spec.md](../07-odontogram/spec.md) |
 
@@ -12,7 +12,7 @@ Berkas ini pecahan [spec.md](spec.md) per tema. Bank tindakan adalah daftar nama
 ## 1. Batas
 
 - Berkas ini mengatur daftar tindakan dan pengelolaannya. Pemakaian daftar pada rekam medis, odontogram, periodontal, tindak lanjut, kalender, dan laporan tidak diatur di sini.
-- Aplikasi punya rute, data, hak, dan catatan aktivitas bank tindakan. Halaman, menu, dan kotak pilihannya belum ada.
+- Aplikasi punya rute, data, hak, catatan aktivitas, halaman, dan menu bank tindakan. Kotak pilihannya belum ada.
 
 ## 2. Tiga asal tindakan
 
