@@ -37,7 +37,12 @@ export function wizardFixture(
             medication: null,
             summary: null,
             recommendation: null,
+            treatment_choices: [],
         },
+        treatment_options: [
+            { id: 4, name: 'Scaling' },
+            { id: 7, name: 'Tambal gigi' },
+        ],
         fields: [
             { key: 'complaint', label: 'Keluhan', is_visible_to_patient: true },
             {
@@ -140,6 +145,7 @@ export function historyFixture(): CalendarVisitHistory {
                     medication: null,
                     summary: null,
                     recommendation: null,
+                    treatment_choices: [],
                 },
             },
             {

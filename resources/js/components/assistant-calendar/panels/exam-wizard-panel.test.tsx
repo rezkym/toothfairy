@@ -6,7 +6,9 @@ import {
     within,
 } from '@testing-library/react';
 import {
+    afterAll,
     afterEach,
+    beforeAll,
     beforeEach,
     describe,
     expect,
@@ -87,7 +89,24 @@ function useWizard(overrides: Partial<CalendarWizard>) {
     detail = detailFixture({ wizard: wizardFixture(overrides) });
 }
 
+// `cmdk` di jsdom: gulir ke butir tersorot dan ukuran popover tidak dihitung peramban tiruan.
+beforeAll(() => {
+    HTMLElement.prototype.scrollIntoView = () => {};
+});
+
+afterAll(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+});
+
 beforeEach(() => {
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+        },
+    );
     detail = detailFixture();
     fetchMock = vi.fn(async () => jsonResponse(detail));
     vi.stubGlobal('fetch', fetchMock);
@@ -225,7 +244,9 @@ describe('ExamWizardPanel: susunan dan navigasi (domains/08-assistant-calendar/u
         expect(
             within(wizardPanel()).getByLabelText('Diagnosis'),
         ).not.toBeNull();
-        expect(within(wizardPanel()).getByLabelText('Tindakan')).not.toBeNull();
+        expect(
+            within(wizardPanel()).getByLabelText('Catatan tindakan'),
+        ).not.toBeNull();
 
         await goToStepFrom(2, 4);
         expect(button('Simpan')).not.toBeNull();
@@ -1133,5 +1154,273 @@ describe('ExamWizardPanel: versi yang dipegang (PK-40, D-985)', () => {
         await reload();
         await waitFor(() => expect(conflict()).toBeNull());
         expect(textareaValue('Ringkasan pemeriksaan')).toBe('');
+    });
+});
+
+// Harapan: domains/08-assistant-calendar/ui-panels.md §3.11 (bagian Tindakan, D-1032), design/04-components/01-buttons-forms.md §12.
+describe('ExamWizardPanel: bagian Tindakan (§3.11)', () => {
+    const SCALING = { id: 4, name: 'Scaling' };
+    const TAMBAL = { id: 7, name: 'Tambal gigi' };
+    const ALL_FIELDS = wizardFixture().direct_fields;
+
+    function picker(): HTMLElement {
+        return document.getElementById('wizard-treatment_ids') as HTMLElement;
+    }
+
+    function section(): HTMLElement {
+        return within(wizardPanel()).getByRole('region', { name: 'Tindakan' });
+    }
+
+    /** Buka daftar, klik tiap nama, lalu tutup lagi dengan Esc. */
+    async function pick(...names: string[]) {
+        fireEvent.click(picker());
+
+        for (const name of names) {
+            fireEvent.click(await screen.findByRole('option', { name }));
+        }
+
+        fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+        await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+    }
+
+    function giveChoices(
+        choices: { id: number; name: string }[],
+        overrides: Partial<CalendarWizard> = {},
+    ) {
+        useWizard({
+            record: {
+                ...wizardFixture().record!,
+                treatment_choices: choices,
+            },
+            ...overrides,
+        });
+    }
+
+    async function save() {
+        await goToStepFrom(2, 4);
+        fireEvent.click(button('Simpan'));
+    }
+
+    async function summaryAfter(options: VisitOptions, page?: unknown) {
+        await act(async () => {
+            options.onSuccess?.(page);
+            options.onFinish?.();
+        });
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-test="save-summary"]'),
+            ).not.toBeNull(),
+        );
+
+        return document.querySelector('[data-test="save-summary"]')!
+            .textContent;
+    }
+
+    it('satu bagian "Tindakan": Pilihan tindakan lalu Catatan tindakan', async () => {
+        await openWizard(2);
+        const inside = within(section());
+
+        expect(inside.getByText('Pilihan tindakan')).not.toBeNull();
+        expect(
+            picker().compareDocumentPosition(
+                inside.getByLabelText('Catatan tindakan'),
+            ) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(inside.queryByText('Menunggu dokter')).toBeNull();
+        expect(inside.queryByText('Hanya-baca.')).toBeNull();
+    });
+
+    it('langsung, pilihan saja: PATCH treatment_ids tanpa treatment; ringkasan menyebut "Tindakan"', async () => {
+        await openWizard(2);
+        await pick('Tambal gigi', 'Scaling');
+        await save();
+
+        const [, body, options] = lastCall(router.patch);
+        expect(body).toEqual({ treatment_ids: [7, 4], base_version: 1 });
+        expect(await summaryAfter(options, savedPage())).toBe(
+            'Tersimpan: Tindakan.',
+        );
+    });
+
+    it('langsung, catatan saja: PATCH treatment tanpa treatment_ids', async () => {
+        giveChoices([SCALING]);
+        await openWizard(2);
+        type('Catatan tindakan', 'gigi 16, komposit');
+        await save();
+
+        expect(lastCall(router.patch)[1]).toEqual({
+            treatment: 'gigi 16, komposit',
+            base_version: 1,
+        });
+    });
+
+    it('langsung, pilihan dan catatan: keduanya terkirim dan "Tindakan" disebut sekali', async () => {
+        await openWizard(2);
+        await pick('Scaling');
+        type('Catatan tindakan', 'gigi 16, komposit');
+        await save();
+
+        const [, body, options] = lastCall(router.patch);
+        expect(body).toEqual({
+            treatment: 'gigi 16, komposit',
+            treatment_ids: [4],
+            base_version: 1,
+        });
+        expect(await summaryAfter(options, savedPage())).toBe(
+            'Tersimpan: Tindakan.',
+        );
+    });
+
+    it('semua pilihan dilepas: PATCH treatment_ids []', async () => {
+        giveChoices([SCALING]);
+        await openWizard(2);
+        fireEvent.click(
+            within(section()).getByRole('button', { name: 'Lepas Scaling' }),
+        );
+        await save();
+
+        expect(lastCall(router.patch)[1]).toEqual({
+            treatment_ids: [],
+            base_version: 1,
+        });
+    });
+
+    it('permintaan: proposed_values.treatment_ids, satu bantuan dan satu badge, alasan wajib', async () => {
+        useWizard({
+            mode: 'request_change',
+            direct_fields: [],
+            request_fields: ALL_FIELDS,
+        });
+        await openWizard(2);
+        await pick('Tambal gigi');
+        expect(within(section()).getAllByText('Menunggu dokter')).toHaveLength(
+            1,
+        );
+        type('Catatan tindakan', 'gigi 16');
+        expect(within(section()).getAllByText('Menunggu dokter')).toHaveLength(
+            1,
+        );
+        expect(
+            within(section()).getAllByText(
+                'Dikirim ke dokter sebagai permintaan.',
+            ),
+        ).toHaveLength(1);
+
+        await save();
+        expect(
+            within(wizardPanel()).getByText('Alasan wajib diisi.'),
+        ).not.toBeNull();
+        expect(router.post).not.toHaveBeenCalled();
+
+        type('Alasan perubahan', 'Tambahan dari dokter');
+        fireEvent.click(button('Simpan'));
+        expect(router.patch).not.toHaveBeenCalled();
+        const [, body, options] = lastCall(router.post);
+        expect(body).toEqual({
+            proposed_values: { treatment: 'gigi 16', treatment_ids: [7] },
+            reason: 'Tambahan dari dokter',
+        });
+        expect(await summaryAfter(options)).toBe(
+            'Menunggu persetujuan dokter: Tindakan.',
+        );
+    });
+
+    it('urutan berbeda bukan perubahan: Batal menutup tanpa dialog', async () => {
+        giveChoices([TAMBAL, SCALING]);
+        await openWizard(2);
+        // Lepas lalu pilih lagi: urutan menjadi Scaling, Tambal gigi.
+        fireEvent.click(
+            within(section()).getByRole('button', {
+                name: 'Lepas Tambal gigi',
+            }),
+        );
+        await pick('Tambal gigi');
+        fireEvent.click(button('Batal'));
+
+        await waitFor(() => expect(panelElement('wizard')).toBeNull());
+        expect(
+            screen.queryByText('Buang isian yang belum disimpan?'),
+        ).toBeNull();
+    });
+
+    it('pilihan berubah: Batal meminta konfirmasi buang isian', async () => {
+        await openWizard(2);
+        await pick('Scaling');
+        fireEvent.click(button('Batal'));
+
+        expect(
+            await screen.findByRole('dialog', {
+                name: 'Buang isian yang belum disimpan?',
+            }),
+        ).not.toBeNull();
+    });
+
+    it.each(['treatment_ids', 'proposed_values.treatment_ids'])(
+        'galat %s saat di langkah 4: pindah ke langkah 2, fokus pemicu, hilang saat pilihan diganti',
+        async (key) => {
+            const isRequest = key.startsWith('proposed_values');
+
+            if (isRequest) {
+                useWizard({
+                    mode: 'request_change',
+                    direct_fields: [],
+                    request_fields: ALL_FIELDS,
+                });
+            }
+
+            await openWizard(2);
+            await pick('Scaling');
+            await goToStepFrom(2, 4);
+
+            if (isRequest) {
+                type('Alasan perubahan', 'Koreksi');
+            }
+
+            fireEvent.click(button('Simpan'));
+            const send = isRequest ? router.post : router.patch;
+            await act(async () => {
+                lastCall(send)[2].onError?.({
+                    [key]: 'Tindakan yang dipilih tidak tersedia.',
+                    [isRequest ? 'proposed_values.treatment' : 'treatment']:
+                        'Catatan terlalu panjang.',
+                });
+                lastCall(send)[2].onFinish?.();
+            });
+
+            await within(wizardPanel()).findByText(
+                'Tindakan yang dipilih tidak tersedia.',
+            );
+            await waitFor(() => expect(document.activeElement).toBe(picker()));
+            expect(picker().getAttribute('aria-invalid')).toBe('true');
+            expect(picker().getAttribute('aria-describedby')).toContain(
+                'wizard-treatment_ids-error',
+            );
+
+            await pick('Tambal gigi');
+            expect(
+                within(wizardPanel()).queryByText(
+                    'Tindakan yang dipilih tidak tersedia.',
+                ),
+            ).toBeNull();
+            expect(picker().getAttribute('aria-invalid')).toBeNull();
+        },
+    );
+
+    it('hanya-baca: pemicu nonaktif, nama terbaca, catatan readOnly, satu bantuan', async () => {
+        giveChoices([SCALING, TAMBAL], {
+            direct_fields: ['complaint'],
+            treatment_options: [],
+        });
+        await openWizard(2);
+        const inside = within(section());
+
+        expect(picker().hasAttribute('disabled')).toBe(true);
+        expect(inside.getByText('Scaling')).not.toBeNull();
+        expect(inside.getByText('Tambal gigi')).not.toBeNull();
+        expect(
+            inside.getByLabelText('Catatan tindakan').hasAttribute('readonly'),
+        ).toBe(true);
+        expect(inside.getAllByText('Hanya-baca.')).toHaveLength(1);
     });
 });

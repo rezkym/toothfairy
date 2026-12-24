@@ -19,7 +19,9 @@ import {
     firstErrorTarget,
     hasChanges,
     initialValues,
+    hasRequest,
     initialVisibility,
+    TREATMENT_IDS_FIELD,
 } from '@/components/assistant-calendar/panels/wizard-changes';
 import { WizardStepContent } from '@/components/assistant-calendar/panels/wizard-step-content';
 import { ClinicalVersionAlert } from '@/components/clinical-version-alert';
@@ -122,6 +124,9 @@ function WizardBody({
     const [visibility, setVisibility] = useState(() =>
         initialVisibility(wizard),
     );
+    const [choices, setChoices] = useState(
+        () => wizard.record?.treatment_choices ?? [],
+    );
     const [reason, setReason] = useState('');
     const [isAllDone, setAllDone] = useState(false);
     const transition = useStepTransition(startStep ?? 1);
@@ -137,7 +142,7 @@ function WizardBody({
             onSaved(summary);
         },
     });
-    const changes = computeChanges(wizard, values, visibility);
+    const changes = computeChanges(wizard, values, visibility, choices);
     const isDirty = hasChanges(changes) || reason !== '';
     const isUnavailable = wizard.mode === 'unavailable';
 
@@ -277,9 +282,10 @@ function WizardBody({
                         step={step}
                         detail={detail}
                         values={values}
+                        choices={choices}
                         visibility={visibility}
                         reason={reason}
-                        needsReason={changes.request.length > 0}
+                        needsReason={hasRequest(changes)}
                         errors={saver.errors}
                         onValueChange={(field, value) => {
                             setValues((current) => ({
@@ -287,6 +293,13 @@ function WizardBody({
                                 [field]: value,
                             }));
                             saver.clearError(field);
+                        }}
+                        onChoicesChange={(next) => {
+                            setChoices(next);
+                            saver.clearError(
+                                TREATMENT_IDS_FIELD,
+                                `proposed_values.${TREATMENT_IDS_FIELD}`,
+                            );
                         }}
                         onVisibilityChange={(field, visible) =>
                             setVisibility((current) => ({
@@ -318,7 +331,7 @@ function WizardBody({
                 onNext={() =>
                     transition.goTo((transition.targetStep + 1) as WizardStep)
                 }
-                onSave={() => saver.save(values, visibility, reason)}
+                onSave={() => saver.save(values, visibility, reason, choices)}
             />
         </>
     );
