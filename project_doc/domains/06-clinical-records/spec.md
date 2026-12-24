@@ -286,7 +286,7 @@ Aturan isi dan jejak:
 
 ### 4.17 Angka tindakan
 
-Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai katalog ada, laporan menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)). Rancangan katalog: hal terbuka di §8. [Bank tindakan](spec-bank-tindakan.md#1-batas) ada, tetapi rekam medis dan laporan belum memakainya, sehingga penandaan itu tetap berlaku.
+Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan. [Bank tindakan](spec-bank-tindakan.md#1-batas) ada, tetapi rekam medis dan laporan belum memakainya, sehingga laporan tetap menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)).
 
 ### 4.18 Cek versi pada simpanan klinis
 
@@ -435,7 +435,7 @@ Tampilan dan keluaran:
 
 - D-193 — PDF ringkasan kunjungan internal: tanpa nama klinik, nama berkas tanpa nama pasien, audit cetak, format A4 monokrom.
 - D-194 — Detail kunjungan pasien memuat arahan MED-12 sebagai alert info; prosedur formal tetap terbuka di [OQ-10](../../09-open-items.md#oq-10).
-- D-476 — Angka tindakan hanya sah bila ada katalog tindakan (fitur baru, rancangan terbuka); sampai itu laporan menandainya "dari teks bebas".
+- D-476 — Angka tindakan hanya sah bila ada katalog tindakan ([bank tindakan](spec-bank-tindakan.md)); sampai itu laporan menandainya "dari teks bebas".
 - D-168, D-182, D-183, D-187, D-190, D-192 — Susunan tab halaman kunjungan dan riwayat dibakukan di [ui.md](ui.md): Pemeriksaan, Odontogram, Lampiran, Kontrol, Visibilitas; profil pasien Ringkasan, Kunjungan, Lampiran, Kontrol.
 - D-255, D-189 — Daftar tab Kunjungan, Lampiran, dan Kontrol pada profil pasien petugas berurutan tetap, dengan `id` sebagai pemecah seri dan Kontrol `id` turun, supaya paginasi stabil.
 
@@ -446,6 +446,5 @@ Tampilan dan keluaran:
 | Cakupan edit dan persetujuan klinis oleh asisten secara umum (masa berlaku sudah diwajibkan) | [09-open-items](../../09-open-items.md#oq) ([OQ-09](../../09-open-items.md#oq-09)) |
 | Kebijakan retensi, hak pasien atas salinan rekam medis, dan prosedur penghapusan data nyata; prosedur formal MED-12 | [09-open-items](../../09-open-items.md#oq) ([OQ-10](../../09-open-items.md#oq-10)) |
 | Akun dokter sekaligus asisten pada kalender dan dashboard | [09-open-items](../../09-open-items.md#oq) ([OQ-68](../../09-open-items.md#oq-68)) |
-| Katalog tindakan (pengelola, wajib atau teks bebas tambahan, perlakuan data lama) | [OQ-160](../../09-open-items.md#oq-160) |
 | Apakah asisten boleh mengajukan perubahan data periodontal, dan definisi klinis "resesi" (milik 07) | [07-odontogram](../07-odontogram/spec.md#8-hal-terbuka) |
 | Pekerjaan kode terpisah: cek versi simpanan klinis (§4.18) | [09-open-items](../../09-open-items.md) |

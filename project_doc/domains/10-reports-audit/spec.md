@@ -135,7 +135,7 @@ Paket yang dipakai domain ini: `barryvdh/laravel-dompdf` untuk PDF, `maatwebsite
 **Tindakan terbanyak**
 - Hanya dihitung dan ditampilkan bila `$actor->mayViewClinicalRecords()` benar (`BuildOperationalReport.php:45,56`); selain itu `top_treatments` kosong dan `can_view_treatments = false`.
 - Dihitung dari kunjungan yang boleh dibaca pemanggil (`clinicallyViewableBy`), isian `medical_records.treatment` dipotong spasi di tepi, pembanding peka huruf besar-kecil (`COLLATE utf8mb4_bin`), isian kosong dibuang, sepuluh teratas, urut jumlah menurun lalu teks (`:29,219–229`).
-- **Disetujui, belum di kode:** angka tindakan hanya sah bila ada katalog tindakan (fitur baru, pekerjaan kode terpisah). Sampai itu, angka tindakan di laporan ditandai **"dari teks bebas, belum sah"**. Keadaan kode: tanda itu belum ada di halaman (`resources/js/pages/staff/reports/index.tsx:209–222` hanya judul "Tindakan terbanyak") dan belum ada di ekspor (`lang/id/reports.php:15`). Rancangan katalog tindakan (pengelola, wajib atau boleh teks bebas tambahan, nasib data lama) belum dirancang; lihat §8 dan [06-clinical-records/spec.md](../06-clinical-records/spec.md).
+- **Disetujui, belum di kode:** angka tindakan hanya sah bila ada katalog tindakan (fitur baru, pekerjaan kode terpisah). Sampai itu, angka tindakan di laporan ditandai **"dari teks bebas, belum sah"**. Keadaan kode: tanda itu belum ada di halaman (`resources/js/pages/staff/reports/index.tsx:209–222` hanya judul "Tindakan terbanyak") dan belum ada di ekspor (`lang/id/reports.php:15`). Katalognya adalah [bank tindakan](../06-clinical-records/spec-bank-tindakan.md); rekam medis dan laporan belum memakainya, sehingga angka tindakan tetap dari teks bebas dan penandaan itu tetap berlaku.
 
 **Performa (REPORT-09, NFR-08)**
 - Target: rekap tampil ≤ 5 detik dan pekerjaan rekap ≤ 30 menit.
@@ -331,7 +331,7 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-418 — 365 hari untuk audit nonmedis dikonfirmasi sebagai nilai bawaan (bukan batas tunggal); kebijakan penghapusan data nyata ([OQ-10](../../09-open-items.md#oq-10)) tetap terbuka.
 - D-482 — Catatan pengiriman WhatsApp diberi baris masa simpan sendiri, bawaan 1 tahun, bukan kelompok terkunci karena bukan data medis.
 - D-481 — Aksi WhatsApp baru (scan QR, sambung ulang, hapus sesi cabang, kirim sekarang atau ulang) diaudit di kelompok `whatsapp`; Admin cabang mengelola WhatsApp cabangnya.
-- D-476 — Angka tindakan hanya sah bila ada katalog tindakan; sampai itu laporan menandai angkanya "dari teks bebas, belum sah" dan rancangan katalog menunggu persetujuan user.
+- D-476 — Angka tindakan hanya sah bila ada katalog tindakan; sampai itu laporan menandai angkanya "dari teks bebas, belum sah"; katalognya [bank tindakan](../06-clinical-records/spec-bank-tindakan.md).
 - D-557 — Penanda angka tindakan di layar dan ekspor memakai satu kalimat pendek "dari teks bebas, belum sah" di semua dokumen, tanpa tambahan "sampai katalog ada" (keputusan orchestrator, 13 Des 2026, atas persetujuan user untuk perapian salah tulis kecil); alasan: satu label di semua dokumen agar teks UI dan ekspor tidak berbeda.
 - D-463 — Target performa rekap (≤ 5 detik, ≤ 30 menit) dicatat "belum terbukti" agar tidak dianggap terpenuhi; target dan jadwal ukur diputuskan user kemudian.
 - D-464 — Pemetaan REPORT-01 per peran ditulis, dan produk memuat kalimat "halaman pertama berbeda per peran", karena asisten memakai kalender tanpa kartu angka.
@@ -376,14 +376,13 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 |---|---|---|
 | Kebijakan retensi dan penghapusan data nyata | Terbuka, wajib diputuskan sebelum data nyata; tidak terjawab oleh pilihan 10 tahun atau Selamanya | [09-open-items.md](../../09-open-items.md) §OQ ([OQ-10](../../09-open-items.md#oq-10)) |
 | Infrastruktur publik dan biaya | Sisa [OQ-14](../../09-open-items.md#oq-14) setelah masa simpan tercatat | 09-open-items.md §OQ ([OQ-14](../../09-open-items.md#oq-14)) |
-| Katalog tindakan dan analitik frekuensi tindakan | Terbuka; rancangan (pengelola, wajib atau boleh teks bebas tambahan, data lama) perlu dirancang dan disetujui user | [OQ-160](../../09-open-items.md#oq-160) |
 | Target performa REPORT-09, TC-31 bagian performa, TC-38 | Belum terbukti; target dan jadwal ukur ditunda, sebaiknya sebelum data nyata | [OQ-112](../../09-open-items.md#oq-112) |
 | Penggantian nama segmen Periode | Terbuka | 09-open-items.md §OQ ([OQ-61](../../09-open-items.md#oq-61)) |
 | Kepala tabel laporan menempel saat digulir | Gagasan terbuka; aplikasi sekarang tidak menempel. Apakah butir ini termasuk keputusan 12.20 (ukuran dan bentuk komponen terbuka) belum dipastikan | [OQ-122](../../09-open-items.md#oq-122) |
 | Hak lihat jejak aksi WhatsApp bagi Admin cabang | Terbuka; sekarang hanya lingkup `all` yang melihat kelompok `whatsapp` (§4.6) | [OQ-123](../../09-open-items.md#oq-123) |
 | Sesi login yang masih aktif ikut terhapus saat ganti atau reset password dan saat akun dinonaktifkan | Terbuka; aturan menyebut "sesi login kedaluwarsa", kode menghapus semua sesi akun (§4.5) | [01-auth-account/spec.md](../01-auth-account/spec.md); [OQ-124](../../09-open-items.md#oq-124) |
 | Layar pengaturan masa simpan di Pengaturan sistem | Sudah dikerjakan, termasuk baris "Pengiriman WhatsApp" (§4.4) | [11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3; 09-open-items.md |
-| Pekerjaan kode tanda "belum sah" pada angka tindakan dan katalog tindakan | Belum dikerjakan | 09-open-items.md |
+| Pemakaian [bank tindakan](../06-clinical-records/spec-bank-tindakan.md) di laporan dan tanda "belum sah" pada angka tindakan | Bank tindakan sudah ada; pemakaiannya dan tanda itu belum dikerjakan | 09-open-items.md |
 | Pekerjaan kode audit aksi WhatsApp per sesi dan Antrean pesan | Sudah dikerjakan (D-885, D-481) | 09-open-items.md; [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) |
 | Baris masa simpan "Pengiriman WhatsApp" dan pembersihan catatan pengiriman | Sudah dikerjakan | [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §8 butir 13 |
 | Dampak tempat Tidak Hadir yang kembali ke kuota pada metrik `registered` | **Terjawab (PK-35, D-641):** `registered` memakai `AppointmentStatus::approvedValues()` (enam status disetujui, Tidak Hadir ikut) sehingga angkanya tidak berubah walau Tidak Hadir tidak lagi memakai kuota; definisi kartu ada di [04-booking/spec.md §4.13](../04-booking/spec.md) | [04-booking/spec.md](../04-booking/spec.md) |

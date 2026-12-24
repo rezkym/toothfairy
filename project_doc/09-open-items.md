@@ -149,9 +149,6 @@
 <a id="oq-61"></a>
 **OQ-61 — Nama segmen Periode laporan.** Penamaan Hari/Minggu/Bulan menunggu kebutuhan yang terlihat saat UAT. Pemilik: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md). Keputusan terkait: belum ada.
 
-<a id="oq-160"></a>
-**OQ-160 — Rancangan katalog tindakan.** Pemilik: [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md). Keputusan terkait: D-476.
-
 ### WhatsApp dan notifikasi (domain 09 dan 12)
 
 <a id="oq-116"></a>
@@ -342,7 +339,7 @@ Pekerjaan berikut sudah diputuskan user; status tiap butir (`belum`, `di pre-sta
 - **PK-41** — Test Browser tombol Spasi pada kotak tanpa `can_drag`. Keputusan terkait: D-487.
 - **PK-42** — Fitur perbandingan riwayat satu gigi: tab "Riwayat" di layar detail gigi pada odontogram kunjungan staf ([07-odontogram/spec.md](domains/07-odontogram/spec.md)); tempat dan isinya diserahkan user ke orchestrator (23 Des 2026). Keputusan terkait: D-445, D-572.
 - **PK-43** — Laporan dan ekspor menandai angka tindakan "dari teks bebas, belum sah" sampai katalog tindakan ada. Butir ini digabung dengan PK-73. Keputusan terkait: D-476.
-- **PK-72** — Bank tindakan: tabel baru dan 25 tindakan bawaan dari berkas JSON yang masuk lewat seeder data inti. Superadmin menambah tindakan untuk semua cabang dan Admin cabang untuk cabangnya, tanpa hapus. Termasuk halaman pengelolaannya dan komponen kotak pilihan (paket `cmdk`, disetujui user 23 Des 2026). Menjawab [OQ-160](#oq-160).
+- **PK-72** — Bank tindakan: tabel baru dan 25 tindakan bawaan dari berkas JSON yang masuk lewat seeder data inti. Superadmin menambah tindakan untuk semua cabang dan Admin cabang untuk cabangnya, tanpa hapus. Termasuk halaman pengelolaannya dan komponen kotak pilihan (paket `cmdk`, disetujui user 23 Des 2026). Aturannya di [spec-bank-tindakan](domains/06-clinical-records/spec-bank-tindakan.md).
 - **PK-73** — Bank tindakan dipakai di rekam medis, wizard kalender, dan permintaan perubahan. Pilihannya juga tampil di tampilan baca, cetakan, laporan, dan ekspor. Digabung dengan PK-43.
 
 ### WhatsApp dan notifikasi
