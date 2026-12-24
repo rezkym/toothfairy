@@ -27,6 +27,8 @@ class SavePeriodontalTooth
 
             // Tanpa lockForUpdate: semua penulis gigi sudah memegang kunci kunjungan, dan mengunci baris yang belum ada
             // mengambil gap lock yang bisa membuat deadlock antar-kunjungan.
+            // D-986: kunci kunjungan harus tetap query pertama; bacaan biasa sebelumnya membekukan snapshot REPEATABLE READ,
+            // sehingga versi lama bisa menimpa.
             $toothVersion = $currentVisit->periodontalToothVersions()->firstOrNew(['tooth_number' => $toothNumber]);
             $version = $toothVersion->exists ? $toothVersion->version : 0;
             ClinicalVersion::ensureCurrent($version, (int) $data['base_version']);

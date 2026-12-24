@@ -154,6 +154,16 @@ it('PK-40: dua gigi periodontal berbeda pada satu kunjungan, keduanya berhasil',
         ->and(PeriodontalMeasurement::query()->active()->count())->toBe(2);
 });
 
+it('PK-40: rekam medis pertama pada dua kunjungan berbeda disimpan bersamaan, keduanya berhasil tanpa deadlock', function () {
+    [$first, $second] = [($this->visit)(), ($this->visit)()];
+
+    expect(($this->race)([['medical_record', $first, 0, 'Diagnosis A'], ['medical_record', $second, 0, 'Diagnosis B']], meetBeforeInsert: true))
+        ->toBe(['saved', 'saved']);
+
+    expect(MedicalRecord::query()->orderBy('visit_id')->pluck('diagnosis', 'visit_id')->all())->toBe([$first->id => 'Diagnosis A', $second->id => 'Diagnosis B'])
+        ->and(Activity::query()->where('description', 'save_medical_record')->count())->toBe(2);
+});
+
 it('PK-40: gigi pertama pada dua kunjungan berbeda disimpan bersamaan, keduanya berhasil tanpa deadlock', function () {
     [$first, $second] = [($this->visit)(), ($this->visit)()];
 

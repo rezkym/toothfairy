@@ -235,13 +235,15 @@ Semua aksi tulis domain berjalan dalam `DB::transaction`; audit ditulis di trans
 Urutan kunci untuk aksi yang mengubah catatan medis (disamakan agar tidak deadlock dan agar versi dibaca setelah menunggu kunci):
 
 1. `visits` baris kunjungan (`lockForUpdate`).
-2. `medical_records` baris catatan (`lockForUpdate`; pada simpan pertama baris belum ada sehingga kunci kunjungan melindungi pembuatan).
+2. `medical_records` baris catatan (`lockForUpdate`), untuk aksi ajukan, setujui, tolak, dan atur visibilitas. Simpan langsung (`SaveMedicalRecord`) membaca catatan tanpa kunci baris: semua penulis catatan memegang kunci kunjungan, sedangkan mengunci catatan yang belum ada mengambil gap lock yang dapat membuat deadlock antar-kunjungan.
 3. `medical_change_requests` baris permintaan (`lockForUpdate`, hanya aksi setujui/tolak).
 4. Delegasi terkait (`medical_edit_delegations`, `lockForUpdate`, urut `id`) dibaca ulang setelah kunci di atas bila pelaku asisten.
 
+Pada simpan langsung, kunci kunjungan harus tetap query pertama di transaksi: bacaan biasa sebelumnya membekukan snapshot REPEATABLE READ, sehingga versi lama dapat menimpa. `NearNowScheduleSeeder` membungkus Action ini dalam transaksinya sendiri; itu aman karena kunjungannya dibuat di transaksi yang sama dan belum terlihat proses lain.
+
 | Aksi | Kunci | Catatan |
 |---|---|---|
-| Simpan catatan (`SaveMedicalRecord`) | kunjungan → catatan → delegasi (bila asisten) | izin diperiksa ulang setelah kunci kunjungan; versi dibandingkan setelah kunci catatan, sebelum delegasi |
+| Simpan catatan (`SaveMedicalRecord`) | kunjungan → delegasi (bila asisten) | izin diperiksa ulang setelah kunci kunjungan; catatan dibaca tanpa kunci baris; versi dibandingkan sesudah catatan dibaca, sebelum delegasi |
 | Atur visibilitas catatan (`UpdateMedicalRecordVisibility`) | kunjungan → catatan → baris visibilitas → delegasi ber-izin tampilan (bila asisten) | |
 | Ajukan perubahan (`RequestMedicalRecordChange`) | kunjungan → catatan → delegasi (membaca cakupan) | |
 | Setujui atau tolak perubahan | kunjungan → catatan → permintaan | induk ditentukan sebelum transaksi, relasi diperiksa ulang setelah semua kunci |

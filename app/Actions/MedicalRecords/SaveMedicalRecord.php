@@ -32,7 +32,9 @@ class SaveMedicalRecord
             // D-165: kunci induk juga melindungi simpan pertama ketika record belum ada.
             $currentVisit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
             Gate::forUser($actor)->authorize('updateMedicalRecord', $currentVisit);
-            $record = MedicalRecord::query()->where('visit_id', $currentVisit->id)->lockForUpdate()->firstOrNew();
+            // D-986: tanpa lockForUpdate, karena mengunci catatan yang belum ada mengambil gap lock yang bisa membuat deadlock antar-kunjungan.
+            // Kunci kunjungan harus tetap query pertama: bacaan biasa sebelumnya membekukan snapshot REPEATABLE READ, sehingga versi lama bisa menimpa.
+            $record = MedicalRecord::query()->where('visit_id', $currentVisit->id)->firstOrNew();
             $isNew = ! $record->exists;
             ClinicalVersion::ensureCurrent($isNew ? 0 : $record->version, $baseVersion);
             $before = $isNew ? null : $record->only(self::FIELDS);
