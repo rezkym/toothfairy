@@ -295,6 +295,16 @@ it('07 §4.12: `before` yang bukan bilangan bulat positif ditolak 422', function
     ($this->history)($this->sari, $current, 16, $before)->assertUnprocessable()->assertJsonValidationErrorFor('before');
 })->with(['abc', '0', '-1', '1.5', '']);
 
+it('07 backend.md §5.6, 04 §Privasi: jawaban riwayat tidak boleh disimpan peramban, berisi maupun kosong', function (string $actor, int $tooth, int $rows) {
+    $current = ($this->visitBy)($this->sari, '2026-12-12 03:00:00');
+    ($this->record)($current);
+    $user = $actor === 'dokter' ? $this->sari : ($this->superadmin)();
+
+    $response = ($this->history)($user, $current, $tooth)->assertOk()->assertJsonCount($rows, 'visits');
+
+    expect($response->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
+})->with(['dokter', 'superadmin'])->with(['berisi' => [16, 1], 'kosong' => [26, 0]]);
+
 // ---------------------------------------------------------------- peran dan lingkup
 
 it('07 §4.12, D-1047: dokter pemilik, dokter lain yang pernah menangani, asisten di praktik, dan Superadmin membaca', function (string $actor) {

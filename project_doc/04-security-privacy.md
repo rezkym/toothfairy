@@ -239,6 +239,7 @@ Aturan tampilan privasi di layar: antrean publik tidak menampilkan identitas pas
 - Catatan internal kunjungan dokter lain dikirim `null`.
 - Setiap pembukaan data dokter lain menulis satu baris audit `view_cross_doctor_history` sebelum respons dikirim, dan setiap pembukaan data medis oleh Superadmin menulis `view_medical_records`; gagal menulis log menggagalkan permintaan. Aturan lengkap di [06-clinical-records](domains/06-clinical-records/spec.md).
 - Cetak PDF ringkasan kunjungan memakai Policy `view` yang sama dengan halaman kunjungan, `Cache-Control: private, no-store`, `nosniff`, nama berkas tanpa nama pasien, dan menulis satu baris audit `print_visit_summary` tanpa isi klinis.
+- Jawaban riwayat satu gigi memakai `Cache-Control: private, no-store` ([07 backend.md §5.6](domains/07-odontogram/backend.md#56-riwayat-satu-gigi-json)).
 - Profil pasien petugas dan detail kunjungan menampilkan data sesuai izin; sakelar visibilitas hanya untuk dokter pemilik atau asisten dengan delegasi `can_manage_visibility`.
 
 ### Privasi (medis)

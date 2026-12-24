@@ -185,7 +185,7 @@ Parameter query `before` (opsional) = ID kunjungan terakhir bagian sebelumnya. B
 | `visits.*.entries.*` | `surface`, `surface_label`, `tooth_condition_id`, `condition_label`, `note`; urutan `OdontogramEntries::sortKey` (seluruh gigi dulu). Kosong bila `unchanged` atau gigi itu tidak dicatat di kunjungan itu. |
 | `next_before` | ID kunjungan terakhir yang dikirim bila masih ada bagian berikutnya; selain itu `null`. |
 
-Tidak ada kunci lain. Lanjutan memakai pasangan (`started_at`, `id`) kunjungan `before`, bukan nomor halaman, sehingga kunjungan baru tidak menggeser bagian berikutnya. Server mengambil satu kunjungan lebih dari ukuran bagian untuk menentukan `unchanged` baris terakhir dan `next_before`; kunjungan itu tidak dikirim. Jumlah query tidak bertambah menurut jumlah kunjungan atau entri. Catatan pembacaan (`LogSuperadminMedicalRead`, `LogCrossDoctorHistoryRead::forToothHistory`, milik 06) ditulis sebelum jawaban.
+Tidak ada kunci lain. Lanjutan memakai pasangan (`started_at`, `id`) kunjungan `before`, bukan nomor halaman, sehingga kunjungan baru tidak menggeser bagian berikutnya. Server mengambil satu kunjungan lebih dari ukuran bagian untuk menentukan `unchanged` baris terakhir dan `next_before`; kunjungan itu tidak dikirim. Jumlah query tidak bertambah menurut jumlah kunjungan atau entri. Catatan pembacaan (`LogSuperadminMedicalRead`, `LogCrossDoctorHistoryRead::forToothHistory`, milik 06) ditulis sebelum jawaban. Jawaban 200 membawa `Cache-Control: private, no-store` karena memuat data medis yang tidak boleh tersimpan di peramban komputer yang dipakai bergantian.
 
 ## 6. Job/Command/Notification/Scheduler
 

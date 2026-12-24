@@ -33,6 +33,6 @@ class ToothHistoryController extends Controller
             'visits' => array_map(fn (array $row): array => (new ToothHistoryVisitResource($row['visit'], $row['visit']->is($visit), $row['unchanged']))
                 ->resolve($request), $history['rows']),
             'next_before' => $history['next_before'],
-        ]);
+        ], 200, ['Cache-Control' => 'private, no-store']);
     }
 }
