@@ -143,7 +143,7 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 | PK-40 | Penguncian optimistis simpanan klinis | Klinis dan odontogram | G6 | G6-simpanan | — | di pre-staging |
 | PK-41 | Test Browser tombol Spasi kalender | Klinis dan odontogram | G6 | G6-simpanan | — | di pre-staging |
 | PK-42 | Perbandingan riwayat satu gigi | Klinis dan odontogram | G6 | G6-riwayat-gigi | PK-40, PK-71 | di pre-staging |
-| PK-43 | Tanda angka tindakan teks bebas (digabung dengan PK-73) | Klinis dan odontogram | G6 | G6-pakai-tindakan | PK-40, PK-71, PK-72 | belum |
+| PK-43 | Tanda angka tindakan teks bebas (digabung dengan PK-73) | Klinis dan odontogram | G6 | G6-pakai-tindakan | PK-40, PK-71, PK-72 | di pre-staging |
 | PK-44.1 | Test balapan OTP (sama dengan PK-17a) | WhatsApp dan notifikasi | G3 | G3-pasien | PK-14 (bagian teks gagal dengan nomor) | di staging |
 | PK-44.2 | Database dan antrean service | WhatsApp dan notifikasi | G4 | G4-whatsapp | — | di staging |
 | PK-44.3 | Multi-sesi service | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
@@ -189,7 +189,7 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 | PK-70 | Lonceng saat layanan WhatsApp mati total | WhatsApp dan notifikasi | — | — | — | belum |
 | PK-71 | Superadmin membaca semua data medis | Akses dan organisasi | G6 | G6-akses-superadmin | PK-40 | di pre-staging |
 | PK-72 | Bank tindakan dan halaman pengelolaannya | Klinis dan odontogram | G6 | G6-bank-tindakan | — | di pre-staging |
-| PK-73 | Bank tindakan dipakai di rekam medis dan laporan (digabung dengan PK-43) | Klinis dan odontogram | G6 | G6-pakai-tindakan | PK-40, PK-71, PK-72 | belum |
+| PK-73 | Bank tindakan dipakai di rekam medis dan laporan (digabung dengan PK-43) | Klinis dan odontogram | G6 | G6-pakai-tindakan | PK-40, PK-71, PK-72 | di pre-staging |
 
 ### Catatan butir
 

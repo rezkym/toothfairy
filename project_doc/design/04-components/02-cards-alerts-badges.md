@@ -196,7 +196,7 @@ Garis kiri 4 px baris ringkasan pasien memakai peta pendamping `APPOINTMENT_TONE
 | Undangan asisten | `pending` warning · `accepted` success · `expired` neutral · `revoked` neutral | `assistants/assistant-options.ts:34–39` |
 | Delegasi | `active` success · `expired` neutral · `revoked` neutral | `delegations/delegation-options.ts:28–35` |
 | Permintaan delegasi | `pending` warning · `approved` success · `rejected` danger | `delegations/delegation-options.ts:84–92` |
-| Permintaan perubahan medis | `pending` warning · `approved` success · `rejected` danger · `conflict` danger | `change-requests/change-request-options.ts:49–59` |
+| Permintaan perubahan medis | `pending` warning · `approved` success · `rejected` danger · `conflict` danger | `change-requests/change-request-options.ts:51–61` |
 | Tindak lanjut | `scheduled` info · `completed` success · `cancelled` neutral | `follow-ups/follow-up.ts:45–49` |
 | Koneksi WhatsApp | `connected` success · `disconnected` danger · `needs_pairing` warning · `not_configured` neutral | `admin/whatsapp-number-table.tsx:36–41` |
 | Pengiriman WhatsApp | `queued` neutral · `attempted` info · `accepted_by_client` success · `failed` danger · `connection_disconnected` danger · “Tidak dikirim” (label server untuk `failed` yang ditutup karena jawaban tidak boleh) neutral | `admin/whatsapp-delivery-table.tsx:28–34`, `admin/whatsapp-message-columns.tsx` |

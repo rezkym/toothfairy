@@ -147,7 +147,7 @@ Kalimat lingkup (`AuditLogScopeNote`, `audit-log-scope-note.tsx:15–60`; teks b
 | Dokter + asisten | Menampilkan riwayat perubahan praktik Anda dan praktik dokter yang Anda bantu[, termasuk …]. |
 | Admin + dokter/asisten | Menampilkan catatan yang berkaitan dengan cabang Anda dan riwayat perubahan praktik Anda (atau "… praktik dokter yang Anda bantu"; bila kedua peran: "…, riwayat perubahan praktik Anda, dan praktik dokter yang Anda bantu")[, termasuk …]. |
 
-Label kelompok log, aksi, objek, dan properti yang tampil dari server: `lang/id/audit-log.php` (kelompok `:33–50`, aksi `:51–126`, objek `:128–149`, properti `:150–235`); tabel kelompok: [spec.md](spec.md) §6.1.
+Label kelompok log, aksi, objek, dan properti yang tampil dari server: `lang/id/audit-log.php` (kelompok `:33–50`, aksi `:51–126`, objek `:128–149`, properti `:150–236`); tabel kelompok: [spec.md](spec.md) §6.1.
 
 ## 5. Keadaan
 
