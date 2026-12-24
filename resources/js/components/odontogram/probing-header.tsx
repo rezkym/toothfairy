@@ -13,8 +13,9 @@ import { cn } from '@/lib/utils';
 const TITLE_CLASS =
     'text-(length:--odo-text-title-md) leading-7 font-semibold tracking-tight tabular-nums outline-hidden';
 
+/** Tautan di baris status; di ponsel area sentuhnya diperluas menjadi 44px tanpa mengubah tampilan (design/06-accessibility.md). */
 const STATUS_LINK =
-    'ml-2 h-auto p-0 text-xs font-semibold text-inherit underline md:h-auto';
+    'relative h-auto p-0 text-xs font-semibold text-inherit underline after:absolute after:inset-x-0 after:-inset-y-3.5 md:h-auto md:after:hidden';
 
 /**
  * Baris status panel probing: status simpan otomatis (dengan "Coba lagi" saat galat) dan pesan gigi yang berhenti disimpan
@@ -35,6 +36,8 @@ function ProbingStatus({
     onRetry: () => void;
     onReload: () => void;
 }) {
+    const canRetry = editable && !isBlocked && saveState === 'error';
+
     return (
         <p
             role="status"
@@ -44,16 +47,19 @@ function ProbingStatus({
                 saveState === 'error'
                     ? 'text-danger-foreground'
                     : 'text-muted-foreground',
+                // Ruang di ponsel agar area sentuh tautan tidak menindih judul di atas atau isi panel di bawah.
+                canRetry && 'max-md:pt-3.5',
+                (canRetry || toothLines.length > 0) && 'max-md:pb-1.5',
             )}
         >
             {!editable && READ_ONLY_STATUS_TEXT}
             {editable && !isBlocked && SAVE_STATUS_TEXT[saveState]}
-            {editable && !isBlocked && saveState === 'error' && (
+            {canRetry && (
                 <Button
                     type="button"
                     variant="link"
                     onClick={onRetry}
-                    className={STATUS_LINK}
+                    className={cn(STATUS_LINK, 'ml-2')}
                 >
                     Coba lagi
                 </Button>
@@ -69,7 +75,12 @@ function ProbingStatus({
                         type="button"
                         variant="link"
                         onClick={onReload}
-                        className={STATUS_LINK}
+                        // Bersama "Coba lagi", jarak tambahan menjaga kedua area sentuh tidak berbagi.
+                        className={cn(
+                            STATUS_LINK,
+                            'flex w-fit',
+                            canRetry && 'max-md:mt-3',
+                        )}
                     >
                         Muat ulang
                     </Button>

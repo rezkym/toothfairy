@@ -175,6 +175,20 @@ it('PK-40, domains/07-odontogram/ui.md §5: gigi periodontal yang sudah disimpan
         ->assertSeeIn('@probing-status', 'Gigi 16: '.VERSION_CONFLICT_TEXT);
     assertMessageInView($page, 'probing-status');
 
+    // Ponsel: area sentuh tautan sekurangnya 44×44px (design/06-accessibility.md §area sentuh), jadi 21px dari tengahnya masih tautan itu.
+    if ($width === 390) {
+        $page->assertScript(<<<'JS'
+            () => {
+                const link = [...document.querySelectorAll('[data-test="probing-status"] button')].find((button) => button.textContent === 'Muat ulang');
+                const box = link.getBoundingClientRect();
+                const x = box.x + box.width / 2;
+                const y = box.y + box.height / 2;
+
+                return [[0, -21], [0, 21], [-21, 0], [21, 0]].filter(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) !== link).map(([dx, dy]) => `${dx},${dy}`).join(' ');
+            }
+            JS, '');
+    }
+
     $page->click('@probing-next')->assertSeeIn($panel.' h3', 'Gigi 15')
         ->click($panel.' button:text-is("3")')
         ->assertSeeIn('@probing-status', 'Tersimpan.')
