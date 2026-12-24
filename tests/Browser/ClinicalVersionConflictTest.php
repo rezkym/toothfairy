@@ -4,6 +4,7 @@ use App\Actions\MedicalRecords\SaveFollowUp;
 use App\Actions\MedicalRecords\SaveMedicalRecord;
 use App\Actions\MedicalRecords\SaveOdontogram;
 use App\Actions\Periodontal\SavePeriodontalTooth;
+use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
@@ -17,6 +18,8 @@ use App\Models\ToothCondition;
 use App\Models\User;
 use App\Models\Visit;
 use Database\Seeders\ToothConditionSeeder;
+
+require_once __DIR__.'/AssistantCalendarHelpers.php';
 
 /**
  * PK-40, domains/06-clinical-records/spec.md §4.18: layar yang memegang versi simpanan klinis. Aturan per layar sudah
@@ -301,4 +304,48 @@ it('PK-40, domains/06-clinical-records/ui.md §2.3: "Tandai selesai" pada jadwal
         ->assertMissing("@follow-up-menu-{$followUp->id}")
         ->assertNoJavaScriptErrors();
     expect($followUp->fresh()->status->value)->toBe('completed');
+})->with([390, 768, 1440]);
+
+it('PK-40, domains/08-assistant-calendar/ui-panels.md §3.11: simpan wizard atas catatan yang sudah diubah dokter ditolak, "Muat ulang" lalu "Simpan" berhasil', function (int $width) {
+    calFreezeClock();
+    [$assistant, $doctor, , , $appointments] = calFixture(['Siti Aminah' => AppointmentStatus::InService]);
+    $appointment = $appointments['Siti Aminah'];
+    [$visit, $record] = calExamFixture($assistant, $doctor, $appointment, SaveMedicalRecord::DELEGABLE_FIELDS);
+    $next = CAL_WIZARD.' button:has-text("Lanjut")';
+    $previous = CAL_WIZARD.' button:has-text("Sebelumnya")';
+    $save = CAL_WIZARD.' button:has-text("Simpan")';
+
+    $page = calPage($width)->click(calCard($appointment))->assertPresent(CAL_DETAIL)
+        ->click('button:has-text("Edit catatan pemeriksaan")')->assertPresent(CAL_WIZARD)
+        ->fill('#wizard-complaint', 'Ketikan asisten')
+        ->click($next)->assertPresent('#wizard-diagnosis')
+        ->click($next)->assertPresent('#wizard-medication')
+        ->click($next)->assertPresent('#wizard-summary')
+        ->fill('#wizard-summary', 'Ringkasan asisten');
+
+    app(SaveMedicalRecord::class)->handle($visit, ['findings' => 'Diubah dokter'], $doctor->user, $record->version);
+
+    $page->click($save)
+        ->assertSeeIn('@wizard-conflict', VERSION_CONFLICT_TEXT)
+        ->assertScript('document.activeElement.dataset.test', 'wizard-conflict')
+        ->assertValue('#wizard-summary', 'Ringkasan asisten');
+    assertMessageInView($page, 'wizard-conflict');
+    expect($record->fresh()->only('complaint', 'findings', 'summary'))->toBe(['complaint' => 'Sakit gigi lama', 'findings' => 'Diubah dokter', 'summary' => null]);
+
+    $page->click('[data-test="wizard-conflict"] button:has-text("Muat ulang")')
+        ->assertMissing('@wizard-conflict')
+        ->assertValue('#wizard-summary', '')
+        ->assertScript('document.activeElement.textContent', 'Ringkasan, Rekomendasi & Visibilitas')
+        ->fill('#wizard-summary', 'Ringkasan asisten')
+        ->click($previous)->assertPresent('#wizard-medication')
+        ->click($previous)->assertPresent('#wizard-diagnosis')
+        ->click($previous)->assertValue('#wizard-findings', 'Diubah dokter')
+        ->assertValue('#wizard-complaint', 'Sakit gigi lama')
+        ->click($next)->assertPresent('#wizard-diagnosis')
+        ->click($next)->assertPresent('#wizard-medication')
+        ->click($next)->assertPresent('#wizard-summary')
+        ->click($save)
+        ->assertMissing(CAL_WIZARD)
+        ->assertNoJavaScriptErrors();
+    expect($record->fresh()->only('findings', 'summary'))->toBe(['findings' => 'Diubah dokter', 'summary' => 'Ringkasan asisten']);
 })->with([390, 768, 1440]);
