@@ -59,6 +59,7 @@ it('D-602, D-603: superadmin menyimpan satu kelompok; baris dibuat bila belum ad
     'access 2 tahun (teks formulir)' => ['access', 'Hak akses', '2', 2, 2],
     'patients 10 tahun' => ['patients', 'Data pasien', '10', 10, 10],
     'reports selamanya' => ['reports', 'Laporan', 'forever', null, 'forever'],
+    'bank tindakan 2 tahun' => ['treatments', 'Bank tindakan', 2, 2, 2],
     'whatsapp 5 tahun' => ['whatsapp', 'WhatsApp', 5, 5, 5],
     'pengiriman whatsapp 5 tahun (D-826, PK-44.13)' => ['whatsapp-deliveries', 'Pengiriman WhatsApp', 5, 5, 5],
 ]);
@@ -152,7 +153,7 @@ it('D-451, D-603: kelompok terkunci ditolak server 422 tanpa perubahan, tanpa ba
     $this->assertDatabaseCount('activity_log', 0);
 })->with(['medical-records', 'medical-files', 'medical-edit-rights', 'system-settings']);
 
-it('D-603: log_name di luar sebelas kelompok yang dapat diatur ditolak 422', function (mixed $logName) {
+it('D-603: log_name di luar dua belas kelompok yang dapat diatur ditolak 422', function (mixed $logName) {
     $this->actingAs($this->admin)->patchJson(AUDIT_RETENTION_URL, ['log_name' => $logName, 'retention' => 2])
         ->assertUnprocessable()->assertJsonValidationErrors(['log_name']);
 

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\HelpContactController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\ToothConditionController;
+use App\Http\Controllers\Admin\TreatmentController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordResetController;
 use App\Http\Controllers\Admin\WhatsappConnectionController;
@@ -28,6 +29,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('tooth-conditions', [ToothConditionController::class, 'index'])->name('tooth-conditions.index');
     Route::post('tooth-conditions', [ToothConditionController::class, 'store'])->name('tooth-conditions.store');
     Route::patch('tooth-conditions/{toothCondition}', [ToothConditionController::class, 'update'])->name('tooth-conditions.update');
+
+    Route::get('treatments', [TreatmentController::class, 'index'])->name('treatments.index');
+    Route::post('treatments', [TreatmentController::class, 'store'])->name('treatments.store');
+    Route::patch('treatments/{treatment}', [TreatmentController::class, 'update'])->name('treatments.update');
 
     Route::get('consent-texts', [ConsentTextController::class, 'index'])->name('consent-texts.index');
     Route::get('consent-texts/{consentText}', [ConsentTextController::class, 'show'])->name('consent-texts.show');

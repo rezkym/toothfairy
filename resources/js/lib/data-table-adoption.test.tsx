@@ -79,6 +79,10 @@ const AREAS = [
         match: /^(pages\/admin\/tooth-conditions\.|components\/admin\/tooth-condition-table\.)/,
     },
     {
+        name: 'admin/treatments',
+        match: /^(pages\/admin\/treatments\.|components\/admin\/treatment-table\.)/,
+    },
+    {
         name: 'patient/visits',
         match: /^(pages\/patient\/visits\/index\.|components\/visits-history\/patient-visit-table\.)/,
     },

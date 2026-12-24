@@ -9,15 +9,15 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 /*
 | Prop `auditRetention` di GET admin/settings (PK-16a). Harapan dari domains/11-admin-settings/spec.md §4.B.3 + backend.md §2.B,
-| domains/10-reports-audit/spec.md §4.4 + §6.1, D-602 (peta tersimpan), D-604 (bentuk prop): 15 kelompok berurutan sesuai §6.1
-| ditambah baris ke-16 "Pengiriman WhatsApp" (PK-44.13, D-825, D-826), empat terkunci (selamanya), sebelas kelompok dan satu baris
+| domains/10-reports-audit/spec.md §4.4 + §6.1, D-602 (peta tersimpan), D-604 (bentuk prop): 16 kelompok berurutan sesuai §6.1
+| ditambah baris ke-17 "Pengiriman WhatsApp" (PK-44.13, D-825, D-826), empat terkunci (selamanya), dua belas kelompok dan satu baris
 | Pengiriman WhatsApp yang dapat diatur dengan `estimates` = pilihan yang LEBIH PENDEK dari nilai sekarang → jumlah catatan yang lebih
 | tua dari batas pilihan, jumlah query tetap, lewat Resource whitelist.
 */
 
 const AUDIT_RETENTION_ORDER = [
     'medical-records', 'medical-files', 'medical-edit-rights', 'system-settings',
-    'auth', 'access', 'schedules', 'doctor-settings', 'appointments', 'patients', 'branches', 'tooth-conditions', 'consents', 'whatsapp', 'reports',
+    'auth', 'access', 'schedules', 'doctor-settings', 'appointments', 'patients', 'branches', 'tooth-conditions', 'treatments', 'consents', 'whatsapp', 'reports',
     'whatsapp-deliveries',
 ];
 
@@ -48,9 +48,9 @@ function retentionLogRow(string $logName, int $days, int $extraSeconds = 0): voi
     DB::table('activity_log')->insert(['log_name' => $logName, 'description' => 'contoh', 'created_at' => $at, 'updated_at' => $at]);
 }
 
-it('D-604, D-826: 16 baris berurutan (15 kelompok sesuai domains/10-reports-audit/spec.md §6.1, lalu Pengiriman WhatsApp); empat terkunci selamanya tanpa estimates; label dari audit-log.logs', function () {
+it('D-604, D-826: 17 baris berurutan (16 kelompok sesuai domains/10-reports-audit/spec.md §6.1, lalu Pengiriman WhatsApp); empat terkunci selamanya tanpa estimates; label dari audit-log.logs', function () {
     $this->actingAs($this->admin)->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/settings')->has('auditRetention', 16)
+        ->component('admin/settings')->has('auditRetention', 17)
         ->where('auditRetention', fn ($rows) => collect($rows)->pluck('log_name')->all() === AUDIT_RETENTION_ORDER));
 
     $rows = retentionProp();
@@ -58,13 +58,13 @@ it('D-604, D-826: 16 baris berurutan (15 kelompok sesuai domains/10-reports-audi
         expect($rows[$locked])->toBe(['log_name' => $locked, 'label' => trans("audit-log.logs.{$locked}"), 'locked' => true, 'retention' => 'forever']);
     }
     expect($rows['medical-edit-rights']['label'])->toBe('Hak ubah rekam medis')->and($rows['system-settings']['label'])->toBe('Pengaturan sistem');
-    foreach (array_slice(AUDIT_RETENTION_ORDER, 4, 11) as $logName) {
+    foreach (array_slice(AUDIT_RETENTION_ORDER, 4, 12) as $logName) {
         expect($rows[$logName])->toHaveKeys(['log_name', 'label', 'locked', 'retention', 'estimates'])
             ->and($rows[$logName]['locked'])->toBeFalse()->and($rows[$logName]['label'])->toBe(trans("audit-log.logs.{$logName}"));
     }
 });
 
-it('D-826, PK-44.13, kasus 3: tanpa baris audit_retention baris ke-16 = {whatsapp-deliveries, "Pengiriman WhatsApp", tidak terkunci, 1 tahun, estimates kosong}', function () {
+it('D-826, PK-44.13, kasus 3: tanpa baris audit_retention baris ke-17 = {whatsapp-deliveries, "Pengiriman WhatsApp", tidak terkunci, 1 tahun, estimates kosong}', function () {
     expect(retentionProp()['whatsapp-deliveries'])->toBe([
         'log_name' => 'whatsapp-deliveries', 'label' => 'Pengiriman WhatsApp', 'locked' => false, 'retention' => 1, 'estimates' => [],
     ]);

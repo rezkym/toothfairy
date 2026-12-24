@@ -161,7 +161,7 @@ Ringkasan aturan produk utama yang sudah diputuskan; daftar lengkap pekerjaan ko
 
 | Hal | Isi produk | Pemilik |
 |---|---|---|
-| Katalog tindakan | Angka tindakan di laporan baru sah bila ada katalog tindakan; sampai itu laporan menandainya "dari teks bebas, belum sah". Rancangan katalog terbuka. | [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md), [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) |
+| Katalog tindakan | Angka tindakan di laporan baru sah bila ada katalog tindakan; sampai itu laporan menandainya "dari teks bebas, belum sah". | [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md), [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) |
 | Perbandingan riwayat satu gigi | Fitur perbandingan riwayat satu gigi antarkunjungan; bentuk perilakunya disetujui user dulu. | [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md) |
 
 ## NFR & KPI
@@ -345,6 +345,5 @@ Detail dan nomor di [09-open-items.md](09-open-items.md); pekerjaan kode yang me
 | Target performa belum terbukti; target dan jadwal ukur | [OQ-112](09-open-items.md#oq-112) |
 | Prosedur cadangan dan pemulihan untuk produksi | [OQ-139](09-open-items.md#oq-139) |
 | Tinjauan privasi teks persetujuan untuk pemberitahuan WhatsApp | [OQ-161](09-open-items.md#oq-161) |
-| Rancangan katalog tindakan | [OQ-160](09-open-items.md#oq-160) |
 | Empat kriteria WCAG 2.2 AA | [OQ-155](09-open-items.md#oq-155) |
 | Estimasi jam masuk ruang praktik yang presisi | Belum disepakati; tidak dijanjikan (lihat [Ruang lingkup/non-goal](#ruang-lingkupnon-goal)) |

@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: route, validasi, Action, Policy, props Inertia, pesan galat, dan path kode sisi Laravel untuk odontogram, data periodontal, jenis gigi, dan katalog kondisi gigi. |
-| Sumber kebenaran | `routes/staff.php:46–48`, `routes/admin.php:27–29`, `app/Http/Controllers/Staff/{Odontogram,PatientDentition,Periodontal}Controller.php`, `app/Http/Controllers/Admin/ToothConditionController.php`, `app/Actions/MedicalRecords/SaveOdontogram.php`, `app/Actions/Periodontal/`, `app/Actions/Admin/{Create,Update}ToothCondition.php`, `app/Policies/{VisitPolicy,ToothConditionPolicy}.php`, `app/Support/{OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion,FdiTooth}.php` |
+| Sumber kebenaran | `routes/staff.php:46–48`, `routes/admin.php:29–31`, `app/Http/Controllers/Staff/{Odontogram,PatientDentition,Periodontal}Controller.php`, `app/Http/Controllers/Admin/ToothConditionController.php`, `app/Actions/MedicalRecords/SaveOdontogram.php`, `app/Actions/Periodontal/`, `app/Actions/Admin/{Create,Update}ToothCondition.php`, `app/Policies/{VisitPolicy,ToothConditionPolicy}.php`, `app/Support/{OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion,FdiTooth}.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../06-clinical-records/backend.md](../06-clinical-records/backend.md) §3 Action dan §4 Policy & otorisasi (kunjungan, delegasi, permintaan perubahan) · [../02-access-organization/spec.md](../02-access-organization/spec.md) §4 Aturan bisnis (role, permission, penugasan asisten) |
 
@@ -35,11 +35,11 @@ Daftar `patient.visits.index` tidak pernah memuat odontogram (`PatientVisitListR
 
 | Nama | Metode + URL | Controller@aksi | Gerbang | Keterangan |
 |---|---|---|---|---|
-| `admin.tooth-conditions.index` | `GET /admin/tooth-conditions` | `Admin\ToothConditionController@index` | `Gate::authorize('viewAny', ToothCondition::class)` di controller (`ToothConditionController.php:22`) | Halaman `admin/tooth-conditions`. `routes/admin.php:27` |
-| `admin.tooth-conditions.store` | `POST /admin/tooth-conditions` | `@store` | `authorize()` FormRequest → `can('create', ToothCondition::class)` | `routes/admin.php:28` |
-| `admin.tooth-conditions.update` | `PATCH /admin/tooth-conditions/{toothCondition}` | `@update` | `authorize()` FormRequest → `Gate::allows('update', …)` | `routes/admin.php:29` |
+| `admin.tooth-conditions.index` | `GET /admin/tooth-conditions` | `Admin\ToothConditionController@index` | `Gate::authorize('viewAny', ToothCondition::class)` di controller (`ToothConditionController.php:22`) | Halaman `admin/tooth-conditions`. `routes/admin.php:29` |
+| `admin.tooth-conditions.store` | `POST /admin/tooth-conditions` | `@store` | `authorize()` FormRequest → `can('create', ToothCondition::class)` | `routes/admin.php:30` |
+| `admin.tooth-conditions.update` | `PATCH /admin/tooth-conditions/{toothCondition}` | `@update` | `authorize()` FormRequest → `Gate::allows('update', …)` | `routes/admin.php:31` |
 
-Route admin tidak memakai `->can()`; gerbang ada di controller dan FormRequest. Tidak ada route hapus: `DELETE` pada URL ini menghasilkan 405. Prefiks dan nama grup: `admin.` (`routes/admin.php:20`).
+Route admin tidak memakai `->can()`; gerbang ada di controller dan FormRequest. Tidak ada route hapus: `DELETE` pada URL ini menghasilkan 405. Prefiks dan nama grup: `admin.` (`routes/admin.php:22`).
 
 ## 2. FormRequest
 
@@ -111,7 +111,7 @@ Satu Policy untuk tiga jalur tulis (odontogram, periodontal, jenis gigi): `Visit
 
 ### 4.2 `ToothConditionPolicy` (katalog kondisi gigi)
 
-`viewAny`, `create`, dan `update` semuanya memeriksa role `superadmin` dan izin `settings.manage` (`app/Policies/ToothConditionPolicy.php`). Tanpa role atau izin: 403. Item menu "Kondisi gigi" ditampilkan bila pengguna punya izin `settings.manage` (`resources/js/components/nav-items.ts:204–210`).
+`viewAny`, `create`, dan `update` semuanya memeriksa role `superadmin` dan izin `settings.manage` (`app/Policies/ToothConditionPolicy.php`). Tanpa role atau izin: 403. Item menu "Kondisi gigi" ditampilkan bila pengguna punya izin `settings.manage` (`resources/js/components/nav-items.ts:206–212`).
 
 **Aturan yang disetujui (kesepakatan hak akses):** mengelola kondisi gigi hanya Superadmin: peran `superadmin` dan izin `settings.manage` tetap diperiksa. Izin langsung per akun (di luar peran) dihapus; hak hanya dari peran. Izin `settings.manage` hanya dipegang peran `superadmin` di seeder (`database/seeders/RoleAndPermissionSeeder.php:36`).
 
@@ -210,7 +210,7 @@ Pesan persetujuan permintaan perubahan yang menyangkut kondisi tidak tersedia (`
 
 | Lapisan | Path |
 |---|---|
-| Route | `routes/staff.php:46–48`; `routes/admin.php:27–29`; `routes/web.php:69` (portal) |
+| Route | `routes/staff.php:46–48`; `routes/admin.php:29–31`; `routes/web.php:69` (portal) |
 | Controller | `app/Http/Controllers/Staff/{OdontogramController,PatientDentitionController,PeriodontalController}.php`; `app/Http/Controllers/Admin/ToothConditionController.php`; props di `Staff/VisitController.php` dan `Patient/VisitHistoryController.php` |
 | FormRequest | `app/Http/Requests/Staff/{SaveOdontogramRequest,SavePeriodontalToothRequest,SetPatientDentitionRequest}.php`; `app/Http/Requests/Admin/{StoreToothConditionRequest,UpdateToothConditionRequest}.php` |
 | Action | `app/Actions/MedicalRecords/SaveOdontogram.php`; `app/Actions/Periodontal/{SavePeriodontalTooth,SetPatientDentition}.php`; `app/Actions/Admin/{CreateToothCondition,UpdateToothCondition}.php` |

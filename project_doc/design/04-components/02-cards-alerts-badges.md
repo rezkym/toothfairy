@@ -201,7 +201,7 @@ Garis kiri 4 px baris ringkasan pasien memakai peta pendamping `APPOINTMENT_TONE
 | Koneksi WhatsApp | `connected` success · `disconnected` danger · `needs_pairing` warning · `not_configured` neutral | `admin/whatsapp-number-table.tsx:36–41` |
 | Pengiriman WhatsApp | `queued` neutral · `attempted` info · `accepted_by_client` success · `failed` danger · `connection_disconnected` danger · “Tidak dikirim” (label server untuk `failed` yang ditutup karena jawaban tidak boleh) neutral | `admin/whatsapp-delivery-table.tsx:28–34`, `admin/whatsapp-message-columns.tsx` |
 | Penanda daftar terdampak di sesi | “Terdampak” warning · “Tanpa akun” warning (penanda tindak lanjut petugas; dibedakan dari badge status di sebelahnya oleh teks) | `sessions/session-cells.tsx`, `sessions/affected-appointments.tsx` |
-| Akun, aktif/nonaktif | aktif success · nonaktif neutral (pengguna, dokter, cabang, jenis kondisi gigi, teks persetujuan) | `admin/user-cells.tsx:65`, `doctors/doctor-columns.tsx:94`, `branches/branch-columns.tsx:98`, `admin/tooth-condition-table.tsx:86`, `admin/consent-text-table.tsx:90` |
+| Akun, aktif/nonaktif | aktif success · nonaktif neutral (pengguna, dokter, cabang, jenis kondisi gigi, tindakan, teks persetujuan) | `admin/user-cells.tsx:65`, `doctors/doctor-columns.tsx:94`, `branches/branch-columns.tsx:98`, `admin/tooth-condition-table.tsx:86`, `admin/treatment-table.tsx:84`, `admin/consent-text-table.tsx:90` |
 | Peran pengguna, label bidang perubahan | `neutral` | `admin/user-cells.tsx:28`, `visits/request-change-dialog.tsx:104` |
 | Sumber pendaftaran | bukan badge; teks kecil di baris kedua | [../../domains/04-booking/ui.md](../../domains/04-booking/ui.md) |
 

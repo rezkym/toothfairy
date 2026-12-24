@@ -22,6 +22,7 @@ use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\ToothCondition;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\AppointmentApproved;
@@ -780,6 +781,25 @@ it('TC-36, ODONTO-02, D-215: kondisi gigi tidak ditemukan memberi 404 pada admin
     $this->actingAs($user)->{$method}(route($routeName, $missingId), $payload)->assertNotFound();
     $this->assertDatabaseCount('activity_log', 0);
 })->with('route kondisi gigi admin berparameter');
+
+dataset('route tindakan admin berparameter', [
+    'ubah tindakan' => ['admin.treatments.update', 'patch', ['name' => 'Sisipan', 'is_active' => false]],
+]);
+
+it('TC-36, D-996: mengganti ID tindakan tidak membuka akses pasien atau Admin cabang lain', function (string $routeName, string $method, array $payload) {
+    [$own, $other] = Branch::factory()->count(2)->create()->all();
+    $treatment = Treatment::factory()->forBranch($other)->create();
+    $before = $treatment->refresh()->getRawOriginal();
+
+    $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
+    $this->actingAs($patient)->{$method}(route($routeName, $treatment), $payload)->assertForbidden();
+    $admin = User::factory()->adminOf($own)->withCurrentConsent()->create();
+    $this->actingAs($admin)->{$method}(route($routeName, $treatment), $payload)->assertNotFound();
+    $this->{$method}(route($routeName, $treatment->id + 1000), $payload)->assertNotFound();
+
+    expect($treatment->refresh()->getRawOriginal())->toBe($before);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with('route tindakan admin berparameter');
 
 dataset('route teks persetujuan admin berparameter', [
     'detail versi' => ['admin.consent-texts.show', 'get', []],

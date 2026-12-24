@@ -368,6 +368,47 @@ describe('AppSidebar grup Administrasi (D-77, D-79, D-81)', () => {
         expect(screen.queryByText('Kondisi gigi')).toBeNull();
     });
 
+    // design/03-layout-navigation-sidebar.md §2.1, D-1004: "Bank tindakan" sesudah Kondisi gigi, sebelum Teks persetujuan.
+    it('izin settings.manage menampilkan Bank tindakan sesudah Kondisi gigi dan sebelum Teks persetujuan', () => {
+        renderSidebar({
+            roles: ['superadmin'],
+            permissions: [
+                'branches.manage',
+                'settings.manage',
+                'consent-texts.manage',
+            ],
+        });
+
+        const conditionLink = screen.getByRole('link', {
+            name: 'Kondisi gigi',
+        });
+        const treatmentLink = screen.getByRole('link', {
+            name: 'Bank tindakan',
+        });
+        const consentLink = screen.getByRole('link', {
+            name: 'Teks persetujuan',
+        });
+
+        expect(treatmentLink.getAttribute('href')).toBe('/admin/treatments');
+        expect(treatmentLink.getAttribute('data-test')).toBe(
+            'nav-admin-treatments',
+        );
+        expect(
+            conditionLink.compareDocumentPosition(treatmentLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            treatmentLink.compareDocumentPosition(consentLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('tanpa settings.manage dan bukan Admin cabang, Bank tindakan tidak tampil', () => {
+        renderSidebar({ roles: [], permissions: ['branches.manage'] });
+
+        expect(screen.queryByText('Bank tindakan')).toBeNull();
+    });
+
     // design/03-layout-navigation-sidebar.md §2.1, D-217: "Teks persetujuan" (admin/consent-texts, consent-texts.manage) sesudah Kondisi gigi, sebelum WhatsApp.
     it('izin consent-texts.manage menampilkan Teks persetujuan sesudah Kondisi gigi dan sebelum WhatsApp', () => {
         renderSidebar({

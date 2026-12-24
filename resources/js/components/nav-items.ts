@@ -1,4 +1,5 @@
 import {
+    BriefcaseMedical,
     Building2,
     CalendarCheck2,
     CalendarClock,
@@ -31,6 +32,7 @@ import { index as consentTexts } from '@/routes/admin/consent-texts';
 import { index as doctors } from '@/routes/admin/doctors';
 import { index as settings } from '@/routes/admin/settings';
 import { index as toothConditions } from '@/routes/admin/tooth-conditions';
+import { index as treatments } from '@/routes/admin/treatments';
 import { index as users } from '@/routes/admin/users';
 import { show as whatsapp } from '@/routes/admin/whatsapp';
 import { create as booking } from '@/routes/patient/booking';
@@ -206,6 +208,14 @@ export const toothConditionsNavItem: PermissionNavLeaf = {
     href: toothConditions(),
     icon: Smile,
     testId: 'nav-admin-tooth-conditions',
+    permission: 'settings.manage',
+};
+
+export const treatmentsNavItem: PermissionNavLeaf = {
+    title: 'Bank tindakan',
+    href: treatments(),
+    icon: BriefcaseMedical,
+    testId: 'nav-admin-treatments',
     permission: 'settings.manage',
 };
 

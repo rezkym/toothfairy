@@ -79,7 +79,7 @@ Aturan umum "kolom tabel hanya di `data.md` domain pemilik" punya satu pengecual
 ## 2. Indeks tabel → domain pemilik
 <a id="indeks-tabel"></a>
 
-Satu baris per tabel (51 tabel di aplikasi, termasuk lima tabel paket role dan izin). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
+Satu baris per tabel (56 tabel di aplikasi, termasuk lima tabel paket role dan izin). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
 
 | Tabel | Domain pemilik | Berkas kolom | Catatan lintas domain |
 |---|---|---|---|
@@ -114,6 +114,7 @@ Satu baris per tabel (51 tabel di aplikasi, termasuk lima tabel paket role dan i
 | `medical_change_requests` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Permintaan perubahan rekam yang sudah dikunci. |
 | `follow_ups` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Tindak lanjut per kunjungan. |
 | `media` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md) | Tabel paket `spatie/laravel-medialibrary`; dipakai untuk lampiran kunjungan (collection `medical_files`, relasi polimorfik ke `visits`). Berkas disimpan di disk privat. |
+| `treatments` | 06 Rekam klinis | [06-clinical-records/data](domains/06-clinical-records/data.md#6-bank-tindakan) | Bank tindakan; merujuk `branches` (kosong = semua cabang). |
 | `tooth_conditions` | 07 Odontogram dan periodontal | [07-odontogram/data](domains/07-odontogram/data.md) | Master kondisi gigi. |
 | `odontogram_entries` | 07 Odontogram dan periodontal | [07-odontogram/data](domains/07-odontogram/data.md) | Merujuk `visits`, `patients`, `tooth_conditions`, `users`. |
 | `periodontal_measurements` | 07 Odontogram dan periodontal | [07-odontogram/data](domains/07-odontogram/data.md) | Merujuk `visits`, `patients`, `users`. |
@@ -188,6 +189,7 @@ erDiagram
     medical_records ||--o{ medical_record_visibilities : "tampil ke pasien"
     medical_records ||--o{ medical_change_requests : "permintaan ubah"
     visits ||--o{ follow_ups : "tindak lanjut"
+    branches |o--o{ treatments : "tindakan cabang"
     visits ||--o{ media : "lampiran"
     doctors ||--o{ medical_edit_delegations : "didelegasikan"
     users ||--o{ medical_edit_delegations : "asisten"

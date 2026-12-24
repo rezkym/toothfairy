@@ -3,9 +3,9 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: route, FormRequest, Action, Policy, props Inertia, notifikasi, kode galat, dan letak kode domain rekam medis. |
-| Sumber kebenaran | `routes/staff.php`, `routes/web.php`, `app/Http/Controllers/Staff/{Visit,MedicalRecord,MedicalRecordVisibility,MedicalChangeRequest,MedicalFile,FollowUp,Delegation,DelegationRequest,VisitSummaryPdf,CalendarVisitHistory}Controller.php`, `app/Http/Controllers/{MedicalFileDownloadController,Patient/VisitHistoryController,Patient/FollowUpController}.php`, `app/Actions/MedicalRecords/`, `app/Actions/MedicalFiles/`, `app/Actions/Assistants/*MedicalEditDelegation*.php`, `app/Policies/`, `app/Http/Requests/Staff/`, `app/Http/Resources/`, `lang/id/{medical-records,medical-files,follow-ups,delegations}.php` |
+| Sumber kebenaran | `routes/staff.php`, `routes/web.php`, `routes/admin.php` (§9), `app/Http/Controllers/Admin/TreatmentController.php`, `app/Http/Controllers/Staff/{Visit,MedicalRecord,MedicalRecordVisibility,MedicalChangeRequest,MedicalFile,FollowUp,Delegation,DelegationRequest,VisitSummaryPdf,CalendarVisitHistory}Controller.php`, `app/Http/Controllers/{MedicalFileDownloadController,Patient/VisitHistoryController,Patient/FollowUpController}.php`, `app/Actions/MedicalRecords/`, `app/Actions/MedicalFiles/`, `app/Actions/Assistants/*MedicalEditDelegation*.php`, `app/Policies/`, `app/Http/Requests/Staff/`, `app/Http/Resources/`, `lang/id/{medical-records,medical-files,follow-ups,delegations}.php` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [spec.md](spec.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../07-odontogram/backend.md](../07-odontogram/backend.md) · [../09-notifications/backend.md](../09-notifications/backend.md) · [../02-access-organization/backend.md](../02-access-organization/backend.md) · [../../02-architecture.md](../../02-architecture.md) · [../../04-security-privacy.md](../../04-security-privacy.md) |
+| Baca bersama | [spec.md](spec.md) · [spec-bank-tindakan.md](spec-bank-tindakan.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../07-odontogram/backend.md](../07-odontogram/backend.md) · [../09-notifications/backend.md](../09-notifications/backend.md) · [../02-access-organization/backend.md](../02-access-organization/backend.md) · [../../02-architecture.md](../../02-architecture.md) · [../../04-security-privacy.md](../../04-security-privacy.md) |
 
 Lapisan umum (route → FormRequest → Action → model → Resource → page), gerbang sandi/persetujuan/onboarding pada grup web, dan pola Inertia flash ada di [02-architecture](../../02-architecture.md#lapisan-routerequestactionmodelresourcepage). Dokumen ini hanya memuat yang khusus domain.
 
@@ -365,3 +365,67 @@ Pesan validasi tanggal berakhir (`validation.custom.valid_until.after` dan `.bef
 | Konfigurasi | `config/clinic.php` (`medical_file_max_kilobytes = 10240`, `timezone`), `config/filesystems.php` (disk `medical`, baris 51–58) |
 | Bahasa | `lang/id/{medical-records,medical-files,follow-ups,delegations}.php` |
 | Penyimpanan | disk `medical`: `storage/app/private/medical`; cadangan saat produksi wajib diatur, prosedur di [07-environments](../../07-environments.md) (bagian Produksi) |
+
+## 9. Bank tindakan
+
+Aturan bisnis: [spec-bank-tindakan.md](spec-bank-tindakan.md). Tabel dan kunci: [data.md §6](data.md#6-bank-tindakan).
+
+### 9.1 Route (`routes/admin.php`, awalan URL `/admin`, awalan nama `admin.`, middleware `auth`)
+
+| Nama | Metode dan URL | Controller |
+|---|---|---|
+| `admin.treatments.index` | GET `/admin/treatments` | `Admin\TreatmentController@index` |
+| `admin.treatments.store` | POST `/admin/treatments` | `Admin\TreatmentController@store` |
+| `admin.treatments.update` | PATCH `/admin/treatments/{treatment}` | `Admin\TreatmentController@update` |
+
+Tidak ada route hapus. `store` dan `update` kembali ke `admin.treatments.index` dengan toast lewat `Inertia::flash`.
+
+### 9.2 FormRequest (`app/Http/Requests/Admin/`)
+
+`name` dirapikan dengan `Str::squish` sebelum validasi.
+
+| Kelas | Gate | Isian |
+|---|---|---|
+| `IndexTreatmentRequest` | `viewAny` | `branch_id` opsional; Superadmin: id cabang yang ada; Admin cabang: tidak boleh diisi |
+| `StoreTreatmentRequest` | `create` | `name` wajib, teks, maks 100. `branch_id`: Superadmin tidak boleh mengisinya; Admin cabang wajib, harus cabang aktif yang ia pegang, dan terisi otomatis bila ia hanya memegang satu cabang aktif. Cabang yang tidak ia pegang, cabang nonaktif, dan id yang tidak ada mendapat galat yang sama. `code` dan `is_active` tidak diterima |
+| `UpdateTreatmentRequest` | `update` (`Gate::inspect`, sehingga 403 dan 404 berbeda) | `name` opsional, wajib bila dikirim, maks 100; untuk tindakan bawaan tidak boleh dikirim, termasuk kosong. `is_active` opsional, wajib boolean bila dikirim. `branch_id` dan `code` tidak boleh dikirim, termasuk kosong |
+
+### 9.3 Action (`app/Actions/Admin/`)
+
+| Action | Isi |
+|---|---|
+| `CreateTreatment` | kunci klinik, pencarian bentrok, `sort_order` = terbesar + 1, simpan aktif, catatan `create_treatment` |
+| `UpdateTreatment` | kunci klinik, baca ulang baris dengan kunci; nilai sama = tanpa tulis; bila hasilnya aktif dan nama atau status berubah, pencarian bentrok; catatan `update_treatment` |
+| `SyncBuiltInTreatments` | menerima daftar bawaan yang sudah diperiksa; menambah kode yang belum ada, memasukkan yang bentrok dalam keadaan nonaktif, mengembalikan daftar bentrok; tanpa catatan aktivitas |
+
+Pencarian bentrok berada di satu tempat yang dipakai ketiganya. Bentrok pada `CreateTreatment` dan `UpdateTreatment` menjadi `ValidationException`: kunci `name` untuk tindakan baru atau nama yang berubah, `is_active` bila hanya mengaktifkan kembali. Pelanggaran indeks unik tidak ditangkap, sebab hanya terjadi bila ada jalur yang tidak mengunci. Teks ada di `lang/id/treatments.php`.
+
+### 9.4 Policy (`TreatmentPolicy`)
+
+| Kemampuan | Superadmin | Admin cabang | Lainnya |
+|---|---|---|---|
+| `viewAny` | ya | ya | 403 |
+| `create` | ya | ya bila memegang minimal satu cabang aktif | 403 |
+| `update` | ya | tindakan cabang yang ia pegang: ya; tindakan cabang lain: 404; tindakan semua cabang: 403 | 403 |
+
+Superadmin = role `superadmin` dan `settings.manage`. Admin cabang = role `admin`, `branches.manage`, dan memegang minimal satu cabang; syarat cabang diperiksa di Policy sendiri karena `Gate::before` tidak menolak akun admin yang juga dokter atau asisten.
+
+### 9.5 Props Inertia (halaman `admin/treatments`)
+
+| Prop | Isi |
+|---|---|
+| `treatments` | seluruh daftar dalam lingkup pemakai, urut `sort_order` lalu `id`; tiap baris (`TreatmentResource`): `id`, `name`, `origin`, `branch` (`null` atau `{id, name}`), `is_active`, `can_rename`, `can_update` |
+| `filters.branch_id` | cabang yang disaring Superadmin, atau `null` |
+| `filter_branches` | Superadmin: semua cabang urut `id` (`{id, name}`); Admin cabang: kosong |
+| `create_branches` | Admin cabang: cabang aktif yang ia pegang (`{id, name}`); Superadmin: kosong |
+| `can_create` | Superadmin: selalu benar; Admin cabang: benar bila memegang minimal satu cabang aktif |
+
+`can_update` berarti Policy mengizinkan `update`; `can_rename` berarti `can_update` dan bukan tindakan bawaan.
+
+### 9.6 Path kode
+
+| Hal | Path |
+|---|---|
+| Controller, FormRequest, Action | `app/Http/Controllers/Admin/TreatmentController.php`, `app/Http/Requests/Admin/`, `app/Actions/Admin/` |
+| Policy, Model, Enum, Resource | `app/Policies/TreatmentPolicy.php`, `app/Models/Treatment.php`, `app/Enums/TreatmentOrigin.php`, `app/Http/Resources/TreatmentResource.php` |
+| Data dan bahasa | `database/seeders/{TreatmentSeeder.php,data/treatments.json}`, `database/factories/TreatmentFactory.php`, `lang/id/treatments.php` |

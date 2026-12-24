@@ -26,10 +26,10 @@ function agedActivityLogRow(?string $logName, int $days, int $extraSeconds = 0):
 }
 
 // D-451, D-602, 10-reports-audit/tests.md: `system-settings` terkunci selamanya, jadi bukan lagi kelompok yang dibersihkan;
-// yang tersisa = sebelas kelompok yang dapat diatur (bawaan 365 hari) + `default` (log_name tak dikenal, tetap 365 hari).
+// yang tersisa = dua belas kelompok yang dapat diatur (bawaan 365 hari) + `default` (log_name tak dikenal, tetap 365 hari).
 const CLEANABLE_LOG_NAMES = [
     'auth', 'access', 'schedules', 'appointments', 'patients', 'consents', 'reports',
-    'tooth-conditions', 'doctor-settings', 'whatsapp', 'branches', 'default',
+    'tooth-conditions', 'treatments', 'doctor-settings', 'whatsapp', 'branches', 'default',
 ];
 
 it('OPS-05, D-220 (4): audit log lebih tua dari 365 hari terhapus untuk semua log selain medis', function (string $logName) {

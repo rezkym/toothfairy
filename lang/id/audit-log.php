@@ -16,6 +16,7 @@ use App\Models\Patient;
 use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\ToothCondition;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -36,6 +37,7 @@ return [
         'schedules' => 'Jadwal & sesi',
         'system-settings' => 'Pengaturan sistem',
         'tooth-conditions' => 'Kondisi gigi',
+        'treatments' => 'Bank tindakan',
         'branches' => 'Cabang',
         'doctor-settings' => 'Pengaturan dokter',
         'appointments' => 'Pendaftaran',
@@ -91,6 +93,8 @@ return [
         'update_branch_opening_exception' => 'Ubah pengecualian jam buka cabang',
         'delete_branch_opening_exception' => 'Hapus pengecualian jam buka cabang',
         'update_tooth_condition' => 'Ubah kondisi gigi',
+        'create_treatment' => 'Tambah tindakan',
+        'update_treatment' => 'Ubah tindakan',
         'cancel_appointment' => 'Batalkan pendaftaran',
         'reschedule_appointment' => 'Ubah jadwal pendaftaran',
         'save_medical_record' => 'Ubah catatan medis',
@@ -140,6 +144,7 @@ return [
         MedicalEditDelegationRequest::class => 'Permintaan delegasi',
         ConsentText::class => 'Teks persetujuan',
         ToothCondition::class => 'Kondisi gigi',
+        Treatment::class => 'Tindakan',
         Branch::class => 'Cabang',
     ],
     'properties' => [
