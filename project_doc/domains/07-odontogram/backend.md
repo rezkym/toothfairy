@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: route, validasi, Action, Policy, props Inertia, pesan galat, dan path kode sisi Laravel untuk odontogram, data periodontal, jenis gigi, dan katalog kondisi gigi. |
-| Sumber kebenaran | `routes/staff.php:46–48`, `routes/admin.php:29–31`, `app/Http/Controllers/Staff/{Odontogram,PatientDentition,Periodontal}Controller.php`, `app/Http/Controllers/Admin/ToothConditionController.php`, `app/Actions/MedicalRecords/SaveOdontogram.php`, `app/Actions/Periodontal/`, `app/Actions/Admin/{Create,Update}ToothCondition.php`, `app/Policies/{VisitPolicy,ToothConditionPolicy}.php`, `app/Support/{OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion,FdiTooth}.php` |
+| Sumber kebenaran | `routes/staff.php:47–50`, `routes/admin.php:29–31`, `app/Http/Controllers/Staff/{Odontogram,PatientDentition,Periodontal,ToothHistory}Controller.php`, `app/Http/Controllers/Admin/ToothConditionController.php`, `app/Actions/MedicalRecords/SaveOdontogram.php`, `app/Actions/Periodontal/`, `app/Actions/Admin/{Create,Update}ToothCondition.php`, `app/Policies/{VisitPolicy,ToothConditionPolicy}.php`, `app/Support/{OdontogramEntries,LatestOdontogram,ToothHistory,PeriodontalMeasurements,DentitionSuggestion,FdiTooth}.php` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../06-clinical-records/backend.md](../06-clinical-records/backend.md) §3 Action dan §4 Policy & otorisasi (kunjungan, delegasi, permintaan perubahan) · [../02-access-organization/spec.md](../02-access-organization/spec.md) §4 Aturan bisnis (role, permission, penugasan asisten) |
 
@@ -15,11 +15,12 @@ Semua route berada di grup `auth`; middleware global memeriksa sandi sementara, 
 
 | Nama | Metode + URL | Controller@aksi | Gerbang route | Keterangan |
 |---|---|---|---|---|
-| `staff.visits.odontogram.update` | `PUT /staff/visits/{visit}/odontogram` | `Staff\OdontogramController@update` | `->can('updateOdontogram', 'visit')` | Mengganti seluruh set entri odontogram kunjungan. `routes/staff.php:46` |
-| `staff.visits.periodontal.update` | `PUT /staff/visits/{visit}/periodontal/{tooth}` | `Staff\PeriodontalController@update` | `->can('updateOdontogram', 'visit')`; `{tooth}` dibatasi `whereIn` ke nomor FDI sah (`FdiTooth::numbers()`) | Mengganti ukuran periodontal satu gigi. Nomor di luar FDI tidak cocok dengan route (404). `routes/staff.php:47` |
-| `staff.visits.dentition.update` | `PUT /staff/visits/{visit}/dentition` | `Staff\PatientDentitionController@update` | `->can('updateOdontogram', 'visit')` | Menyimpan atau mencabut pilihan jenis gigi pasien. `routes/staff.php:48` |
+| `staff.visits.odontogram.update` | `PUT /staff/visits/{visit}/odontogram` | `Staff\OdontogramController@update` | `->can('updateOdontogram', 'visit')` | Mengganti seluruh set entri odontogram kunjungan. `routes/staff.php:47` |
+| `staff.visits.odontogram.history` | `GET /staff/visits/{visit}/odontogram/{tooth}/history` | `Staff\ToothHistoryController@show` | `->can('view', 'visit')`; `{tooth}` dibatasi `whereIn` ke nomor FDI sah | Riwayat satu gigi pasien, jawaban JSON (§5.6). Nomor di luar FDI 404. `routes/staff.php:48` |
+| `staff.visits.periodontal.update` | `PUT /staff/visits/{visit}/periodontal/{tooth}` | `Staff\PeriodontalController@update` | `->can('updateOdontogram', 'visit')`; `{tooth}` dibatasi `whereIn` ke nomor FDI sah (`FdiTooth::numbers()`) | Mengganti ukuran periodontal satu gigi. Nomor di luar FDI tidak cocok dengan route (404). `routes/staff.php:49` |
+| `staff.visits.dentition.update` | `PUT /staff/visits/{visit}/dentition` | `Staff\PatientDentitionController@update` | `->can('updateOdontogram', 'visit')` | Menyimpan atau mencabut pilihan jenis gigi pasien. `routes/staff.php:50` |
 
-Halaman yang memuat props odontogram: `staff.visits.show` (`GET /staff/visits/{visit}`, milik [06-clinical-records](../06-clinical-records/backend.md) §1 Route). Tidak ada route baca terpisah untuk odontogram.
+Halaman yang memuat props odontogram: `staff.visits.show` (`GET /staff/visits/{visit}`, milik [06-clinical-records](../06-clinical-records/backend.md) §1 Route). Satu-satunya route baca terpisah untuk odontogram adalah riwayat satu gigi (§5.6).
 
 Pengajuan perubahan odontogram oleh asisten memakai route permintaan perubahan milik 06 (`staff.visits.medical-record.change-requests.store`, `staff.change-requests.approve`/`reject`) dengan kunci `proposed_values.odontogram`; lihat §3.5.
 
@@ -171,6 +172,21 @@ Tiga props odontogram dikirim bersama props kunjungan (`app/Http/Controllers/Sta
 ### 5.5 Jenis gigi disarankan
 `DentitionSuggestion::forVisit(Visit)` (`app/Support/DentitionSuggestion.php:15–36`): umur kalender pada tanggal kunjungan di zona waktu cabang (jam lahir tidak berpengaruh); di bawah 6 tahun `primary`, 6 sampai di bawah 13 tahun `mixed`, 13 tahun ke atas `permanent`; tanpa `birth_date` → `suggested` dan `age_years` null.
 
+### 5.6 Riwayat satu gigi (JSON)
+`ToothHistoryController@show`; aturan isi dan lingkup: [spec.md](spec.md) §4.12. Daftar disusun `ToothHistory::forVisit` (`app/Support/ToothHistory.php`) di atas scope `Visit::scopeToothHistoryReadableBy`; bentuk tiap kunjungan dari `ToothHistoryVisitResource`.
+
+Parameter query `before` (opsional) = ID kunjungan terakhir bagian sebelumnya. Bukan bilangan bulat positif → 422; tidak ditemukan dalam lingkup baca (tidak ada, pasien lain, atau di luar lingkup) → 404.
+
+| Kunci | Isi |
+|---|---|
+| `tooth_number` | Nomor FDI dari URL. |
+| `visits` | Paling banyak `ToothHistory::PAGE_SIZE` (10) kunjungan, `started_at` turun lalu `id` turun. |
+| `visits.*` | `id`, `started_at` (ISO UTC), `branch_timezone`, `doctor_name` (`display_name`), `is_current` (kunjungan yang dibuka), `unchanged`, `entries`. |
+| `visits.*.entries.*` | `surface`, `surface_label`, `tooth_condition_id`, `condition_label`, `note`; urutan `OdontogramEntries::sortKey` (seluruh gigi dulu). Kosong bila `unchanged` atau gigi itu tidak dicatat di kunjungan itu. |
+| `next_before` | ID kunjungan terakhir yang dikirim bila masih ada bagian berikutnya; selain itu `null`. |
+
+Tidak ada kunci lain. Lanjutan memakai pasangan (`started_at`, `id`) kunjungan `before`, bukan nomor halaman, sehingga kunjungan baru tidak menggeser bagian berikutnya. Server mengambil satu kunjungan lebih dari ukuran bagian untuk menentukan `unchanged` baris terakhir dan `next_before`; kunjungan itu tidak dikirim. Jumlah query tidak bertambah menurut jumlah kunjungan atau entri. Catatan pembacaan (`LogSuperadminMedicalRead`, `LogCrossDoctorHistoryRead::forToothHistory`, milik 06) ditulis sebelum jawaban.
+
 ## 6. Job/Command/Notification/Scheduler
 
 Tidak ada. Domain ini tidak punya Job, Command, Notification, atau jadwal. Pembersihan audit lama dimiliki [10-reports-audit](../10-reports-audit/backend.md) §6 Job/Command/Notification/Scheduler.
@@ -180,13 +196,14 @@ Tidak ada. Domain ini tidak punya Job, Command, Notification, atau jadwal. Pembe
 ### 7.1 Status HTTP
 | Status | Kapan |
 |---|---|
+| 200 (JSON) | Riwayat satu gigi (§5.6), juga bila daftarnya kosong. |
 | 302 kembali (toast) atau ke daftar | Simpan berhasil (`back()` / `to_route('admin.tooth-conditions.index')`). Simpan no-op juga 302 tanpa tulis. |
 | 302 ke login | Tamu. |
 | 302 ke halaman sandi sementara / persetujuan | Gerbang sandi sementara dan persetujuan data. |
 | 403 | Tanpa izin atau peran (§4). |
-| 404 | Dokter bukan pemilik; kunjungan tidak ada; nomor gigi di luar FDI pada route periodontal. |
+| 404 | Simpan oleh dokter bukan pemilik; kunjungan tidak ada; nomor gigi di luar FDI pada route periodontal dan riwayat gigi; riwayat gigi oleh akun di luar lingkup baca kunjungan atau dengan `before` di luar lingkup. |
 | 405 | `DELETE` pada `admin/tooth-conditions`. |
-| 422 | Validasi gagal; kunci galat `entries.N.field`, `proposed_values.odontogram.N.field`, `sites.N.field`, atau `base_version`. |
+| 422 | Validasi gagal; kunci galat `entries.N.field`, `proposed_values.odontogram.N.field`, `sites.N.field`, `base_version`, atau `before` (riwayat gigi). |
 
 ### 7.2 Pesan (Bahasa Indonesia, `lang/id/`)
 | Kunci | Teks | Dipakai untuk |
@@ -210,15 +227,15 @@ Pesan persetujuan permintaan perubahan yang menyangkut kondisi tidak tersedia (`
 
 | Lapisan | Path |
 |---|---|
-| Route | `routes/staff.php:46–48`; `routes/admin.php:29–31`; `routes/web.php:69` (portal) |
-| Controller | `app/Http/Controllers/Staff/{OdontogramController,PatientDentitionController,PeriodontalController}.php`; `app/Http/Controllers/Admin/ToothConditionController.php`; props di `Staff/VisitController.php` dan `Patient/VisitHistoryController.php` |
+| Route | `routes/staff.php:47–50`; `routes/admin.php:29–31`; `routes/web.php:69` (portal) |
+| Controller | `app/Http/Controllers/Staff/{OdontogramController,PatientDentitionController,PeriodontalController,ToothHistoryController}.php`; `app/Http/Controllers/Admin/ToothConditionController.php`; props di `Staff/VisitController.php` dan `Patient/VisitHistoryController.php` |
 | FormRequest | `app/Http/Requests/Staff/{SaveOdontogramRequest,SavePeriodontalToothRequest,SetPatientDentitionRequest}.php`; `app/Http/Requests/Admin/{StoreToothConditionRequest,UpdateToothConditionRequest}.php` |
 | Action | `app/Actions/MedicalRecords/SaveOdontogram.php`; `app/Actions/Periodontal/{SavePeriodontalTooth,SetPatientDentition}.php`; `app/Actions/Admin/{CreateToothCondition,UpdateToothCondition}.php` |
 | Policy | `app/Policies/VisitPolicy.php` (`updateOdontogram`); `app/Policies/ToothConditionPolicy.php` |
-| Support | `app/Support/{FdiTooth,OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion,ClinicalVersion}.php` |
+| Support | `app/Support/{FdiTooth,OdontogramEntries,LatestOdontogram,ToothHistory,PeriodontalMeasurements,DentitionSuggestion,ClinicalVersion}.php` |
 | Model | `app/Models/{ToothCondition,OdontogramEntry,PeriodontalMeasurement,PeriodontalToothVersion,PatientDentitionPreference}.php`; relasi pada `Visit` dan `Patient::dentitionPreference` (`Patient.php:99–102`) |
 | Enum dan cast | `app/Enums/{ToothSurface,AdditionalToothSurface,PeriodontalSite,Dentition}.php`; `app/Casts/ToothSurfaceCast.php` |
-| Resource | `app/Http/Resources/{StaffOdontogramResource,OdontogramDetailResource,OdontogramDentitionResource,ToothConditionResource}.php`; sebagian `PatientVisitResource.php`, `StaffMedicalChangeRequestResource.php` (diff odontogram, milik 06) |
+| Resource | `app/Http/Resources/{StaffOdontogramResource,OdontogramDetailResource,OdontogramDentitionResource,ToothHistoryVisitResource,ToothConditionResource}.php`; sebagian `PatientVisitResource.php`, `StaffMedicalChangeRequestResource.php` (diff odontogram, milik 06) |
 | Pesan | `lang/id/tooth-conditions.php`; `lang/id/medical-records.php` (kunci `odontogram_*`, `periodontal_*`) |
 | Seeder | `database/seeders/ToothConditionSeeder.php` |
-| Terkait milik domain lain | `app/Actions/MedicalRecords/{RequestMedicalRecordChange,ApproveMedicalChangeRequest,LogCrossDoctorHistoryRead,PrintVisitSummary}.php`; `app/Http/Resources/StaffVisitSummaryResource.php` (PDF ringkasan, 06); `app/Http/Resources/AuditLogResource.php` (tampilan audit, 10) |
+| Terkait milik domain lain | `app/Actions/MedicalRecords/{RequestMedicalRecordChange,ApproveMedicalChangeRequest,LogCrossDoctorHistoryRead,LogSuperadminMedicalRead,PrintVisitSummary}.php`; `app/Http/Resources/StaffVisitSummaryResource.php` (PDF ringkasan, 06); `app/Http/Resources/AuditLogResource.php` (tampilan audit, 10) |

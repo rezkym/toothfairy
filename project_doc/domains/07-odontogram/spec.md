@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa saja yang dicakup domain odontogram (odontogram per kunjungan, data periodontal, jenis gigi, katalog kondisi gigi), aturan bisnisnya, dan istilah serta enum miliknya. |
-| Sumber kebenaran | `app/Actions/MedicalRecords/SaveOdontogram.php`, `app/Actions/Periodontal/`, `app/Actions/Admin/{Create,Update}ToothCondition.php`, `app/Policies/{VisitPolicy,ToothConditionPolicy}.php`, `app/Support/{OdontogramEntries,LatestOdontogram,PeriodontalMeasurements,DentitionSuggestion,FdiTooth}.php`, `app/Enums/{ToothSurface,AdditionalToothSurface,PeriodontalSite,Dentition}.php`, `database/seeders/ToothConditionSeeder.php`, `resources/js/components/odontogram/` |
+| Sumber kebenaran | `app/Actions/MedicalRecords/SaveOdontogram.php`, `app/Actions/Periodontal/`, `app/Actions/Admin/{Create,Update}ToothCondition.php`, `app/Policies/{VisitPolicy,ToothConditionPolicy}.php`, `app/Support/{OdontogramEntries,LatestOdontogram,ToothHistory,PeriodontalMeasurements,DentitionSuggestion,FdiTooth}.php`, `app/Enums/{ToothSurface,AdditionalToothSurface,PeriodontalSite,Dentition}.php`, `database/seeders/ToothConditionSeeder.php`, `resources/js/components/odontogram/` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [backend.md](backend.md) · [data.md](data.md) · [ui.md](ui.md) · [tests.md](tests.md) · [../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4 Aturan bisnis (kunjungan, catatan medis, visibilitas, delegasi, permintaan perubahan, PDF) · [../02-access-organization/spec.md](../02-access-organization/spec.md) (role, permission, penugasan asisten) · [../../09-open-items.md](../../09-open-items.md) |
 
@@ -50,7 +50,7 @@ Kolom "diuji di" menaut ke [tests.md](tests.md).
 | ODONTO-01 | Penomoran gigi FDI (ISO 3950): permanen 11–18, 21–28, 31–38, 41–48 (32 gigi) dan susu 51–55, 61–65, 71–75, 81–85 (20 gigi). Jenis gigi dipilih Permanen, Susu, atau Campuran (Campuran menampilkan gigi permanen dan susu). Saran otomatis dari umur saat kunjungan; pilihan manual dokter disimpan per pasien dan menggantikan saran. Jenis gigi adalah bagian rekam medis: hanya dokter kunjungan atau asisten berdelegasi `odontogram` yang boleh memilihnya. | Ada. Aturan di §4.1 dan §4.6. | [tests.md](tests.md) §1 |
 | ODONTO-02 | Setiap gigi dapat diberi kondisi dari daftar baku yang disetujui klinik (15 kondisi, §6.7); daftar dapat diubah lewat pengaturan tanpa mengubah kode. | Ada: halaman `admin/tooth-conditions`; aturan §4.7. | [tests.md](tests.md) §1, §2 |
 | ODONTO-03 | Kondisi dapat dicatat per permukaan: Mesial, Distal, Oklusal/Insisal, Bukal/Labial, Lingual/Palatal; permukaan tambahan: Akar, Servikal bukal/labial, Servikal lingual/palatal, Kelas 4 mesial, Kelas 4 distal (kelas 4 hanya gigi depan, ditolak pada gigi belakang). Satu gigi dapat berkondisi berbeda pada permukaan berbeda. | Ada. §6.3 dan §6.4. | [tests.md](tests.md) §1 |
-| ODONTO-04 | Odontogram melekat pada kunjungan; kondisi gigi terakhir pasien menjadi titik awal kunjungan berikutnya. Kriteria PRD: riwayat perubahan gigi dapat dibandingkan antarkunjungan. | Titik awal: ada (§4.2). **Perbandingan riwayat satu gigi antarkunjungan: belum ada.** Perilakunya disetujui: panel samping "Riwayat gigi NN" di layar odontogram kunjungan staf; klik sebuah gigi menampilkan daftar kunjungan (terbaru di atas) berisi tanggal, dokter, kondisi dan permukaan, serta catatan singkat; hanya-baca; yang boleh melihat sama dengan yang boleh melihat odontogram staf (dokter, asisten, Superadmin); portal pasien tidak memilikinya. Susunan kolom rinci dikonfirmasi singkat ke user saat tiket. Yang ada sekarang: daftar "Entri kunjungan ini" dan satu kondisi terakhir per pasangan gigi dan permukaan; entri lama disimpan tetapi props tidak memuat rangkaian riwayat per gigi. | [tests.md](tests.md) §1 |
+| ODONTO-04 | Odontogram melekat pada kunjungan; kondisi gigi terakhir pasien menjadi titik awal kunjungan berikutnya. Kriteria PRD: riwayat perubahan gigi dapat dibandingkan antarkunjungan. | Titik awal: ada (§4.2). Perbandingan riwayat satu gigi: bentuknya tab "Riwayat" di panel kanan layar detail gigi (§4.12); jalur baca server ada, layarnya belum. Yang tampil di layar sekarang: daftar "Entri kunjungan ini" dan satu kondisi terakhir per pasangan gigi dan permukaan. | [tests.md](tests.md) §1 |
 | ODONTO-05 | Setiap isian gigi dapat diberi catatan singkat dan dikaitkan dengan tindakan pada kunjungan itu. Kriteria diperjelas: catatan dan tindakan tersimpan bersama kunjungan. | Ada: catatan per entri (maks 255 karakter); kaitan ke tindakan lewat kunjungan (§4.1). Tidak ada hubungan per entri gigi ke tindakan tertentu. | [tests.md](tests.md) §1 |
 | ODONTO-06 | Hak edit mengikuti aturan catatan medis: dokter langsung; asisten lewat delegasi atau persetujuan dokter. Perubahan tercatat di audit dengan nilai lama dan baru. | Ada. §4.3 dan §4.8. | [tests.md](tests.md) §1, §2 |
 | ODONTO-07 | Odontogram tersembunyi dari portal pasien secara bawaan; dokter dapat menampilkannya. Pasien hanya melihat odontogram yang ditandai terlihat. | Ada. §4.4. | [tests.md](tests.md) §1, §2 |
@@ -142,6 +142,31 @@ Simpanan odontogram dan periodontal memeriksa versi yang dibuka pengguna, agar s
   - Bila simpanan sebenarnya sudah masuk tetapi jawabannya hilang di jaringan, kiriman berikutnya untuk gigi itu (termasuk "Coba lagi") ditolak sebagai sudah diubah orang lain; datanya aman.
   - Status gagal dan "Coba lagi" hanya terlihat selama panel probing terbuka pada gigi yang tidak ditolak atau belum pasti.
   - Angka yang gagal terkirim hilang bila halaman ditinggalkan, atau bila "Muat ulang" diklik lagi sesudah pernah dibatalkan.
+
+### 4.12 Riwayat satu gigi
+Kondisi satu gigi pasien dari kunjungan ke kunjungan, hanya-baca (ODONTO-04). Bentuk layarnya tab "Riwayat" di panel kanan layar detail gigi, dan tidak ada di portal pasien; jalur baca server ada ([backend.md](backend.md) §5.6), layarnya belum.
+
+Akun harus boleh membuka kunjungan yang sedang dibuka (Policy `view`, [06](../06-clinical-records/spec.md) §4.2): Admin cabang dan pasien 403; dokter yang tidak pernah menangani pasien itu dan asisten di luar praktik 404. Peran dinilai sekali pada kunjungan itu:
+
+| Pembaca | Kunjungan pasien itu yang tampil |
+|---|---|
+| Superadmin | Semua. |
+| Bertindak sebagai dokter (pemilik, atau pernah menangani) | Semua dokter dan cabang. |
+| Asisten | Di praktik yang sedang ia bantu (bisa lebih dari satu dokter). |
+| Akun dokter sekaligus asisten, saat membuka kunjungan dokter yang ia bantu | Miliknya sendiri dan di praktik yang ia bantu. |
+
+Isi daftar:
+1. Hanya kunjungan yang odontogramnya tersimpan, yaitu punya paling sedikit satu entri aktif (gigi mana pun). Kunjungan yang belum punya entri aktif, termasuk yang sedang dibuka, dan yang hanya punya data periodontal tidak tampil.
+2. Titik awal = kunjungan pertama **yang boleh dibaca akun itu** dan mencatat gigi itu, menurut `started_at` lalu `id`. Kunjungan sebelumnya tidak tampil.
+3. Sesudah titik awal, setiap kunjungan tersimpan tampil, juga bila gigi itu tidak dicatat di sana (dikosongkan). Kunjungan sesudah kunjungan yang dibuka ikut tampil, dan kunjungan yang dibuka ditandai.
+4. Terbaru di atas (`started_at`, lalu `id`), 10 kunjungan per bagian.
+5. "Tidak berubah" = permukaan, kondisi, dan catatan gigi itu sama dengan kunjungan sebelumnya **di daftar ini**; isinya tidak dikirim. Kunjungan tertua di daftar tidak pernah "Tidak berubah". Dari dua kunjungan berurutan tanpa entri gigi itu, yang lebih baru "Tidak berubah".
+6. Tiap kunjungan memuat tanggal, dokter, dan per entri permukaan, kondisi, dan catatan. Hanya entri aktif; kondisi yang dinonaktifkan tetap tampil dengan labelnya.
+
+Catatan pembacaan (ACCESS-12) ditulis sebelum jawaban dikirim; gagal menulis berarti permintaan gagal tanpa data. Satu permintaan (satu gigi, satu bagian) menulis paling banyak satu baris:
+- Superadmin: `view_medical_records` bersumber `tooth_history` berisi kunjungan yang dikirim, juga bila daftarnya kosong.
+- Dokter: `view_cross_doctor_history` bersumber `tooth_history` bila kunjungan yang dikirim memuat kunjungan dokter lain, termasuk yang "Tidak berubah" atau tanpa entri gigi itu. Daftar kosong atau hanya berisi kunjungannya sendiri tidak dicatat.
+- Asisten tidak dicatat.
 
 ## 5. Status & transisi
 
@@ -284,7 +309,11 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 - D-180 — Grafik tiga jenis gigi, titik awal dari kondisi terakhir, daftar "Entri kunjungan ini", kondisi nonaktif bertanda, dan tombol Simpan/Ajukan ditetapkan beserta teks baru; alasan tidak tertulis di sumber.
 - D-191 — Dokter yang pernah menangani pasien boleh membaca detail dan kondisi terakhir dari dokter lain dengan pembacaan dicatat; alasan tidak tertulis di sumber.
 - D-445 — Fitur perbandingan riwayat satu gigi antarkunjungan akan dibuat karena memenuhi kriteria PRD ODONTO-04 yang masih tertulis; perilakunya disetujui user lebih dulu (perilaku: D-572).
-- D-572 — Perbandingan riwayat satu gigi berbentuk panel samping "Riwayat gigi NN" di layar odontogram kunjungan staf, hanya-baca, terlihat oleh yang boleh melihat odontogram staf dan tidak ada di portal pasien; alasan: keputusan user 13 Des 2026 (dokter membandingkan gigi tanpa meninggalkan layar pemeriksaan, dan pasien tidak perlu melihat riwayat klinis rinci per gigi).
+- D-572 — Perbandingan riwayat satu gigi berbentuk panel samping "Riwayat gigi NN" di layar odontogram kunjungan staf, hanya-baca, terlihat oleh yang boleh melihat odontogram staf dan tidak ada di portal pasien; alasan: keputusan user 13 Des 2026 (dokter membandingkan gigi tanpa meninggalkan layar pemeriksaan, dan pasien tidak perlu melihat riwayat klinis rinci per gigi). Bentuk panel samping digantikan tab oleh D-1045; sisanya tetap berlaku.
+- D-1045 — Riwayat satu gigi berbentuk tab "Riwayat" di panel kanan layar detail gigi, menggantikan panel samping (§4.12); alasan: gambar gigi dan riwayatnya terlihat bersamaan, dan membandingkan gigi tidak perlu buka-tutup panel.
+- D-1046 — Daftar riwayat memuat setiap kunjungan tersimpan sejak catatan pertama gigi itu yang boleh dibaca akun itu, dan "Tidak berubah" berarti sama dengan kunjungan sebelumnya di daftar (§4.12); alasan: menyimpan odontogram mengganti seluruh set, sehingga gigi yang hilang dari set memang dikosongkan dan kunjungan itu tidak boleh dilewati, sedangkan titik awal dari kunjungan tersembunyi membocorkan adanya kunjungan itu.
+- D-1047 — Lingkup riwayat satu gigi mengikuti peran pada kunjungan yang dibuka, dan akun dokter sekaligus asisten di praktik yang ia bantu hanya melihat miliknya dan praktik itu, lebih sempit daripada Policy `view` (§4.12); alasan: pembacaan sebagai asisten sengaja tidak dicatat sebagai pembacaan lintas dokter, sehingga kunjungan dokter ketiga yang ikut tampil akan terbaca tanpa jejak.
+- D-1048 — Tiap permintaan riwayat (satu gigi, satu bagian) adalah satu pembukaan dengan paling banyak satu catatan, dan dokter yang dicatat mencakup kunjungan "Tidak berubah" dan tanpa entri (§4.12); alasan: kunjungan seperti itu tetap membuka tanggal dan dokternya.
 - D-446 — Kaitan isian gigi dengan tindakan lewat kunjungan dianggap cukup karena kriteria dapat ditelusuri ke model dan test saat ini.
 - D-443 — Aksi hapus kunci asing ditulis di tiap blok tabel odontogram karena setiap FK menjaga baris klinis dan migrasi berikutnya tidak boleh menyalin aksi berbeda.
 
@@ -335,4 +364,4 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 | Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | [OQ-121](../../09-open-items.md#oq-121) |
 | Luapan detail gigi pada 1024×768 dan tanggal legenda | Belum diputuskan; tampilan ada di [ui.md](ui.md). | [OQ-46](../../09-open-items.md#oq-46) |
 
-Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); pembuatan fitur perbandingan riwayat satu gigi setelah rancangannya disetujui (§8); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
+Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): penerapan hak kelola kondisi gigi hanya Superadmin (§4.7); layar tab "Riwayat" untuk riwayat satu gigi (§4.12); transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
