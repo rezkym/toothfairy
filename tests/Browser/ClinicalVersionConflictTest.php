@@ -51,6 +51,21 @@ function versionVisitFixture(): array
 
 const VERSION_CONFLICT_TEXT = 'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.';
 
+/**
+ * Panel probing tenang: animasinya selesai dan gulir halus ke panggung sudah sampai. Ditunggu sebelum klik pertama di panel:
+ * Playwright mengulang klik pada tombol yang masih bergerak dengan menggulir paksa, sehingga pesan bisa keluar layar.
+ */
+const PROBING_PANEL_SETTLED = <<<'JS'
+    (() => {
+        const panel = document.querySelector('[data-test="periodontal-probing"]');
+        const stage = document.querySelector('[data-test="odontogram-stage"]');
+
+        return panel !== null
+            && panel.getAnimations({ subtree: true }).every((animation) => animation.playState !== 'running')
+            && Math.abs(stage.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).scrollMarginTop)) <= 1;
+    })()
+    JS;
+
 /** Pesan terlihat seluruhnya di viewport dan halaman tidak bergulir horizontal. */
 function assertMessageInView(mixed $page, string $dataTest): void
 {
@@ -102,6 +117,7 @@ it('PK-40, domains/07-odontogram/spec.md §4.5: gigi 17 dan 16 diisi cepat lalu 
     $page = visit("/staff/visits/{$visit->id}?tab=odontogram")->resize(1440, 900)->refresh()->assertNoJavaScriptErrors()
         ->click('label:has-text("Pemeriksaan Periodontal")')
         ->assertSeeIn($panel.' h3', 'Gigi 18')
+        ->assertScript(PROBING_PANEL_SETTLED)
         ->click('@probing-next')
         ->assertSeeIn($panel.' h3', 'Gigi 17')
         ->click($panel.' button:text-is("3")')
@@ -161,6 +177,7 @@ it('PK-40, domains/07-odontogram/ui.md §5: gigi periodontal yang sudah disimpan
     $panel = '[data-test="periodontal-probing"]';
     $openTooth16 = fn (mixed $page): mixed => $page->click('label:has-text("Pemeriksaan Periodontal")')
         ->assertSeeIn($panel.' h3', 'Gigi 18')
+        ->assertScript(PROBING_PANEL_SETTLED)
         ->click('@probing-next')->assertSeeIn($panel.' h3', 'Gigi 17')
         ->click('@probing-next')->assertSeeIn($panel.' h3', 'Gigi 16');
 
