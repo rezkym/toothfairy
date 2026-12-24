@@ -77,6 +77,16 @@ Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kon
 - **Pembuka:** klik atau Enter pada tombol gigi. Esc atau tombol "Grafik" kembali, dan fokus kembali ke tombol gigi asal. Pada halaman pasien tombol gigi tetap dapat difokus tetapi tidak membuka layar detail.
 - **Tiga tampak** (bukal/labial, oklusal/insisal, lingual/palatal) dengan skala nomor kedalaman. Nama tampak menurut jenis gigi: gigi depan "Labial" dan "Insisal", gigi belakang "Bukal" dan "Oklusal", sisi dalam "Palatal" (rahang atas) atau "Lingual" (rahang bawah) (`tooth-detail-views.ts`).
 - **Kotak permukaan** (`tooth-surface-picker.tsx`, radio/checkbox native, min-tinggi 44 px): lima `ToothSurface` + "Seluruh gigi" + lima `AdditionalToothSurface` (Akar, Servikal bukal/labial, Servikal lingual/palatal; Kelas 4 mesial dan distal hanya gigi depan) ([spec.md](spec.md) §6.3–6.4).
+- **Kapan kotak permukaan tampil** (hanya untuk yang bisa mengubah; tempatnya di meja kerja, di atas panel pada lebar < 1024 px). Pengalih cakupan "Seluruh gigi / Per permukaan" beserta petunjuk di bawah kotak dan kotaknya mengikuti tingkat panel dan cakupan (`odontogram.css`, atribut `data-stage` dan `data-scope` pada meja kerja):
+
+  | Keadaan | < 768 px | ≥ 768 px |
+  |---|---|---|
+  | Gigi baru dibuka | tidak mengambil tempat | tempat disediakan, tidak terlihat |
+  | Kelompok kondisi dipilih | tidak mengambil tempat | kotak putus-putus kosong; pengalih dan petunjuk tidak terlihat |
+  | Kondisi dipilih, cakupan "Seluruh gigi" | pengalih dan petunjuk; kotak tidak mengambil tempat | pengalih, petunjuk, dan kotak yang diredupkan |
+  | Kondisi dipilih, cakupan "Per permukaan" | pengalih, petunjuk, dan kotak | sama |
+
+  Di ponsel, panel turun saat kondisi dipilih dan naik lagi saat kembali; tidak ada gulir otomatis, dan kotak yang baru mengambil tempat tampil tanpa animasi masuk.
 - **Legenda arti garis** (`ToothDetailLineGuide`): menjelaskan garis merah pudar/tegas dan biru/area "Kedalaman poket".
 - **Kartu ringkasan periodontal** bila gigi punya data; membuka panel probing (§3.4).
 - **Panel kanan** (`ToothInspector`, judul 28 px `--odo-text-title-lg`): tab bergaris "Kondisi" lalu "Riwayat" (`tooth-inspector-tabs.tsx`; [design/03-layout-navigation-tab.md](../../design/03-layout-navigation-tab.md) §7) di atas isi panel, sama di semua lebar, semua tingkat, dan untuk semua peran. Tab terpilih bertahan saat pindah gigi dan kembali ke "Kondisi" saat layar detail ditutup lalu dibuka lagi. Nama wilayah panel mengikuti judul yang terlihat. Isi "Kondisi" tetap terpasang saat tersembunyi, sehingga isian, tingkat panel, dan catatan yang sedang diketik tidak hilang.
@@ -242,7 +252,7 @@ Diuji di 390, 768, dan 1440 px ([tests.md](tests.md) §2).
 
 | Lebar | Perilaku |
 |---|---|
-| Ponsel (< 768 px) | Grafik bergulir horizontal di dalam bingkainya sendiri (tetap dapat dibaca); `--odo-mm` tetap 5 mm dengan jarak antargigi 2,4 mm; tombol gigi ≥ 44 px; pil dan pengalih 44 px; tombol tab penuh lebar. Pengeditan diutamakan di desktop/tablet. |
+| Ponsel (< 768 px) | Grafik bergulir horizontal di dalam bingkainya sendiri (tetap dapat dibaca); `--odo-mm` tetap 5 mm dengan jarak antargigi 2,4 mm; tombol gigi ≥ 44 px; pil dan pengalih 44 px; tombol tab penuh lebar; di layar detail, kotak permukaan baru mengambil tempat setelah cakupan "Per permukaan" (§3.3). Pengeditan diutamakan di desktop/tablet. |
 | Tablet (768–1023 px) | Grafik muat tanpa gulir horizontal; tombol gigi tinggi ≥ 40 px, lebar ≥ 24 px; panel probing sebagai sheet dari bawah; layar detail satu kolom. |
 | Desktop (≥ 1024 px) | Pil 32 px; panel probing di kiri grafik; layar detail dua kolom (tiga tampak + panel kanan) dengan petunjuk papan ketik; bar atas kaca menempel di bawah top bar (`--odo-detail-sticky-top`). |
 

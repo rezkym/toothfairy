@@ -48,7 +48,7 @@ function closeOnEscape(
 /**
  * Layar detail satu gigi — "panggung" setinggi layar di desktop: skala nomor gigi | tiga tampak gigi dengan garis merah,
  * garis biru, area biru (bila ada data periodontal), dan skala mm | panel kanan bertingkat. Bertahap: dibuka = gigi + panel
- * ringkas; kategori dipilih = kotak putus-putus kosong; kondisi dipilih = kotak berlabel bisa dipilih dan mewarnai daerahnya.
+ * ringkas; kategori dipilih = kotak putus-putus kosong (≥ 768px); kondisi dipilih = kotak berlabel bisa dipilih dan mewarnai daerahnya.
  * "Terapkan" hanya mengubah draf (simpan lewat tombol tab, D-180 f). Esc = kembali. Tab panel kanan bertahan saat pindah
  * gigi dan kembali ke "Kondisi" saat layar ditutup.
  */
