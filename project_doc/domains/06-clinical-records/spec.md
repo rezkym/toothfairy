@@ -410,6 +410,7 @@ Hak akses dan peran:
 - D-1012 — Muat ulang sebagian yang hanya meminta notifikasi bukan pembukaan; alasan: lonceng memuat ulang halaman yang sedang terbuka tanpa membawa isi klinis, sedangkan bentuk lain tetap dicatat sehingga salah tebak tidak menghilangkan catatan.
 - D-1013 — Isi wizard pemeriksaan di kalender tidak dikirim ke Superadmin; alasan: wizard adalah alat mengisi, dan Superadmin membaca lewat halaman kunjungan yang dicatat.
 - D-1014 — Superadmin membaca catatan internal dan kondisi gigi terakhir semua dokter dan cabang, dan kartu riwayatnya berisi kunjungan dokter selain dokter kunjungan yang dibuka; alasan: batas asisten akan menampilkan kondisi gigi yang tidak lengkap, dan judul kartu tetap benar.
+- D-1015 — Hak melihat lampiran dipisah dari hak mengelolanya, sehingga Superadmin melihat dan mengunduh tanpa kartu unggah dan sakelar; tab Visibilitas menampilkan status tanpa sakelar bagi Superadmin beserta keterangan siapa yang dapat mengatur; alasan: hak baca tidak memberi hak ubah, dan sakelar mati dengan "belum punya izin" memberi kesan akun itu bisa diberi izin.
 - D-25 — Dokter, atau asisten dengan delegasi izin tampilan, mengatur visibilitas catatan; lampiran memakai izin sendiri karena delegasi hanya untuk field catatan.
 - D-36 — Catatan internal tidak pernah didelegasikan dan tersembunyi dari pasien; odontogram tersembunyi bawaan dan dapat ditampilkan lewat delegasi izin tampilan tanpa field edit.
 - D-37 — Izin asisten menampilkan catatan atau odontogram adalah delegasi tetap yang mencakup dokter dan cabang, bukan izin umum.

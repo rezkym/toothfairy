@@ -13,8 +13,8 @@ Token warna, ukuran, bentuk komponen dasar (tombol, kartu, alert, tab pill, Data
 
 | Route (nama) | Berkas page | Judul tab browser | Pengguna |
 |---|---|---|---|
-| `staff.visits.show` | `pages/staff/visits/show.tsx` | `Kunjungan {nama pasien}` | Dokter (pemilik dan dokter yang pernah menangani pasien), asisten dalam lingkup; Superadmin dan Admin: 403 |
-| `staff.change-requests.index` | `pages/staff/change-requests/index.tsx` | `Permintaan perubahan` | Dokter (meninjau) |
+| `staff.visits.show` | `pages/staff/visits/show.tsx` | `Kunjungan {nama pasien}` | Dokter (pemilik dan dokter yang pernah menangani pasien), asisten dalam lingkup, Superadmin (hanya membaca); Admin: 403 |
+| `staff.change-requests.index` | `pages/staff/change-requests/index.tsx` | `Permintaan perubahan` | Dokter (meninjau), Superadmin (hanya membaca) |
 | `staff.delegations.index` | `pages/staff/delegations/index.tsx` | `Delegasi` | Dokter (memberi) dan asisten (meminta) |
 | `patient.visits.index` | `pages/patient/visits/index.tsx` | `Riwayat kunjungan` | Pasien |
 | `patient.visits.show` | `pages/patient/visits/show.tsx` | `Kunjungan {tanggal}` | Pasien |
@@ -49,11 +49,11 @@ Breadcrumb: `Beranda › Kunjungan`. Dari atas ke bawah:
 
 **Simpan atas catatan yang sudah berubah** ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)). Bila "Simpan" ditolak karena versinya lama, atau jawabannya berhasil tetapi belum pasti, pesan dengan tombol "Muat ulang" tampil di atas tombol form (`data-test="medical-record-conflict"`, komponen di [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md) §8) dan fokus pindah ke pesan itu. Isian yang sudah diketik tetap ada dan dapat disalin; isian yang tidak disentuh mengikuti isi terbaru yang ikut dimuat, dan "Simpan" tetap ditolak sampai dimuat ulang. "Muat ulang" membuka ulang halaman pada tab yang sama, lalu fokus ke tab aktif. Sesudah "Ajukan perubahan" berhasil, form dipasang ulang sehingga isi dan versinya sama-sama terbaru.
 
-Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan dari dokter lain" (`StaffVisitHistoryList`, `data-test="visit-history"`): tabel kunjungan pasien yang sama dari dokter lain, hanya untuk dokter yang berhak (aturan di [spec.md](spec.md)). Tidak tampil bila kosong.
+Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan dari dokter lain" (`StaffVisitHistoryList`, `data-test="visit-history"`): tabel kunjungan pasien yang sama dari dokter lain, untuk dokter yang berhak dan untuk Superadmin; bagi Superadmin "dokter lain" berarti selain dokter kunjungan yang dibuka (aturan di [spec.md](spec.md)). Tidak tampil bila kosong.
 
 **Tab Odontogram.** `OdontogramPanel`; susunan dan teksnya milik [../07-odontogram/ui.md](../07-odontogram/ui.md). Domain ini hanya meneruskan `visitId`, `patientName`, `branchTimezone`, odontogram, detail, jenis gigi, dan `canRequestChange`.
 
-**Tab Lampiran** (`VisitFilesPanel`): kartu "Unggah lampiran" (hanya bila `can_manage_files`) lalu kartu "Lampiran kunjungan" berisi daftar lampiran (bagian 2.2).
+**Tab Lampiran** (`VisitFilesPanel`): kartu "Unggah lampiran" (hanya bila `can_manage_files`) lalu kartu "Lampiran kunjungan" berisi daftar lampiran (hanya bila `can_view_files`; bagian 2.2).
 
 **Tab Kontrol** (`VisitFollowUpsPanel`): tombol "Tambah jadwal kontrol" lalu daftar jadwal (bagian 2.3).
 
@@ -63,7 +63,8 @@ Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan
 
 - **Kartu "Unggah lampiran"** (`MedicalFileUpload`, `data-test="medical-file-upload"`): input berkas ganda (`accept=".jpg,.jpeg,.png,.pdf"`), teks bantu "JPG, JPEG, PNG, atau PDF. Maksimal 10 MB per file. Bisa memilih beberapa file sekaligus.", tombol "Unggah lampiran" (`data-test="medical-file-upload-button"`, memuat spinner selama proses). Galat unggah tampil di `data-test="medical-file-upload-error"`. Batas ukuran dan tipe diatur server; angkanya di [spec.md](spec.md) dan [backend.md](backend.md). Tidak ada aksi hapus; teks penjelas di bawah kartu (`medical-file-upload.tsx`): "Lampiran tidak dapat dihapus. Untuk mengganti, unggah file baru lalu sembunyikan yang lama."
 - **Kartu "Lampiran kunjungan"** (`MedicalFileList`, Data Table): kolom Berkas, Status, Diunggah, Aksi. Status berisi "Terlihat pasien" atau "Tersembunyi". Aksi per baris: sakelar "Tampilkan {nama} ke pasien" (hanya bila pengguna boleh mengatur visibilitas) dan tautan "Unduh {nama}" (ke `files.download`).
-- Pengguna tanpa izin lampiran melihat alert info "Anda belum punya izin melihat atau mengelola lampiran medis." sebagai pengganti daftar.
+- Tanpa `can_view_files`: alert info "Anda belum punya izin melihat atau mengelola lampiran medis." sebagai pengganti daftar.
+- `can_view_files` tanpa `can_manage_files` (Superadmin): daftar dengan status dan "Unduh", tanpa kartu "Unggah lampiran" dan tanpa sakelar.
 
 ### 2.3 Jadwal kontrol kunjungan
 
@@ -79,7 +80,8 @@ Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan
 Kartu bertajuk "Yang terlihat pasien" dengan keterangan "Atur bagian catatan medis kunjungan ini yang dapat dilihat {nama} di portal pasien. Catatan internal tidak pernah terlihat pasien." Satu baris per field catatan medis berisi nama field, `VisibilityBadge` ("Terlihat pasien" atau "Tersembunyi"), dan sakelar. Field yang tidak pernah terlihat pasien (catatan internal) ditulis "{label} — tidak pernah terlihat pasien" tanpa sakelar.
 
 - Sakelar tidak optimistis: perubahan dikirim per field (PUT, `preserveScroll`), sakelar menampilkan spinner selama proses dan seluruh sakelar terkunci sampai selesai. Galat server tampil di alert bahaya (`data-test="visibility-error"`).
-- Tanpa izin mengatur visibilitas: semua sakelar nonaktif dan alert info (`data-test="visibility-no-permission"`) "Anda belum punya izin mengatur apa yang dilihat" dengan tombol "Minta izin ke dokter" (membuka sheet permintaan delegasi, bagian 2.6).
+- Tanpa izin mengatur visibilitas: semua sakelar nonaktif dan alert info (`data-test="visibility-no-permission"`) "Anda belum punya izin mengatur apa yang dilihat pasien." dengan tombol "Minta izin ke dokter" (membuka sheet permintaan delegasi, bagian 2.6).
+- Pembaca hanya-baca (`is_read_only_viewer`, Superadmin): tiap baris berisi nama field dan `VisibilityBadge` tanpa sakelar (nama sebagai teks biasa, bukan `label`), dan alert info (`data-test="visibility-no-permission"`) "Hanya dokter kunjungan atau asisten yang diberi izin yang dapat mengatur tampilan ini." tanpa tombol.
 - Catatan medis belum ada: alert info (`data-test="visibility-no-record"`) "Catatan medis kunjungan ini belum tersedia. Simpan catatan medis di tab Pemeriksaan terlebih dahulu agar pengaturan tampilan dapat disimpan."
 
 ### 2.5 Permintaan perubahan (`staff/change-requests/index`)
@@ -122,7 +124,7 @@ Kolom "Berlaku sampai" pada sheet "Beri delegasi" dan "Minta izin edit" menerima
 
 ### 2.8 Tab klinis di profil pasien petugas
 
-`PatientTabs` (`<nav aria-label="Bagian pasien">`) memiliki tab Ringkasan, Kunjungan, Lampiran, Kontrol. Tab Kunjungan, Lampiran, dan Kontrol hanya ada bila `can_view_clinical`. Kunci query `tab` bernilai `summary`, `visits`, `files`, `follow-ups`. Tab Kunjungan: tabel kunjungan pasien dengan tautan "Lihat kunjungan" (nama aksesibel "Kunjungan {tanggal} · {dokter}") ke `staff.visits.show`. Isi tab dirakit `components/patients/patient-tab-content.tsx`: tab Kunjungan memakai `StaffVisitHistoryTable`, tab Lampiran memakai `PatientMedicalFileTable`, tab Kontrol memakai `StaffPatientFollowUpTable`. Ketiganya Data Table hanya-baca dengan kolom cari `q` dan paginasi, tanpa aksi tulis. Kartu "Kunjungan terakhir" di tab Ringkasan (`components/patients/patient-summary.tsx`) milik [01-auth-account](../01-auth-account/ui.md); datanya (`summary.recent_visits`) dari lingkup baca klinis, lihat [backend.md](backend.md).
+`PatientTabs` (`<nav aria-label="Bagian pasien">`) memiliki tab Ringkasan, Kunjungan, Lampiran, Kontrol. Tab Kunjungan, Lampiran, dan Kontrol hanya ada bila `can_view_clinical`. Kunci query `tab` bernilai `summary`, `visits`, `files`, `follow-ups`. Tab Kunjungan: tabel kunjungan pasien dengan tautan "Lihat kunjungan" (nama aksesibel "Kunjungan {tanggal} · {dokter}") ke `staff.visits.show`. Isi tab dirakit `components/patients/patient-tab-content.tsx`: tab Kunjungan memakai `StaffVisitHistoryTable`, tab Lampiran memakai `PatientMedicalFileTable`, tab Kontrol memakai `StaffPatientFollowUpTable`. Ketiganya Data Table hanya-baca dengan kolom cari `q` dan paginasi, tanpa aksi tulis. Superadmin melihat ketiga tab klinis; isi tab Lampiran mengikuti `can_view_files`. Kartu "Kunjungan terakhir" di tab Ringkasan (`components/patients/patient-summary.tsx`) milik [01-auth-account](../01-auth-account/ui.md); datanya (`summary.recent_visits`) dari lingkup baca klinis, lihat [backend.md](backend.md).
 
 ## 3. Komponen domain
 
