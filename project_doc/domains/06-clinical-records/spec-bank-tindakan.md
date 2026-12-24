@@ -110,7 +110,7 @@ Berkas `database/seeders/data/treatments.json` dimuat seeder yang termasuk data 
 | 24 | `braces_installation` | Pasang behel |
 | 25 | `braces_checkup` | Kontrol behel |
 
-- Isi berkas diperiksa seluruhnya sebelum ada yang ditulis: JSON sah berbentuk daftar; tiap butir punya `code` (huruf kecil, angka, dan `_`; paling panjang 40) dan `name` (1 sampai 100 karakter); tanpa kode ganda dan tanpa nama ganda (huruf besar dan kecil dianggap sama). Pelanggaran menghentikan seeder dengan pesan yang menyebut berkas dan butirnya.
+- Isi berkas diperiksa seluruhnya sebelum ada yang ditulis: JSON sah berbentuk daftar; tiap butir punya `code` (huruf kecil, angka, dan `_`; paling panjang 40) dan `name` (1 sampai 100 karakter, sudah rapi: tanpa spasi di awal, di akhir, atau beruntun, seperti yang disimpan dari halaman); tanpa kode ganda dan tanpa nama ganda (huruf besar dan kecil dianggap sama). Pelanggaran menghentikan seeder dengan pesan yang menyebut berkas dan butirnya.
 - Aman dijalankan ulang: kode yang sudah ada tidak disentuh (nama, urutan, dan status tetap); kode baru ditambahkan di urutan terakhir.
 - Tindakan bawaan baru yang namanya sudah dipakai tindakan aktif lain masuk dalam keadaan nonaktif dan dilaporkan di keluaran perintah: `Tindakan bawaan ":name" ditambahkan dalam keadaan nonaktif karena namanya sudah dipakai di :place.` (`:place` = nama cabang, atau `semua cabang`). Tindakan yang sudah ada tidak diubah.
 - Data bawaan tidak menulis catatan aktivitas.

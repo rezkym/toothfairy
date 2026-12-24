@@ -130,7 +130,7 @@ Harapan dari [spec-bank-tindakan.md](spec-bank-tindakan.md). Matriks pelaku ada 
 | Jumlah query daftar tetap | `tests/Feature/Admin/TreatmentManagementTest.php` |
 | Menu per peran | `tests/Browser/AuditLogFlowTest.php`, `resources/js/components/app-sidebar.test.tsx`, `resources/js/components/app-sidebar-nested.test.tsx` |
 | Halaman, tabel, saringan, dan panel | `resources/js/pages/admin/treatments.test.tsx`, `resources/js/components/admin/{treatment-table,treatment-filters,treatment-sheet}.test.tsx`, `resources/js/lib/data-table-adoption.test.tsx` |
-| Alur nyata, keyboard, dan lebar 390/768/1440 halaman | `tests/Browser/TreatmentManagementFlowTest.php` |
+| Alur nyata, keyboard, lebar 390/768/1440 halaman, dan badge status lurus di ponsel | `tests/Browser/TreatmentManagementFlowTest.php` |
 | [Kotak pilihan banyak](../../design/04-components/01-buttons-forms.md#12-kotak-pilihan-banyak-multicombobox): keyboard, fokus, pengumuman pembaca layar, petunjuk tidak ditemukan | `resources/js/components/multi-combobox.test.tsx`, `resources/js/components/ui/command.test.tsx` |
 | Kotak pilihan banyak di browser pada lebar 390/768/1440 | belum ada test (komponen belum dipakai halaman mana pun) |
 | Tindakan cabang tidak dapat dipakai di cabang lain; tindakan Superadmin dapat dipilih di semua cabang | belum ada test (belum ada form yang memilih tindakan) |

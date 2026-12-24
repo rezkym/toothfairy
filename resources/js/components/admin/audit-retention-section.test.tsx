@@ -23,10 +23,11 @@ const patch = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({ router: { patch } }));
 
-// Harapan dari domains/11-admin-settings/ui.md §2.A, §4.A (seksi "Masa simpan catatan aktivitas": 17 baris menurut urutan prop, empat
-// kelompok terkunci = "Selamanya" + badge "Terkunci" tanpa Select, dua belas lainnya Select dengan enam pilihan; memperpanjang
-// langsung terkirim, memperpendek (termasuk dari Selamanya) membuka dialog dan baru terkirim dengan `confirm_shorten`),
-// kontrak PK-16a (PATCH admin/settings/audit-retention; `estimates` objek per tahun) dan D-605 (teks akhir).
+// Harapan dari domains/11-admin-settings/ui.md §2.A, §4.A (seksi "Masa simpan catatan aktivitas": baris menurut urutan prop; fixture 16
+// baris, baris ke-17 "Pengiriman WhatsApp" dibuktikan test lain; empat kelompok terkunci = "Selamanya" + badge "Terkunci" tanpa
+// Select, dua belas lainnya Select dengan enam pilihan; memperpanjang langsung terkirim, memperpendek (termasuk dari Selamanya)
+// membuka dialog dan baru terkirim dengan `confirm_shorten`), kontrak PK-16a (PATCH admin/settings/audit-retention; `estimates`
+// objek per tahun) dan D-605 (teks akhir).
 const LABELS: Record<string, string> = {
     'medical-records': 'Rekam medis',
     'medical-files': 'Berkas rekam medis',

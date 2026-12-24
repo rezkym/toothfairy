@@ -211,6 +211,8 @@ Dari atas ke bawah:
 
 Sesudah menambah atau mengubah, halaman kembali ke daftar tanpa saringan.
 
+Di ponsel, bila paling sedikit satu baris di daftar bisa diubah, kolom tombol berlebar tetap di semua baris sehingga badge status lurus; bila tidak ada, kolom itu tidak memakan ruang.
+
 ### 7.2 Kolom
 
 | Kolom | Isi | Ponsel |
