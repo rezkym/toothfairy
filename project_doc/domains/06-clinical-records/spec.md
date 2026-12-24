@@ -302,7 +302,7 @@ Aturan isi dan jejak:
 
 ### 4.17 Angka tindakan
 
-Kolom `treatment` adalah teks bebas. Angka tindakan di laporan hanya sah bila ada katalog tindakan. Rekam medis sudah memakai [bank tindakan](spec-bank-tindakan.md#1-batas), tetapi laporan belum, sehingga laporan tetap menandai angka tindakan "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)).
+Kolom `treatment` adalah teks bebas. Angka tindakan di laporan sah bila berasal dari [bank tindakan](spec-bank-tindakan.md#1-batas): pilihan dihitung per nama, dan kunjungan yang hanya berisi teks bebas dihitung di satu baris terpisah bertanda "dari teks bebas, belum sah" (milik [10-reports-audit](../10-reports-audit/spec.md)).
 
 ### 4.18 Cek versi pada simpanan klinis
 
@@ -474,7 +474,7 @@ Tampilan dan keluaran:
 
 - D-193 — PDF ringkasan kunjungan internal: tanpa nama klinik, nama berkas tanpa nama pasien, audit cetak, format A4 monokrom.
 - D-194 — Detail kunjungan pasien memuat arahan MED-12 sebagai alert info; prosedur formal tetap terbuka di [OQ-10](../../09-open-items.md#oq-10).
-- D-476 — Angka tindakan hanya sah bila ada katalog tindakan ([bank tindakan](spec-bank-tindakan.md)); sampai itu laporan menandainya "dari teks bebas".
+- D-476 — Angka tindakan sah bila berasal dari [bank tindakan](spec-bank-tindakan.md).
 - D-168, D-182, D-183, D-187, D-190, D-192 — Susunan tab halaman kunjungan dan riwayat dibakukan di [ui.md](ui.md): Pemeriksaan, Odontogram, Lampiran, Kontrol, Visibilitas; profil pasien Ringkasan, Kunjungan, Lampiran, Kontrol.
 - D-255, D-189 — Daftar tab Kunjungan, Lampiran, dan Kontrol pada profil pasien petugas berurutan tetap, dengan `id` sebagai pemecah seri dan Kontrol `id` turun, supaya paginasi stabil.
 

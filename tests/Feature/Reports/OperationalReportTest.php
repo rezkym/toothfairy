@@ -12,8 +12,10 @@ use App\Models\Branch;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\Patient;
 use App\Models\SessionDelayHistory;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -43,6 +45,16 @@ beforeEach(function () {
         'started_at' => now()->subHour(),
         'finished_at' => $appointment->status === AppointmentStatus::Completed ? now() : null,
     ]);
+    // D-1031: satu kunjungan beserta rekam medisnya; `$choices` = pilihan bank yang masih berlaku, `$note` = tulisan bebas.
+    $this->makeRecord = function (?string $note = null, array $choices = [], array $attributes = [], ?DoctorBranch $practice = null): MedicalRecord {
+        $appointment = ($this->makeAppointment)('2036-11-10 02:00:00', $attributes, $practice);
+        $record = MedicalRecord::factory()->for(($this->makeVisit)($appointment))->create(['treatment' => $note]);
+        foreach ($choices as $treatment) {
+            MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $treatment->id]);
+        }
+
+        return $record;
+    };
     $this->report = fn (array $filters = [], ?User $actor = null): array => app(BuildOperationalReport::class)
         ->handle([...$this->filters, ...$filters], $actor ?? $this->staff);
     // D-763, D-764: sesi dengan panjang bebas dan kunjungan dengan jam mulai dan selesai eksplisit (UTC).
@@ -65,12 +77,13 @@ beforeEach(function () {
 
 it('REPORT-01/04/07, D-208: hasil kosong memiliki kontrak lengkap, sembilan status berlabel dan angka nol', function () {
     $report = ($this->report)();
-    expect(array_keys($report))->toBe(['filters', 'timezone', 'counts', 'practice_time', 'session_delays', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'can_view_treatments'])
+    expect(array_keys($report))->toBe(['filters', 'timezone', 'counts', 'practice_time', 'session_delays', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'free_text_treatment_visits', 'can_view_treatments'])
         ->and($report['filters'])->toBe($this->filters)->and($report['timezone'])->toBe('Asia/Jakarta')
         ->and($report['counts'])->toBe(['registered' => 0, 'completed' => 0, 'cancelled' => 0, 'ever_late' => 0,
             'no_show' => 0, 'new_patients' => 0, 'returning_patients' => 0])
         ->and($report['visits_by_doctor'])->toBe([])->and($report['visits_by_branch'])->toBe([])
-        ->and($report['top_treatments'])->toBe([])->and($report['can_view_treatments'])->toBeTrue()
+        ->and($report['top_treatments'])->toBe([])->and($report['free_text_treatment_visits'])->toBe(0)
+        ->and($report['can_view_treatments'])->toBeTrue()
         ->and($report['practice_time'])->toBe(['average_exam_minutes' => null, 'after_hours_exams' => 0])
         ->and($report['session_delays'])->toBe(['marked_sessions' => 0, 'average_minutes' => null]);
     expect(array_keys($report['status_counts']))->toBe(array_column(AppointmentStatus::cases(), 'value'));
@@ -196,9 +209,11 @@ it('REPORT-03/07/08, TC-35, D-208: setiap filter diterapkan ke seluruh angka tab
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->create();
     DoctorAssistantAssignment::factory()->create(['assistant_user_id' => $assistant->id, 'doctor_id' => $second->doctor_id,
         'branch_id' => $second->branch_id, 'status' => AssignmentStatus::Active]);
+    $tambal = Treatment::factory()->create(['name' => 'Tambal']);
     foreach ([[$this->practice, 'online'], [$this->practice, 'offline'], [$second, 'offline']] as [$practice, $source]) {
         $appointment = ($this->makeAppointment)('2036-11-10 02:00:00', ['source' => $source], $practice);
-        MedicalRecord::factory()->for(($this->makeVisit)($appointment))->create(['treatment' => 'Tambal']);
+        $record = MedicalRecord::factory()->for(($this->makeVisit)($appointment))->create(['treatment' => null]);
+        MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $tambal->id]);
         AppointmentEvent::factory()->for($appointment)->create(['to_status' => AppointmentStatus::Late]);
     }
     ($this->makeAppointment)('2036-11-10 02:00:00', ['status' => AppointmentStatus::Cancelled]);
@@ -216,40 +231,140 @@ it('REPORT-03/07/08, TC-35, D-208: setiap filter diterapkan ke seluruh angka tab
         ->and($report['top_treatments'])->toBe([])->and($report['visits_by_doctor'])->toBe([]);
 });
 
-it('REPORT-07, OQ-13, D-208: tindakan trim whitespace, case-sensitive, bukan sinonim, top sepuluh dan urutan stabil', function () {
-    $treatments = [null, '', '   ', " \t\r\n ", ' Tambal ', "\n\tTambal\r ", 'tambal', 'TAMBAL', 'Tambal  gigi'];
+it('REPORT-07, D-1031: contoh spesifikasi — pilihan bank dihitung per nama dan kunjungan teks bebas saja dihitung satu baris tanpa isinya', function () {
+    $tambal = Treatment::factory()->create(['name' => 'Tambal gigi']);
+    $scaling = Treatment::factory()->create(['name' => 'Scaling']);
+    ($this->makeRecord)('gigi 16, komposit', [$tambal, $scaling]); // Budi
+    ($this->makeRecord)(null, [$tambal]); // Citra
+    ($this->makeRecord)('cabut gigi susu'); // Dewi
+    ($this->makeRecord)(); // Eko
+    $report = ($this->report)();
+    expect($report['top_treatments'])->toBe([['treatment' => 'Tambal gigi', 'visit_count' => 2], ['treatment' => 'Scaling', 'visit_count' => 1]])
+        ->and($report['free_text_treatment_visits'])->toBe(1)
+        ->and(json_encode($report))->not->toContain('cabut gigi susu')
+        ->and(json_encode($report))->not->toContain('komposit');
+});
+
+it('REPORT-07, D-1031: nama sama dari dua cabang digabung mengikuti collation dan memakai nama tindakan berid terkecil', function () {
+    $second = DoctorBranch::factory()->create();
+    $first = Treatment::factory()->forBranch($this->branch)->create(['name' => 'Tambal gigi']);
+    $other = Treatment::factory()->forBranch($second->branch)->create(['name' => 'TAMBAL GIGI']);
+    ($this->makeRecord)(null, [$first]);
+    ($this->makeRecord)(null, [$other], [], $second);
+    ($this->makeRecord)(null, [$other], [], $second); // id lebih besar dipakai lebih banyak
+    $superadmin = User::factory()->create()->assignRole('superadmin')->givePermissionTo('medical-records.view');
+    expect(($this->report)([], $superadmin)['top_treatments'])->toBe([['treatment' => 'Tambal gigi', 'visit_count' => 3]])
+        ->and(($this->report)(['branch_id' => $second->branch_id], $superadmin)['top_treatments'])
+        ->toBe([['treatment' => 'TAMBAL GIGI', 'visit_count' => 2]]);
+});
+
+it('REPORT-07, D-1031: nama terbaru di bank dipakai, tindakan nonaktif tetap dihitung, pilihan yang dilepas tidak', function () {
+    $renamed = Treatment::factory()->create(['name' => 'Tambal lama']);
+    $inactive = Treatment::factory()->inactive()->create(['name' => 'Scaling']);
+    $released = Treatment::factory()->create(['name' => 'Cabut gigi']);
+    ($this->makeRecord)(null, [$renamed]);
+    $record = ($this->makeRecord)(null, [$inactive]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $released->id,
+        'superseded_at' => '2036-11-10 00:30:00']);
+    $renamed->update(['name' => 'Tambal gigi']);
+    expect(($this->report)()['top_treatments'])->toBe([
+        ['treatment' => 'Scaling', 'visit_count' => 1], ['treatment' => 'Tambal gigi', 'visit_count' => 1],
+    ])->and(($this->report)()['free_text_treatment_visits'])->toBe(0);
+});
+
+it('REPORT-07, D-1031: satu kunjungan yang memilih dua tindakan senama dihitung sekali', function () {
+    $old = Treatment::factory()->inactive()->create(['name' => 'Scaling']);
+    $new = Treatment::factory()->create(['name' => 'Scaling']);
+    ($this->makeRecord)(null, [$old, $new]);
+    expect(($this->report)()['top_treatments'])->toBe([['treatment' => 'Scaling', 'visit_count' => 1]]);
+});
+
+it('REPORT-07, OQ-13, D-208, D-1031: teks bebas tanpa pilihan berlaku dihitung bila tidak kosong sesudah whitespace tepi dibuang', function () {
+    $released = Treatment::factory()->create(['name' => 'Cabut gigi']);
+    foreach ([null, '', '   ', " \t\r\n "] as $note) {
+        ($this->makeRecord)($note);
+    }
+    foreach (['Tambal', "\n\tTambal\r ", 'x'] as $note) {
+        ($this->makeRecord)($note);
+    }
+    $record = ($this->makeRecord)('cabut sisa akar');
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $released->id,
+        'superseded_at' => '2036-11-10 00:30:00']);
+    ($this->makeRecord)('Belum selesai', [], ['status' => AppointmentStatus::InService]);
+    $report = ($this->report)();
+    expect($report['free_text_treatment_visits'])->toBe(4)->and($report['top_treatments'])->toBe([]);
+});
+
+it('REPORT-07, D-208, D-1031: top sepuluh dan urutan jumlah lalu nama, baris teks bebas di luar batas', function () {
+    $treatments = [];
     foreach (range(1, 11) as $index) {
-        $treatments[] = sprintf('Jenis %02d', $index);
+        $treatments[] = Treatment::factory()->create(['name' => sprintf('Jenis %02d', $index)]);
     }
     foreach ($treatments as $treatment) {
-        MedicalRecord::factory()->for(($this->makeVisit)(($this->makeAppointment)('2036-11-10 02:00:00')))
-            ->create(['treatment' => $treatment, 'internal_note' => 'RAHASIA', 'diagnosis' => 'RAHASIA']);
+        ($this->makeRecord)(null, [$treatment]);
     }
-    MedicalRecord::factory()->for(($this->makeVisit)(($this->makeAppointment)('2036-11-10 02:00:00', ['status' => AppointmentStatus::InService])))
-        ->create(['treatment' => 'Belum selesai']);
-    $report = ($this->report)();
-    $expected = [['treatment' => 'Tambal', 'visit_count' => 2]];
+    ($this->makeRecord)(null, [$treatments[10]]); // Jenis 11 dua kunjungan: naik ke urutan pertama.
+    ($this->makeRecord)('tulisan bebas');
+    $expected = [['treatment' => 'Jenis 11', 'visit_count' => 2]];
     foreach (range(1, 9) as $index) {
         $expected[] = ['treatment' => sprintf('Jenis %02d', $index), 'visit_count' => 1];
     }
-    expect($report['top_treatments'])->toBe($expected);
-    // Persempit kumpulan agar variasi case dan spasi internal terbukti sebagai jenis berbeda.
-    $records = MedicalRecord::query()->where('treatment', 'like', 'Jenis %')->get();
-    foreach ($records as $record) {
-        $record->visit()->firstOrFail()->appointment()->update(['status' => AppointmentStatus::Cancelled]);
-    }
-    expect(($this->report)()['top_treatments'])->toBe([
-        ['treatment' => 'Tambal', 'visit_count' => 2], ['treatment' => 'TAMBAL', 'visit_count' => 1],
-        ['treatment' => 'Tambal  gigi', 'visit_count' => 1], ['treatment' => 'tambal', 'visit_count' => 1],
-    ]);
+    $report = ($this->report)();
+    expect($report['top_treatments'])->toBe($expected)->and($report['free_text_treatment_visits'])->toBe(1);
+});
+
+it('REPORT-03/07, D-1031: filter cabang, dokter, status, sumber dan tanggal berlaku pada pilihan bank dan teks bebas', function () {
+    $second = DoctorBranch::factory()->create();
+    $tambal = Treatment::factory()->create(['name' => 'Tambal']);
+    $scaling = Treatment::factory()->create(['name' => 'Scaling']);
+    ($this->makeRecord)(null, [$tambal], ['source' => 'online']);
+    ($this->makeRecord)('bebas satu', [], ['source' => 'online']);
+    ($this->makeRecord)(null, [$scaling], ['source' => 'offline'], $second);
+    ($this->makeRecord)('bebas dua', [], ['source' => 'offline'], $second);
+    ($this->makeRecord)('belum selesai', [$scaling], ['status' => AppointmentStatus::InService]);
+    $superadmin = User::factory()->create()->assignRole('superadmin')->givePermissionTo('medical-records.view');
+    $seen = fn (array $filters): array => [
+        array_column(($this->report)($filters, $superadmin)['top_treatments'], 'visit_count', 'treatment'),
+        ($this->report)($filters, $superadmin)['free_text_treatment_visits'],
+    ];
+    expect($seen([]))->toBe([['Scaling' => 1, 'Tambal' => 1], 2])
+        ->and($seen(['branch_id' => $second->branch_id]))->toBe([['Scaling' => 1], 1])
+        ->and($seen(['doctor_id' => $this->doctor->id]))->toBe([['Tambal' => 1], 1])
+        ->and($seen(['source' => 'offline']))->toBe([['Scaling' => 1], 1])
+        ->and($seen(['status' => 'completed']))->toBe([['Scaling' => 1, 'Tambal' => 1], 2])
+        ->and($seen(['status' => 'in_service']))->toBe([[], 0])
+        ->and($seen(['date_from' => '2036-11-11']))->toBe([[], 0]);
+});
+
+it('REPORT-08/10, D-1031: angka teks bebas mengikuti scope dan izin klinis yang sama dengan pilihan bank', function () {
+    $foreign = DoctorBranch::factory()->create();
+    $tambal = Treatment::factory()->create(['name' => 'Tambal']);
+    ($this->makeRecord)(null, [$tambal]);
+    ($this->makeRecord)('bebas sendiri');
+    ($this->makeRecord)('bebas asing', [], [], $foreign);
+    $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->create();
+    $admin = User::factory()->adminOf($this->branch)->create()->givePermissionTo('reports.view'); // D-244: Admin bercabang tanpa hak klinis.
+    $superadmin = User::factory()->create()->assignRole('superadmin')->givePermissionTo('medical-records.view');
+    expect(($this->report)([], $assistant)['free_text_treatment_visits'])->toBe(1)
+        ->and(($this->report)([], $superadmin)['free_text_treatment_visits'])->toBe(2)
+        ->and(($this->report)([], $admin)['can_view_treatments'])->toBeFalse()
+        ->and(($this->report)([], $admin)['top_treatments'])->toBe([])
+        ->and(($this->report)([], $admin)['free_text_treatment_visits'])->toBe(0);
+    Role::findByName('assistant')->revokePermissionTo('medical-records.view');
+    $assistant->unsetRelation('roles')->unsetRelation('permissions');
+    $report = ($this->report)([], $assistant);
+    expect($report['counts']['completed'])->toBe(2)->and($report['top_treatments'])->toBe([])
+        ->and($report['free_text_treatment_visits'])->toBe(0);
 });
 
 it('REPORT-08, D-208: filter asing silang dan hilang tidak membuka scope serta pencabutan assignment langsung berlaku', function () {
     $foreign = DoctorBranch::factory()->create();
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->create();
+    $tambal = Treatment::factory()->create(['name' => 'Tambal']);
     foreach ([$this->practice, $foreign] as $practice) {
         $appointment = ($this->makeAppointment)('2036-11-10 02:00:00', [], $practice);
-        MedicalRecord::factory()->for(($this->makeVisit)($appointment))->create(['treatment' => 'Tambal']);
+        $record = MedicalRecord::factory()->for(($this->makeVisit)($appointment))->create(['treatment' => null]);
+        MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $tambal->id]);
         AppointmentEvent::factory()->for($appointment)->create(['to_status' => AppointmentStatus::Late]);
     }
     foreach ([$this->staff, $assistant] as $actor) {
@@ -271,7 +386,7 @@ it('REPORT-08, D-208: filter asing silang dan hilang tidak membuka scope serta p
 });
 
 it('REPORT-08/10, D-208 USER: angka operasional tidak memberi akses tindakan tanpa scope dan izin klinis', function () {
-    MedicalRecord::factory()->for(($this->makeVisit)(($this->makeAppointment)('2036-11-10 02:00:00')))->create(['treatment' => 'Tambal']);
+    ($this->makeRecord)(null, [Treatment::factory()->create(['name' => 'Tambal'])]);
     $assistant = User::factory()->assistantOf($this->doctor, $this->branch)->create();
     expect(($this->report)([], $assistant)['top_treatments'])->toBe([['treatment' => 'Tambal', 'visit_count' => 1]]);
     $superadmin = User::factory()->create()->assignRole('superadmin')->givePermissionTo('medical-records.view');
@@ -307,13 +422,14 @@ it('NFR-08, TC-04, D-208: query agregat tetap ketika data bertambah dan membaca 
     };
     ($this->report)(); // Hangatkan role/izin saja, bukan cache hasil laporan.
     [$empty, $smallQueries] = $measure();
+    $treatments = Treatment::factory()->count(5)->create();
     foreach (range(1, 20) as $index) {
-        $appointment = ($this->makeAppointment)('2036-11-10 02:00:00');
-        MedicalRecord::factory()->for(($this->makeVisit)($appointment))->create(['treatment' => 'Tambal']);
+        // Selang-seling: pilihan bank dan teks bebas saja.
+        $index % 2 === 0 ? ($this->makeRecord)(null, [$treatments[$index % 5]]) : ($this->makeRecord)('Tambal');
     }
     [$large, $largeQueries] = $measure();
     expect($empty['counts']['completed'])->toBe(0)->and($large['counts']['completed'])->toBe(20)
-        ->and(count($largeQueries))->toBe(count($smallQueries))->toBeLessThanOrEqual(8)
+        ->and(count($largeQueries))->toBe(count($smallQueries))->toBeLessThanOrEqual(9)
         ->and(collect($largeQueries)->contains(fn (array $query): bool => str_contains(strtolower($query['query']), 'group by')))->toBeTrue()
         ->and(collect($largeQueries)->filter(fn (array $query): bool => ! str_starts_with(strtolower($query['query']), 'select')))->toBeEmpty();
     $this->assertDatabaseCount('appointment_events', 0);
@@ -578,7 +694,7 @@ it('D-769, D-208: riwayat jadwal mundur tidak mengubah angka pendaftaran, pernah
 it('D-770: kontrak hasil hanya bertambah satu kunci, session_delays, tepat sesudah practice_time; isinya dua bilangan dan tanpa alasan, catatan, atau pelaku', function () {
     ($this->makeMarkedSession)('2036-11-10 02:00:00', 25)->delayHistories()->update(['note' => 'Dokter terjebak macet']);
     $report = ($this->report)();
-    $previous = ['filters', 'timezone', 'counts', 'practice_time', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'can_view_treatments'];
+    $previous = ['filters', 'timezone', 'counts', 'practice_time', 'status_counts', 'visits_by_doctor', 'visits_by_branch', 'top_treatments', 'free_text_treatment_visits', 'can_view_treatments'];
     $keys = array_keys($report);
     expect(array_values(array_diff($keys, $previous)))->toBe(['session_delays'])
         ->and(array_search('session_delays', $keys, true))->toBe(array_search('practice_time', $keys, true) + 1)

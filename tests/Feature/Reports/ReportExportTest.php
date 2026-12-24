@@ -9,8 +9,10 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\Patient;
 use App\Models\SessionDelayHistory;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -45,11 +47,16 @@ beforeEach(function () {
             'status' => AppointmentStatus::Completed, 'queue_number' => $session->appointments()->count() + 1, ...$attributes,
         ]);
     };
-    $this->completedVisit = function (string $startsAt, string $treatment, array $appointment = [], ?DoctorBranch $practice = null): Visit {
+    // D-1031: `$choice` = nama tindakan bank yang dipilih (null = tanpa pilihan); `$note` = tulisan bebas pada kolom tindakan.
+    $this->completedVisit = function (string $startsAt, ?string $choice, array $appointment = [], ?DoctorBranch $practice = null, string $note = 'Tulisan Tindakan Rahasia'): Visit {
         $visit = Visit::factory()->for(($this->appointment)($startsAt, $appointment, $practice))->create(['started_at' => now()->subHour(), 'finished_at' => now()]);
-        MedicalRecord::factory()->for($visit)->create(['treatment' => $treatment, 'complaint' => 'Keluhan Rahasia', 'findings' => 'Hasil Rahasia',
+        $record = MedicalRecord::factory()->for($visit)->create(['treatment' => $note, 'complaint' => 'Keluhan Rahasia', 'findings' => 'Hasil Rahasia',
             'diagnosis' => 'Diagnosis Rahasia', 'medication' => 'Resep Rahasia', 'summary' => 'Ringkasan Rahasia',
             'recommendation' => 'Rekomendasi Rahasia', 'internal_note' => 'Catatan Internal Rahasia']);
+        if ($choice !== null) {
+            $treatment = Treatment::query()->where('name', $choice)->first() ?? Treatment::factory()->create(['name' => $choice]);
+            MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $treatment->id]);
+        }
 
         return $visit;
     };
@@ -118,6 +125,7 @@ beforeEach(function () {
         ...($treatments ? [['Tindakan terbanyak', 'Tambal', 2], ['Tindakan terbanyak', 'Cabut gigi', 1]] : []),
     ]);
     $this->logs = fn () => Activity::query()->where('log_name', 'reports')->orderBy('id')->get();
+    $this->treatmentRows = fn (array $rows): array => array_values(array_filter($rows, fn (array $row): bool => $row[0] === 'Tindakan terbanyak'));
 });
 
 it('REPORT-06, D-211 (e): tiga format mengunduh berkas bernama rentang, tipe isi tepat, attachment tanpa cache', function (string $format, string $contentType, string $magic) {
@@ -224,7 +232,7 @@ it('REPORT-10, D-208, D-211 USER: Tindakan terbanyak hanya bagi yang melihatnya 
     expect(collect($assistant)->pluck(0)->contains('Tindakan terbanyak'))->toBe($report['can_view_treatments']);
 });
 
-it('REPORT-10, DL-32, D-211: berkas dan log tidak pernah memuat kolom klinis selain teks tindakan agregat, nama pasien atau identitas', function (string $format) {
+it('REPORT-10, DL-32, D-211: berkas dan log tidak pernah memuat kolom klinis selain nama tindakan agregat, nama pasien atau identitas', function (string $format) {
     $content = ($this->export)($this->staff, $format, $this->query)->assertOk()->getContent();
     $text = match ($format) {
         'csv' => $content,
@@ -233,11 +241,54 @@ it('REPORT-10, DL-32, D-211: berkas dan log tidak pernah memuat kolom klinis sel
     };
 
     foreach (['Pasien Rahasia Satu', $this->secretPatient->phone, $this->secretPatient->medical_record_number, 'Keluhan Rahasia', 'Hasil Rahasia', 'Diagnosis Rahasia',
-        'Resep Rahasia', 'Ringkasan Rahasia', 'Rekomendasi Rahasia', 'Catatan Internal Rahasia', 'internal_note'] as $secret) {
+        'Resep Rahasia', 'Ringkasan Rahasia', 'Rekomendasi Rahasia', 'Catatan Internal Rahasia', 'internal_note', 'Tulisan Tindakan Rahasia'] as $secret) {
         expect($text)->not->toContain($secret);
     }
-    expect(json_encode(($this->logs)()->map->properties))->not->toContain('Tambal')->not->toContain('Rahasia');
+    $properties = json_encode(($this->logs)()->map->properties);
+    expect($properties)->not->toContain('Tambal');
+    expect($properties)->not->toContain('Rahasia');
 })->with(['csv', 'xlsx', 'pdf']);
+
+it('REPORT-06/07, D-1031: tiga format memuat baris tindakan hasil Action dengan baris teks bebas paling akhir tanpa isi tulisan', function () {
+    ($this->completedVisit)('2036-11-10 06:00:00', null, [], null, 'cabut gigi susu rahasia');
+    $label = 'Ditulis bebas (dari teks bebas, belum sah)';
+    $report = app(BuildOperationalReport::class)->handle([...$this->query, 'period' => 'week', 'branch_id' => null, 'doctor_id' => null, 'status' => null, 'source' => null], $this->staff);
+    $expected = [...array_map(fn (array $row): array => [$row['treatment'], $row['visit_count']], $report['top_treatments']),
+        [$label, $report['free_text_treatment_visits']]];
+    expect($expected)->toBe([['Tambal', 2], ['Cabut gigi', 1], [$label, 1]]);
+    $rows = ($this->rowsOf)(array_map(fn (array $row): array => ['Tindakan terbanyak', ...$row], $expected));
+
+    $csvContent = ($this->export)($this->staff, 'csv', $this->query)->assertOk()->getContent();
+    $sheet = ($this->xlsxSheet)(($this->export)($this->staff, 'xlsx', $this->query)->assertOk()->getContent());
+    $xlsx = ($this->rowsOf)($sheet->toArray(null, false, false));
+    expect(($this->treatmentRows)(($this->csvRows)($csvContent)))->toBe($rows)
+        ->and(($this->treatmentRows)($xlsx))->toBe($rows)
+        ->and($sheet->getCell('C'.count($xlsx))->getValue())->toBeInt()->toBe(1);
+    ($this->export)($this->staff, 'pdf', $this->query)->assertOk();
+    expect(collect($this->captured['sections'])->firstWhere('title', 'Tindakan terbanyak')['rows'])->toBe($expected);
+    $this->view('pdf.operational-report', $this->captured)->assertSeeInOrder(['Tindakan terbanyak', 'Tambal', '2', 'Cabut gigi', '1', $label, '1']);
+
+    foreach ([$csvContent, json_encode($xlsx), json_encode($this->captured['sections']), json_encode(($this->logs)()->map->properties)] as $content) {
+        expect($content)->not->toContain('cabut gigi susu rahasia');
+    }
+});
+
+it('REPORT-06/07, D-1031: rentang yang hanya berisi teks bebas memuat satu baris itu saja, dan tanpa izin klinis tidak ada bagian tindakan', function () {
+    ($this->completedVisit)('2036-11-12 02:00:00', null, [], null, 'cabut gigi susu rahasia');
+    $query = ['date_from' => '2036-11-12', 'date_to' => '2036-11-12'];
+    $rows = [['Tindakan terbanyak', 'Ditulis bebas (dari teks bebas, belum sah)', '1']];
+
+    expect(($this->treatmentRows)(($this->csvRows)(($this->export)($this->staff, 'csv', $query)->assertOk()->getContent())))->toBe($rows)
+        ->and(($this->treatmentRows)(($this->xlsxRows)(($this->export)($this->staff, 'xlsx', $query)->assertOk()->getContent())))->toBe($rows);
+    ($this->export)($this->staff, 'pdf', $query)->assertOk();
+    expect(collect($this->captured['sections'])->firstWhere('title', 'Tindakan terbanyak')['rows'])->toBe([['Ditulis bebas (dari teks bebas, belum sah)', 1]]);
+
+    Role::findByName('doctor', 'web')->revokePermissionTo('medical-records.view');
+    $content = ($this->export)($this->staff->fresh(), 'csv', $query)->assertOk()->getContent();
+    expect(($this->treatmentRows)(($this->csvRows)($content)))->toBe([]);
+    expect($content)->not->toContain('Ditulis bebas');
+    expect($content)->not->toContain('cabut gigi susu rahasia');
+});
 
 it('REPORT-10, D-211 (d): setiap unduhan menulis satu baris log reports tanpa subjek, isi laporan atau data pasien', function () {
     $query = [...$this->query, 'branch_id' => $this->branch->id, 'doctor_id' => $this->doctor->id, 'status' => 'completed', 'source' => 'online', 'period' => 'month'];
