@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Actions\Admin\SyncBuiltInTreatments;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use JsonException;
 use RuntimeException;
 
@@ -53,6 +54,8 @@ class TreatmentSeeder extends Seeder
             $problem = match (true) {
                 ! is_string($code) || preg_match(self::CODE_PATTERN, $code) !== 1 => 'code harus berisi 1 sampai 40 huruf kecil, angka, atau _',
                 ! is_string($name) || $name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH => 'name harus berisi 1 sampai 100 karakter',
+                // Bentuk rapi yang sama dengan simpanan dari halaman (Form Request tindakan).
+                $name !== Str::squish($name) => 'name tidak boleh berspasi di awal, di akhir, atau beruntun',
                 isset($codes[$code]) => 'code ganda',
                 isset($names[$key]) => 'name ganda',
                 default => null,

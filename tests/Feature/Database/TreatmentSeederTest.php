@@ -140,6 +140,9 @@ it('D-999, spec-bank-tindakan.md §7: berkas tidak sah gagal dengan menyebut ber
         'kode 41 karakter' => [$list(['code' => str_repeat('a', 41), 'name' => 'B']), 'butir 2'],
         'nama kosong' => [$list(['code' => 'b', 'name' => '']), 'butir 2'],
         'nama 101 karakter' => [$list(['code' => 'b', 'name' => str_repeat('a', 101)]), 'butir 2'],
+        'nama berspasi di awal' => [$list(['code' => 'b', 'name' => ' Scaling']), 'butir 2'],
+        'nama berspasi beruntun' => [$list(['code' => 'b', 'name' => 'Tambal  gigi']), 'butir 2'],
+        'nama hanya spasi' => [$list(['code' => 'b', 'name' => ' ']), 'butir 2'],
     ];
 });
 
