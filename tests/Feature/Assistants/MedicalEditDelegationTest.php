@@ -10,9 +10,11 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
@@ -431,4 +433,66 @@ it('D-38, D-169: valid_until dengan offset zona disimpan sebagai UTC', function 
     $local = $this->validUntil->setTimezone('Asia/Jakarta');
     ($this->grant)(['valid_until' => $local->format('Y-m-d\TH:i:sP')])->assertRedirect()->assertSessionHasNoErrors();
     expect(MedicalEditDelegation::query()->sole()->valid_until->equalTo($this->validUntil))->toBeTrue();
+});
+
+/** Pilihan berlaku pada seluruh catatan, urut waktu dipilih. */
+function delegationTreatmentChoices(): array
+{
+    return DB::table('medical_record_treatments')->whereNull('superseded_at')->orderBy('id')->pluck('treatment_name')->all();
+}
+
+it('D-1025, D-169: asisten berizin Tindakan boleh mengubah pilihan saja lewat jalur delegasi', function () {
+    $delegation = ($this->delegate)(['treatment']);
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi']);
+    MedicalRecord::factory()->for($this->visit)->create(['treatment' => 'gigi 16', 'version' => 1]);
+
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['treatment' => 'gigi 16', 'treatment_ids' => [$filling->id], 'base_version' => 1])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(delegationTreatmentChoices())->toBe(['Tambal gigi'])
+        ->and(MedicalRecord::query()->sole()->version)->toBe(2)
+        ->and(Activity::query()->sole()->properties->all())->toEqual([
+            'old' => ['treatment_choices' => []], 'new' => ['treatment_choices' => [['treatment_id' => $filling->id, 'treatment_name' => 'Tambal gigi']]],
+            'version' => 2, 'method' => 'delegation', 'delegation_ids' => [$delegation->id], 'giver_user_id' => $this->owner->id,
+        ]);
+});
+
+it('D-1025, D-169: tanpa izin Tindakan perubahan pilihan menolak seluruh simpan di kunci treatment, sebelum ketersediaan diperiksa', function (bool $active) {
+    ($this->delegate)(['diagnosis']);
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi', 'is_active' => $active]);
+    $record = MedicalRecord::factory()->for($this->visit)->create(['treatment' => 'gigi 16', 'diagnosis' => 'Awal', 'version' => 1]);
+    $before = $record->refresh()->getRawOriginal();
+
+    $this->actingAs($this->assistant)->patchJson($this->saveUrl, ['diagnosis' => 'Diubah', 'treatment' => 'gigi 16', 'treatment_ids' => [$filling->id], 'base_version' => 1])
+        ->assertUnprocessable()->assertJsonValidationErrors('treatment')->assertJsonMissingValidationErrors(['diagnosis', 'treatment_ids'])
+        ->assertJsonPath('errors.treatment.0', 'Anda tidak memiliki izin delegasi untuk mengubah Tindakan.');
+
+    expect($record->refresh()->getRawOriginal())->toBe($before)->and(delegationTreatmentChoices())->toBe([]);
+    $this->assertDatabaseCount('activity_log', 0);
+})->with(['tindakan aktif' => true, 'tindakan nonaktif' => false]);
+
+it('D-1025, D-169: pilihan yang sama di luar izin diabaikan sehingga form penuh tetap sukses', function () {
+    $delegation = ($this->delegate)(['diagnosis']);
+    [$scaling, $filling] = [Treatment::factory()->create(['name' => 'Scaling']), Treatment::factory()->create(['name' => 'Tambal gigi'])];
+    $this->actingAs($this->owner)->patch($this->saveUrl, ['treatment_ids' => [$filling->id, $scaling->id], 'base_version' => 0])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Baru', 'treatment_ids' => [$scaling->id, $filling->id], 'base_version' => 1])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(delegationTreatmentChoices())->toBe(['Tambal gigi', 'Scaling'])
+        ->and(Activity::query()->latest('id')->firstOrFail()->properties->all())->toEqual([
+            'old' => ['diagnosis' => null], 'new' => ['diagnosis' => 'Baru'], 'version' => 2,
+            'method' => 'delegation', 'delegation_ids' => [$delegation->id], 'giver_user_id' => $this->owner->id,
+        ]);
+});
+
+it('D-1025, D-169: pada catatan baru daftar pilihan kosong bukan perubahan', function () {
+    ($this->delegate)(['diagnosis']);
+
+    $this->actingAs($this->assistant)->patch($this->saveUrl, ['diagnosis' => 'Karies', 'treatment_ids' => [], 'base_version' => 0])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(MedicalRecord::query()->sole()->diagnosis)->toBe('Karies')
+        ->and(Activity::query()->sole()->properties->get('new'))->toBe(['diagnosis' => 'Karies']);
+    $this->assertDatabaseCount('medical_record_treatments', 0);
 });

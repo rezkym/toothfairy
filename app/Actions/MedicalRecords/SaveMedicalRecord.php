@@ -8,6 +8,8 @@ use App\Models\MedicalRecord;
 use App\Models\User;
 use App\Models\Visit;
 use App\Support\ClinicalVersion;
+use App\Support\DeadlockRetry;
+use App\Support\TreatmentChoices;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -22,8 +24,10 @@ class SaveMedicalRecord
     /** Catatan internal tidak pernah bisa didelegasikan [D-36]. */
     public const DELEGABLE_FIELDS = ['complaint', 'findings', 'diagnosis', 'treatment', 'medication', 'summary', 'recommendation'];
 
+    public function __construct(private readonly SaveTreatmentChoices $saveTreatmentChoices) {}
+
     /**
-     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $attributes  isian catatan dan `treatment_ids` (pilihan tindakan); yang tidak ada tidak diubah
      * @param  int  $baseVersion  versi catatan yang dibaca layar pengirim; 0 = catatan belum ada
      */
     public function handle(Visit $visit, array $attributes, User $actor, int $baseVersion): MedicalRecord
@@ -40,35 +44,45 @@ class SaveMedicalRecord
             $before = $isNew ? null : $record->only(self::FIELDS);
             $record->fill(Arr::only($attributes, self::FIELDS));
             $changes = Arr::only($record->getDirty(), self::FIELDS);
+            $chosenBefore = TreatmentChoices::current($record);
+            // D-1025: `treatment_ids` tidak dikirim = pilihan tidak diubah.
+            $treatmentIds = $attributes['treatment_ids'] ?? array_column($chosenBefore, 'treatment_id');
+            $choicesChanged = TreatmentChoices::differs($chosenBefore, $treatmentIds);
             // D-599: jalur dicatat menurut peran akun pada kunjungan ini (akun dokter sekaligus asisten = jalur asisten di praktik penugasannya).
             $method = Gate::forUser($actor)->allows('actsAsAssistant', $currentVisit)
-                ? ['method' => 'delegation', ...$this->authorizeDelegatedChanges($currentVisit, $actor, $changes, $before ?? [])]
+                ? ['method' => 'delegation', ...$this->authorizeDelegatedChanges($currentVisit, $actor, $changes, $before ?? [], $choicesChanged)]
                 : ['method' => 'direct'];
+            $chosen = $choicesChanged ? TreatmentChoices::choose($chosenBefore, $treatmentIds, $currentVisit->branch_id) : $chosenBefore;
 
-            if ($isNew || $changes !== []) {
+            if ($isNew || $changes !== [] || $choicesChanged) {
                 $record->visit_id = $currentVisit->id;
                 $record->version = $isNew ? 1 : $record->version + 1;
                 $record->updatedByUser()->associate($actor);
                 $record->save();
+                if ($choicesChanged) {
+                    $this->saveTreatmentChoices->handle($record, $chosen, $actor);
+                }
                 activity('medical-records')->causedBy($actor)->performedOn($record)->withProperties([
-                    'old' => $before === null ? null : Arr::only($before, array_keys($changes)),
-                    'new' => $changes, 'version' => $record->version, ...$method,
+                    'old' => $before === null ? null : [...Arr::only($before, array_keys($changes)), ...($choicesChanged ? [TreatmentChoices::FIELD => $chosenBefore] : [])],
+                    'new' => [...$changes, ...($choicesChanged ? [TreatmentChoices::FIELD => $chosen] : [])],
+                    'version' => $record->version, ...$method,
                 ])->log('save_medical_record');
             }
 
             return $record->setRelation('visit', $currentVisit->load('patient'));
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     /**
      * D-169: delegasi dibaca ulang dengan kunci setelah kunci kunjungan; hanya field yang nilainya benar-benar berbeda
-     * dari DB yang harus tercakup (gabungan semua delegasi berlaku), selain itu seluruh simpan ditolak.
+     * dari DB yang harus tercakup (gabungan semua delegasi berlaku), selain itu seluruh simpan ditolak. Perubahan pilihan
+     * tindakan dihitung sebagai perubahan bagian `treatment` (D-1025).
      *
      * @param  array<string, mixed>  $changes
      * @param  array<string, mixed>  $before
      * @return array{delegation_ids: list<int>, giver_user_id: int}
      */
-    private function authorizeDelegatedChanges(Visit $visit, User $actor, array $changes, array $before): array
+    private function authorizeDelegatedChanges(Visit $visit, User $actor, array $changes, array $before, bool $choicesChanged): array
     {
         $delegations = MedicalEditDelegation::query()->effectiveFor($actor->id, $visit->doctor_id, $visit->branch_id)
             ->orderBy('id')->lockForUpdate()->get();
@@ -78,6 +92,9 @@ class SaveMedicalRecord
 
         // Record baru: field yang dikirim kosong bukan perubahan, agar form penuh asisten tetap bisa disimpan.
         $changedFields = array_keys(array_filter($changes, fn (mixed $value, string $field): bool => ($before[$field] ?? null) !== $value, ARRAY_FILTER_USE_BOTH));
+        if ($choicesChanged) {
+            $changedFields = array_values(array_unique([...$changedFields, MedicalRecordField::Treatment->value]));
+        }
         $notDelegated = array_filter($changedFields, fn (string $field): bool => ! $this->delegationsCovering($delegations, $field)->isNotEmpty());
         if ($notDelegated !== []) {
             throw ValidationException::withMessages(array_map(

@@ -10,6 +10,8 @@ use App\Models\Visit;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -17,12 +19,14 @@ use Illuminate\Support\Facades\Gate;
  * D-208: laporan baca-saja, tanggal sesi dalam rentang tetap zona klinik; bukan rentang sesi berjalan dashboard.
  * D-527, D-763, D-764: `practice_time` = rata-rata lama pemeriksaan selesai dan jumlah pemeriksaan yang dimulai setelah jam selesai sesi.
  * D-527, D-769, D-770: `session_delays` = jumlah sesi dalam rentang yang pernah ditandai jadwal mundur dan rata-rata angka terbesar tiap sesi.
+ * D-1031: `top_treatments` = kunjungan per nama terbaru tindakan bank dari pilihan yang masih berlaku; `free_text_treatment_visits` =
+ * kunjungan tanpa pilihan berlaku yang tulisan tindakannya tidak kosong. Isi tulisan itu tidak pernah keluar dari Action ini.
  *
  * @phpstan-type ReportFilters array{date_from: string, date_to: string, period: 'day'|'week'|'month', branch_id: int|null, doctor_id: int|null, status: string|null, source: string|null}
  * @phpstan-type ReportCounts array{registered: int, completed: int, cancelled: int, ever_late: int, no_show: int, new_patients: int, returning_patients: int}
  * @phpstan-type ReportPracticeTime array{average_exam_minutes: int|null, after_hours_exams: int}
  * @phpstan-type ReportSessionDelays array{marked_sessions: int, average_minutes: int|null}
- * @phpstan-type ReportResult array{filters: ReportFilters, timezone: string, counts: ReportCounts, practice_time: ReportPracticeTime, session_delays: ReportSessionDelays, status_counts: array<string, array{label: string, count: int}>, visits_by_doctor: list<array{doctor_id: int, doctor_name: string, visit_count: int}>, visits_by_branch: list<array{branch_id: int, branch_name: string, visit_count: int}>, top_treatments: list<array{treatment: string, visit_count: int}>, can_view_treatments: bool}
+ * @phpstan-type ReportResult array{filters: ReportFilters, timezone: string, counts: ReportCounts, practice_time: ReportPracticeTime, session_delays: ReportSessionDelays, status_counts: array<string, array{label: string, count: int}>, visits_by_doctor: list<array{doctor_id: int, doctor_name: string, visit_count: int}>, visits_by_branch: list<array{branch_id: int, branch_name: string, visit_count: int}>, top_treatments: list<array{treatment: string, visit_count: int}>, free_text_treatment_visits: int, can_view_treatments: bool}
  */
 class BuildOperationalReport
 {
@@ -54,6 +58,7 @@ class BuildOperationalReport
             'visits_by_doctor' => $this->visitsByDoctor($visits),
             'visits_by_branch' => $this->visitsByBranch($visits),
             'top_treatments' => $canViewTreatments ? $this->topTreatments($visits, $actor) : [],
+            'free_text_treatment_visits' => $canViewTreatments ? $this->freeTextTreatmentVisits($visits, $actor) : 0,
             'can_view_treatments' => $canViewTreatments,
         ];
     }
@@ -213,18 +218,53 @@ class BuildOperationalReport
     }
 
     /**
+     * Satu query: kunjungan unik dikelompokkan per nama bank (huruf besar-kecil mengikuti collation kolom), lalu nama yang
+     * ditampilkan diambil dari tindakan berid terkecil di kelompok itu agar tidak berubah-ubah [D-1031].
+     *
      * @param  Builder<Visit>  $visits
      * @return list<array{treatment: string, visit_count: int}>
      */
     private function topTreatments(Builder $visits, User $actor): array
     {
-        $treatments = (clone $visits)->clinicallyViewableBy($actor)->toBase()
-            ->join('medical_records', 'medical_records.visit_id', '=', 'visits.id')
-            ->selectRaw('REGEXP_REPLACE(medical_records.treatment, ?, ?) COLLATE utf8mb4_bin AS treatment', ['^[[:space:]]+|[[:space:]]+$', '']);
+        $choices = $this->clinicalRecords($visits, $actor)
+            ->join('medical_record_treatments', fn (JoinClause $join) => $join
+                ->on('medical_record_treatments.medical_record_id', '=', 'medical_records.id')
+                ->whereNull('medical_record_treatments.superseded_at'))
+            ->join('treatments', 'treatments.id', '=', 'medical_record_treatments.treatment_id')
+            ->select('visits.id as visit_id', 'treatments.id as treatment_id', 'treatments.name');
+        $byName = DB::query()->fromSub($choices, 'choices')
+            ->selectRaw('MIN(treatment_id) AS treatment_id, COUNT(DISTINCT visit_id) AS visit_count')->groupBy('name');
 
-        return array_values(DB::query()->fromSub($treatments, 'treatments')->whereNotNull('treatment')->where('treatment', '<>', '')
-            ->select('treatment')->selectRaw('COUNT(*) AS visit_count')->groupBy('treatment')
-            ->orderByDesc('visit_count')->orderBy('treatment')->limit(self::TOP_TREATMENTS_LIMIT)
+        return array_values(DB::query()->fromSub($byName, 'by_name')
+            ->join('treatments', 'treatments.id', '=', 'by_name.treatment_id')
+            ->select('treatments.name as treatment', 'by_name.visit_count')
+            ->orderByDesc('by_name.visit_count')->orderBy('treatments.name')->limit(self::TOP_TREATMENTS_LIMIT)
             ->get()->map(fn (object $row): array => ['treatment' => (string) $row->treatment, 'visit_count' => (int) $row->visit_count])->all());
+    }
+
+    /**
+     * Kunjungan tanpa pilihan bank yang berlaku dan tulisan tindakannya masih berisi sesudah whitespace tepi dibuang [D-1031].
+     *
+     * @param  Builder<Visit>  $visits
+     */
+    private function freeTextTreatmentVisits(Builder $visits, User $actor): int
+    {
+        return $this->clinicalRecords($visits, $actor)
+            ->whereNotExists(fn (QueryBuilder $query) => $query->from('medical_record_treatments')
+                ->whereColumn('medical_record_treatments.medical_record_id', 'medical_records.id')
+                ->whereNull('medical_record_treatments.superseded_at'))
+            ->whereRaw('CHAR_LENGTH(REGEXP_REPLACE(medical_records.treatment, ?, ?)) > 0', ['^[[:space:]]+|[[:space:]]+$', ''])
+            ->count();
+    }
+
+    /**
+     * Rekam medis kunjungan selesai yang boleh dibaca klinis oleh `$actor`; satu kunjungan paling banyak satu rekam medis.
+     *
+     * @param  Builder<Visit>  $visits
+     */
+    private function clinicalRecords(Builder $visits, User $actor): QueryBuilder
+    {
+        return (clone $visits)->clinicallyViewableBy($actor)->toBase()
+            ->join('medical_records', 'medical_records.visit_id', '=', 'visits.id');
     }
 }

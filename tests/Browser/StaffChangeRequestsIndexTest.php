@@ -7,8 +7,10 @@ use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\Patient;
 use App\Models\ToothCondition;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 
@@ -271,4 +273,38 @@ it('NFR-01, design/03-layout-navigation.md §6, design/03-layout-navigation-tab.
             ->and($page->script('() => document.querySelector(\'[data-test="approve-change-request-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="reject-change-request-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
     }
+});
+
+it('MED-04, MED-05, D-1028, D-1032: asisten mengusulkan "Scaling" → dokter melihat "Pilihan tindakan" sebelum dan sesudah, lalu menyetujui', function () {
+    [$doctorUser, $assistant, $record] = changeRequestFixture();
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi', 'sort_order' => 1]);
+    $scaling = Treatment::factory()->create(['name' => 'Scaling', 'sort_order' => 2]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $filling->id]);
+    test()->actingAs($assistant);
+
+    visit("/staff/visits/{$record->visit_id}")->resize(390, 844)->refresh()->assertNoJavaScriptErrors()
+        ->click('[data-test="treatment-choices-trigger"]')
+        ->click("[role=\"option\"][data-value=\"{$scaling->id}\"]")
+        ->keys('[data-slot="popover-content"] [data-slot="command-input"]', ['Escape'])
+        ->press('@request-change-button')
+        ->assertSeeIn('@request-change-fields', 'Tindakan')
+        ->fill('#reason', 'Dikerjakan sekalian.')
+        ->press('@confirm-request-change-button')
+        ->assertMissing('[role="dialog"]');
+    $request = MedicalChangeRequest::query()->sole();
+    test()->actingAs($doctorUser);
+
+    $page = changeRequestPage(width: 390)->click("@view-change-request-{$request->id}")
+        ->assertSeeIn('@change-request-comparison-treatment', 'Pilihan tindakan')
+        ->assertDontSeeIn('@change-request-comparison-treatment', 'Catatan tindakan')
+        ->assertSeeIn('@change-request-comparison-treatment_choices-before-value', 'Tambal gigi')
+        ->assertDontSeeIn('@change-request-comparison-treatment_choices-before-value', 'Scaling')
+        ->assertSeeIn('@change-request-comparison-treatment_choices-after-value', 'Tambal gigi')
+        ->assertSeeIn('@change-request-comparison-treatment_choices-after-value', 'Scaling');
+    expect($page->script(changeRequestHorizontalScroll()))->toBeFalse();
+    $page->press('@approve-change-request-button')
+        ->assertSee('Permintaan perubahan catatan medis untuk Siti Aminah berhasil disetujui.')
+        ->assertNoJavaScriptErrors();
+
+    expect($record->currentTreatments()->pluck('treatment_name')->all())->toBe(['Tambal gigi', 'Scaling']);
 });

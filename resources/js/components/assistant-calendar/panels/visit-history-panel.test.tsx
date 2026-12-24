@@ -199,3 +199,68 @@ describe('VisitHistoryPanel (domains/08-assistant-calendar/ui-panels.md §3.12)'
         expect(await screen.findByText('Gusi bengkak')).not.toBeNull();
     });
 });
+
+// Harapan: domains/08-assistant-calendar/ui-panels.md §3.12 (bagian Tindakan, D-1032).
+describe('VisitHistoryPanel: bagian Tindakan (§3.12)', () => {
+    const NAMES = [
+        { id: 7, name: 'Tambal gigi' },
+        { id: 4, name: 'Scaling' },
+    ];
+
+    async function firstCard(
+        treatment: string | null,
+        choices: { id: number; name: string }[],
+    ): Promise<HTMLElement> {
+        history.visits[0].record = {
+            ...history.visits[0].record!,
+            complaint: null,
+            diagnosis: null,
+            treatment,
+            treatment_choices: choices,
+        };
+        openHistory();
+        await screen.findByText('2 dari 14');
+
+        return (panelElement('history') as HTMLElement).querySelector(
+            'ol > li',
+        ) as HTMLElement;
+    }
+
+    it('nama lalu catatan di bawah satu judul "Tindakan"', async () => {
+        const card = await firstCard('gigi 16, komposit', NAMES);
+        const value = within(card).getByText('Tindakan').nextElementSibling!;
+
+        expect(value.textContent).toBe('Tambal gigiScalinggigi 16, komposit');
+        expect(
+            within(card).queryByText('Catatan kunjungan ini belum diisi.'),
+        ).toBeNull();
+    });
+
+    it('hanya nama pilihan', async () => {
+        const card = await firstCard(null, NAMES);
+
+        expect(
+            within(card).getByText('Tindakan').nextElementSibling!.textContent,
+        ).toBe('Tambal gigiScaling');
+        expect(
+            within(card).queryByText('Catatan kunjungan ini belum diisi.'),
+        ).toBeNull();
+    });
+
+    it('hanya catatan: tanpa daftar nama', async () => {
+        const card = await firstCard('gigi 16, komposit', []);
+        const value = within(card).getByText('Tindakan').nextElementSibling!;
+
+        expect(value.textContent).toBe('gigi 16, komposit');
+        expect(value.querySelector('ul')).toBeNull();
+    });
+
+    it('semuanya kosong: "Catatan kunjungan ini belum diisi."', async () => {
+        const card = await firstCard(null, []);
+
+        expect(within(card).queryByText('Tindakan')).toBeNull();
+        expect(
+            within(card).getByText('Catatan kunjungan ini belum diisi.'),
+        ).not.toBeNull();
+    });
+});

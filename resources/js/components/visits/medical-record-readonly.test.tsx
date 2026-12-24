@@ -48,4 +48,22 @@ describe('MedicalRecordReadonly (D-167, D-168)', () => {
             )?.textContent,
         ).toBe('Catatan privat fiktif');
     });
+
+    it('D-1032: kartu Tindakan memuat nama pilihan lalu catatannya', () => {
+        render(
+            <MedicalRecordReadonly
+                fields={medicalRecordFields()}
+                medicalRecord={staffMedicalRecord({
+                    treatment: 'gigi 16',
+                    treatment_choices: [{ id: 7, name: 'Tambal gigi' }],
+                })}
+            />,
+        );
+
+        expect(
+            document.querySelector(
+                '[data-test="medical-record-value-treatment"]',
+            )?.textContent,
+        ).toBe('Tambal gigigigi 16');
+    });
 });

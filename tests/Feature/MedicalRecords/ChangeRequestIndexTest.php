@@ -9,6 +9,7 @@ use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorBranch;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use App\Support\ListPagination;
@@ -57,6 +58,7 @@ it('MED-05, DL-32, D-176: whitelist klinis hanya untuk dokter kunjungan atau asi
         'before_values' => ['diagnosis' => 'Diagnosis lama privat', 'internal_note' => 'Internal lama privat'],
         'proposed_values' => ['diagnosis' => 'Diagnosis baru privat', 'internal_note' => null],
         'odontogram' => null,
+        'treatment_choices' => null,
         'can' => ['approve' => true, 'reject' => true],
     ];
     foreach ([$this->owner, $this->assistant] as $actor) {
@@ -184,3 +186,48 @@ it('D-176: jumlah query daftar tidak bertambah sesuai jumlah item untuk kedua au
     }
     expect($count())->toBe($one);
 })->with(['doctor', 'assistant']);
+
+it('D-1028: usulan tindakan tampil sebagai satu bagian Tindakan dengan nama salinan sebelum dan sesudah', function (bool $withText, bool $withChoices) {
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi']);
+    $scaling = Treatment::factory()->create(['name' => 'Scaling']);
+    $choice = fn (Treatment $treatment): array => ['treatment_id' => $treatment->id, 'treatment_name' => $treatment->name];
+    ($this->makeRequest)([
+        'before_values' => [...($withText ? ['treatment' => 'gigi 16'] : []), ...($withChoices ? ['treatment_choices' => [$choice($filling)]] : [])],
+        'proposed_values' => [...($withText ? ['treatment' => 'gigi 16, komposit'] : []), ...($withChoices ? ['treatment_choices' => [$choice($filling), $choice($scaling)]] : [])],
+    ]);
+    $scaling->update(['name' => 'Scaling gigi']);
+
+    $item = $this->actingAs($this->owner)->get('/staff/change-requests')->assertOk()->inertiaProps('changeRequests.data.0');
+
+    expect($item['fields'])->toBe([['value' => 'treatment', 'label' => 'Tindakan']])
+        ->and($item['before_values'])->toBe($withText ? ['treatment' => 'gigi 16'] : [])
+        ->and($item['proposed_values'])->toBe($withText ? ['treatment' => 'gigi 16, komposit'] : [])
+        ->and($item['treatment_choices'])->toBe($withChoices ? ['before' => ['Tambal gigi'], 'after' => ['Tambal gigi', 'Scaling']] : null);
+})->with([
+    'catatan saja' => [true, false],
+    'pilihan saja' => [false, true],
+    'keduanya' => [true, true],
+]);
+
+it('D-1028: jumlah query daftar tidak bertambah per permintaan yang memuat usulan pilihan', function () {
+    $choices = [['treatment_id' => Treatment::factory()->create(['name' => 'Scaling'])->id, 'treatment_name' => 'Scaling']];
+    $makeChoiceRequest = fn () => ($this->makeRequest)(['before_values' => ['treatment_choices' => []], 'proposed_values' => ['treatment_choices' => $choices]]);
+    $count = function (): int {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            $this->actingAs($this->owner)->get('/staff/change-requests')->assertOk();
+
+            return count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+        }
+    };
+    $makeChoiceRequest();
+    $count();
+    $one = $count();
+    foreach (range(1, 4) as $index) {
+        $makeChoiceRequest();
+    }
+    expect($count())->toBe($one);
+});

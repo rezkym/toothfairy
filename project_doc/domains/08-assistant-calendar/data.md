@@ -23,6 +23,7 @@ Tabel yang dibaca (pemilik menjelaskan kolomnya):
 | `appointments` | [../04-booking/data.md](../04-booking/data.md) | kotak janji temu dan kotak menunggu; status, `queue_number`, `sort_order`, `created_at`, sumber; relasi diri `rescheduledFromAppointment` (jadwal asal pada pengganti yang menunggu) dan `pendingReplacement` |
 | `patients` | [../01-auth-account/data.md](../01-auth-account/data.md) | nama pasien pada kotak dan panel; pilihan hubungan keluarga (`FamilyRelationship` tanpa `Self`) untuk panel walk-in |
 | `visits`, `medical_records` | [../06-clinical-records/data.md](../06-clinical-records/data.md) | panel detail (ada atau tidaknya catatan), wizard (isi tujuh field), riwayat kunjungan |
+| `medical_record_treatments`, `treatments` | [../06-clinical-records/data.md](../06-clinical-records/data.md) | pilihan tindakan berlaku di wizard dan riwayat; daftar pilihan wizard |
 | `medical_edit_delegations`, `medical_change_requests` | [../06-clinical-records/data.md](../06-clinical-records/data.md) | menentukan mode wizard `direct`, `request_change`, atau `unavailable` |
 | `media` (lampiran kunjungan, Spatie Media Library) | [../06-clinical-records/data.md](../06-clinical-records/data.md) | daftar lampiran di wizard dan panel detail lewat `StaffMedicalFileResource::listFor` |
 
@@ -36,7 +37,7 @@ Tabel yang dibaca (pemilik menjelaskan kolomnya):
 6. **Isi kolom.** Kotak berantrean = status dalam `StaffQueueData::ROW_STATUSES`, diurut `sort_order` lalu `id` (sama dengan layar Antrean, [../05-queue/spec.md](../05-queue/spec.md) §4). Kotak menunggu = status `pending_approval`, diurut `created_at` lalu `id`. `ROW_STATUSES` = Terdaftar, Menunggu, Sedang Diperiksa, Terlambat, Selesai, Tidak Hadir (`app/Support/StaffQueueData.php:26`); Ditolak dan Dibatalkan tidak tampil di kalender. Kalender tidak menambah filter status sendiri.
 7. **Hari Minggu.** Satu dokter, Senin sampai Minggu; tanpa `doctor_id` memakai dokter pertama dalam cakupan (urut `doctor_id`).
 8. **Pengganti menunggu.** `has_pending_replacement` dihitung dengan `withExists('pendingReplacement')` pada query kotak yang sama (bukan query tambahan per baris) dan menentukan `can_reschedule`.
-9. **Tanpa data sensitif pada kalender.** Props kalender tidak memuat NIK, nomor HP, akun, catatan internal, odontogram, atau isi rekam medis. Panel detail memakai whitelist datar ([backend.md](backend.md) §5). Riwayat kunjungan hanya memuat tujuh field catatan dan tanpa `internal_note`.
+9. **Tanpa data sensitif pada kalender.** Props kalender tidak memuat NIK, nomor HP, akun, catatan internal, odontogram, atau isi rekam medis. Panel detail memakai whitelist datar ([backend.md](backend.md) §5). Riwayat kunjungan hanya memuat tujuh field catatan dan nama pilihan tindakan, tanpa `internal_note`.
 10. **Pengingat.** `pendingApprovalsReminderCount` diambil dari `StaffDashboardData::reminderCount` (pendaftaran menunggu pada sesi hari ini atau yang sedang berjalan dalam cakupan, BOOK-17); kalender hanya menampilkannya, aturan hitungnya milik [../04-booking/spec.md](../04-booking/spec.md).
 11. **Waktu klien.** Garis waktu sekarang dan bubble jam memakai jam peramban dengan timer satu menit (`use-now-time.ts`), bukan data server; kesegaran data (`lastUpdatedAt`) dihitung dari reload terakhir yang berhasil.
 
@@ -47,9 +48,9 @@ Tabel yang dibaca (pemilik menjelaskan kolomnya):
 | Halaman dashboard asisten (seluruh permintaan) | ≤ 14 query | `tests/Feature/Calendar/AssistantCalendarPageTest.php` |
 | Penyusun data kalender (`AssistantCalendarData`) | ≤ 12 query | `tests/Feature/Calendar/AssistantCalendarPageTest.php:404` |
 | Halaman dashboard asisten dengan kartu "perlu ditangani" (PK-26, PK-38) | tetap ≤ 14 query (terukur 14, sama dengan dan tanpa baris kartu, termasuk lebih dari lima baris dan kedua jenis; gerbang onboarding digabung jadi satu query, D-695); tiap jenis satu query | `tests/Feature/Calendar/AssistantCalendarNeedsAttentionTest.php` |
-| JSON detail pendaftaran (termasuk pasien tersisa dengan `no_show_notice`) | ≤ 40 query, tetap terhadap jumlah lampiran, permintaan, delegasi | `CalendarAppointmentDetailTest.php:286` |
+| JSON detail pendaftaran (termasuk pasien tersisa dengan `no_show_notice`) | ≤ 40 query, tetap terhadap jumlah lampiran, permintaan, delegasi, pilihan tindakan, dan isi bank | `CalendarAppointmentDetailTest.php:288`, `:429` |
 | JSON detail kotak menunggu | ≤ 40 query | `CalendarPendingDetailTest.php:158` |
-| JSON riwayat kunjungan | ≤ 8 query | `CalendarVisitHistoryTest.php:104` |
+| JSON riwayat kunjungan | ≤ 8 query, termasuk satu query pilihan tindakan seluruh daftar | `CalendarVisitHistoryTest.php:109` |
 
 Kartu "perlu ditangani" menambah satu query per jenis. Jenis sesi berpasien: join dokter dan cabang, `withCount` pendaftaran pemakai kuota, `COUNT(*) OVER ()` untuk total. Jenis pasien tersisa (PK-38, D-698): satu query sendiri (`RemainingPatientsAfterPassed`) yang memuat baris dan total sekaligus (`tests/Feature/Appointments/DashboardRemainingPatientsTest.php:225`) dan tidak dijalankan tanpa hak yang bersangkutan. Dua query itu hanya bisa memenuhi batas di atas karena scope "hari ini" memakai zona dari enum `BranchTimezone` tanpa query ke tabel cabang ([D-692](../03-schedule-sessions/spec.md#7-keputusan--alasan); risiko: cabang bezona di luar tiga zona tidak dianggap "hari ini").
 

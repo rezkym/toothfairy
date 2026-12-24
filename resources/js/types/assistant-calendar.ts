@@ -18,6 +18,7 @@ import type {
 import type { EnumOption } from '@/components/family-members/family-member-sheets';
 import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
 import type { SessionDoctor } from '@/components/sessions/session-options';
+import type { TreatmentChoice } from '@/components/visits/staff-visit';
 import type {
     NeedsAttention,
     NeedsAttentionSessionRow,
@@ -285,11 +286,11 @@ export type CalendarAppointmentActions = {
  */
 export type WizardMode = 'direct' | 'request_change' | 'unavailable';
 
-/** Isi catatan saat ini (prefill); tanpa `internal_note`. */
+/** Isi catatan saat ini (prefill); tanpa `internal_note`. `treatment_choices` = pilihan berlaku, urut dipilih. */
 export type CalendarMedicalRecord = Record<
     MedicalRecordTextField,
     string | null
->;
+> & { treatment_choices: TreatmentChoice[] };
 
 /** Visibilitas per bagian catatan (`MedicalRecordField`), tanpa `internal_note` dan `odontogram`. */
 export type CalendarRecordFieldVisibility = {
@@ -313,11 +314,13 @@ export type CalendarWizard = {
     /** `VisitPolicy::manageMedicalFiles`; terpisah dari `mode`. */
     can_manage_files: boolean;
     has_record: boolean;
-    /** Catatan ada dan minimal satu field teks berisi; dasar tombol hijau "Edit catatan pemeriksaan" (D-312 U3 (2)). */
+    /** Catatan ada dan minimal satu field teks atau pilihan tindakan berisi; dasar tombol hijau "Edit catatan pemeriksaan" (D-312 U3 (2)). */
     has_content: boolean;
     record: CalendarMedicalRecord | null;
     /** Versi catatan, 0 bila belum ada; dikirim balik sebagai `base_version` pada `PATCH`. */
     record_version: number;
+    /** Tindakan bank yang boleh dipilih; kosong bila bagian `treatment` tidak boleh diisi atau diajukan. */
+    treatment_options: TreatmentChoice[];
     fields: CalendarRecordFieldVisibility[];
     /** Hanya bila `can_manage_files`. */
     files: StaffMedicalFile[];

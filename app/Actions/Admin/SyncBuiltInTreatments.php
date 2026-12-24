@@ -4,6 +4,7 @@ namespace App\Actions\Admin;
 
 use App\Models\Clinic;
 use App\Models\Treatment;
+use App\Support\DeadlockRetry;
 use App\Support\TreatmentNameClash;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +46,6 @@ class SyncBuiltInTreatments
             }
 
             return $clashes;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 }

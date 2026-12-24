@@ -3,6 +3,7 @@ import type {
     StaffMedicalRecord,
     StaffVisibility,
     StaffVisit,
+    TreatmentChoice,
 } from '@/components/visits/staff-visit';
 
 /** Data contoh fiktif props `staff/visits/show` (domains/06-clinical-records/backend.md §5, D-167) untuk Vitest. */
@@ -31,9 +32,19 @@ export function staffMedicalRecord(
         summary: null,
         recommendation: null,
         internal_note: 'Catatan privat fiktif',
+        treatment_choices: [],
         version: 1,
         ...overrides,
     };
+}
+
+/** Daftar yang boleh dipilih (prop `treatmentOptions`), nama dari bank tindakan bawaan. */
+export function treatmentOptions(): TreatmentChoice[] {
+    return [
+        { id: 4, name: 'Scaling' },
+        { id: 7, name: 'Tambal gigi' },
+        { id: 8, name: 'Tambal sementara' },
+    ];
 }
 
 /** Urutan dan label domains/06-clinical-records/spec.md §6 tanpa odontogram; default DL-26 (terlihat: summary, recommendation). */

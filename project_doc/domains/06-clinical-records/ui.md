@@ -45,7 +45,16 @@ Breadcrumb: `Beranda › Kunjungan`. Dari atas ke bawah:
 | Asisten tanpa delegasi | "Ajukan perubahan" (utama) |
 | Asisten berdelegasi untuk sebagian field | "Simpan" (utama) dan "Ajukan perubahan" (outline sekunder) |
 
-"Ajukan perubahan" membuka dialog "Ajukan perubahan catatan medis {nama}?" berisi daftar "Field yang diubah" (hanya field yang berubah), kolom "Alasan perubahan", tombol "Kembali" dan "Ajukan perubahan". Bila tidak ada field yang berubah, dialog tidak dibuka; yang tampil alert bahaya "Tidak ada perubahan catatan medis yang diajukan." Setelah berhasil, form kembali menampilkan catatan aktif (perubahan berlaku setelah dokter menyetujui). Galat 422 tampil di bawah field dan fokus pindah ke field galat pertama.
+**Kartu Tindakan** (`data-test="medical-record-treatment"`) berjudul "Tindakan" dengan satu badge visibilitas. Bila dapat diubah, isinya dua isian, masing-masing dengan galatnya sendiri di bawahnya:
+
+- "Pilihan tindakan": [Kotak pilihan banyak](../../design/04-components/01-buttons-forms.md#12-kotak-pilihan-banyak-multicombobox) (`id` `treatment_ids`) berisi daftar dari `treatmentOptions`. Tindakan terpilih yang sudah nonaktif tetap tampil dan dapat dilepas.
+- "Catatan tindakan": isian teks `treatment`.
+
+Pilihan yang belum disentuh mengikuti data server (juga sesudah simpanan ditolak) dan tidak ikut dikirim. Pilihan yang sudah disentuh tetap seperti yang dipilih dan dikirim sebagai `treatment_ids`; semua dilepas dikirim sebagai daftar kosong. Galat `treatment_ids` tampil di bawah kotak pilihan, dan bila menjadi galat pertama, fokus pindah ke pemicunya.
+
+Bila hanya-baca (juga bagi Superadmin), kartu memuat nama pilihan satu per baris lalu catatannya tanpa label tambahan; "—" hanya bila keduanya kosong. Nama adalah daftar berbobot medium, catatan berbobot biasa (`TreatmentSummary`).
+
+"Ajukan perubahan" membuka dialog "Ajukan perubahan catatan medis {nama}?" berisi daftar "Field yang diubah" (hanya field yang berubah), kolom "Alasan perubahan", tombol "Kembali" dan "Ajukan perubahan". Pilihan tindakan dibandingkan sebagai himpunan, sehingga urutan berbeda bukan perubahan; hanya isian yang berubah yang diajukan, dan dialog memuat satu "Tindakan" walau pilihan dan catatannya sama-sama berubah. Bila tidak ada field yang berubah, dialog tidak dibuka; yang tampil alert bahaya "Tidak ada perubahan catatan medis yang diajukan." Setelah berhasil, form kembali menampilkan catatan aktif (perubahan berlaku setelah dokter menyetujui). Galat 422 tampil di bawah field dan fokus pindah ke field galat pertama.
 
 **Simpan atas catatan yang sudah berubah** ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)). Bila "Simpan" ditolak karena versinya lama, atau jawabannya berhasil tetapi belum pasti, pesan dengan tombol "Muat ulang" tampil di atas tombol form (`data-test="medical-record-conflict"`, komponen di [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md) §8) dan fokus pindah ke pesan itu. Isian yang sudah diketik tetap ada dan dapat disalin; isian yang tidak disentuh mengikuti isi terbaru yang ikut dimuat, dan "Simpan" tetap ditolak sampai dimuat ulang. "Muat ulang" membuka ulang halaman pada tab yang sama, lalu fokus ke tab aktif. Sesudah "Ajukan perubahan" berhasil, form dipasang ulang sehingga isi dan versinya sama-sama terbaru.
 
@@ -88,7 +97,7 @@ Kartu bertajuk "Yang terlihat pasien" dengan keterangan "Atur bagian catatan med
 
 - Judul "Permintaan perubahan". Tab status "Menunggu" dan "Selesai" (`aria-label="Status permintaan perubahan"`, `ChangeRequestStatusTabs`), kolom cari "Cari nama pasien, No. RM, atau pengaju".
 - Tabel (`ChangeRequestTable`, Data Table): kolom Pasien, Field, Pengaju, Waktu, Status. Klik baris membuka sheet detail.
-- **Sheet detail** (`ChangeRequestSheet`): No. RM, Dokter, Cabang, Pengaju, Diajukan, Diputuskan; perbandingan "Sebelum" dan "Sesudah" per field (`ChangeRequestComparison`); "Alasan"; "Catatan penolakan" bila ditolak; tautan "Buka kunjungan". Permintaan berstatus `pending` menampilkan tombol "Setujui" (utama) dan "Tolak" (outline merah).
+- **Sheet detail** (`ChangeRequestSheet`): No. RM, Dokter, Cabang, Pengaju, Diajukan, Diputuskan; perbandingan "Sebelum" dan "Sesudah" per field (`ChangeRequestComparison`; di bawah "Tindakan" satu pasang berlabel untuk tiap isian yang diusulkan, "Pilihan tindakan" dengan nama satu per baris atau "—" bila kosong, dan "Catatan tindakan"); "Alasan"; "Catatan penolakan" bila ditolak; tautan "Buka kunjungan". Permintaan berstatus `pending` menampilkan tombol "Setujui" (utama) dan "Tolak" (outline merah).
 - **Dialog tolak** (`RejectChangeRequestDialog`): kolom "Catatan penolakan", tombol "Kembali" dan "Tolak".
 - Galat 422 saat menyetujui (misalnya `conflict`) tampil sebagai alert bahaya di dalam sheet.
 
@@ -118,7 +127,7 @@ Kolom "Berlaku sampai" pada sheet "Beri delegasi" dan "Minta izin edit" menerima
 ### 2.7 Portal pasien
 
 - **Riwayat kunjungan** (`patient/visits/index`): judul "Riwayat kunjungan"; tab `patient-history-tabs` (`<nav aria-label="Riwayat">`) "Kunjungan" dan "Kontrol" yang menaut ke halaman `patient.visits.index` dan `patient.follow-ups.index`; chip "Saring anggota keluarga" hanya bila pasien punya lebih dari satu anggota keluarga; kolom cari "Cari riwayat kunjungan" dengan placeholder "Anggota keluarga, dokter, atau cabang". Tabel: Pasien, Tanggal, Dokter, Cabang, Aksi (tombol "Lihat kunjungan {nama} {tanggal}"). Kosong: "Belum ada riwayat kunjungan." Pencarian tanpa hasil: "Riwayat kunjungan tidak ditemukan. Periksa ejaan kata kunci."
-- **Detail kunjungan** (`patient/visits/show`): judul "Kunjungan {tanggal}"; alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik."; bagian field catatan medis yang terlihat pasien (`PatientVisitFields`, hanya field berstatus terlihat); bagian "Lampiran" dengan "{n} lampiran" dan daftar lampiran yang terlihat (`PatientVisitFileList`); bagian "Jadwal kontrol" (kosong: "Belum ada jadwal kontrol untuk kunjungan ini."); bagian "Odontogram" hanya-baca dengan "Jenis gigi" (`PatientVisitOdontogram`, isi milik [../07-odontogram/ui.md](../07-odontogram/ui.md)).
+- **Detail kunjungan** (`patient/visits/show`): judul "Kunjungan {tanggal}"; alert info "Untuk informasi medis lengkap, silakan minta ke petugas klinik."; bagian field catatan medis yang terlihat pasien (`PatientVisitFields`, hanya field berstatus terlihat; bagian Tindakan memuat nama pilihan satu per baris lalu catatannya); bagian "Lampiran" dengan "{n} lampiran" dan daftar lampiran yang terlihat (`PatientVisitFileList`); bagian "Jadwal kontrol" (kosong: "Belum ada jadwal kontrol untuk kunjungan ini."); bagian "Odontogram" hanya-baca dengan "Jenis gigi" (`PatientVisitOdontogram`, isi milik [../07-odontogram/ui.md](../07-odontogram/ui.md)).
 - **Jadwal kontrol** (`patient/follow-ups/index`): judul "Jadwal kontrol"; tombol "Daftar ke dokter"; kolom cari "Cari jadwal kontrol"; tabel Pasien, Kontrol, Dokter, Cabang, Saran kontrol, Status. Jadwal tanpa tanggal ditulis "Tanggal kontrol belum ditentukan"; tombol baris "Kontrol {tanggal}". Kosong: "Belum ada jadwal kontrol." Pencarian tanpa hasil: "Jadwal kontrol tidak ditemukan. Periksa ejaan kata kunci."
 - **Beranda pasien**: kartu "Kontrol berikutnya" (`NextFollowUpCard`) dengan tautan "Lihat jadwal kontrol"; kosong: "Belum ada jadwal kontrol berikutnya."
 
@@ -133,6 +142,9 @@ Kolom "Berlaku sampai" pada sheet "Beri delegasi" dan "Minta izin edit" menerima
 | `VisitDetailHeader` | `components/visits/visit-detail-header.tsx` | Kunjungan petugas |
 | `MedicalRecordForm`, `MedicalRecordCard` | `components/visits/` | Tab Pemeriksaan |
 | `MedicalRecordReadonly` | `components/visits/medical-record-readonly.tsx` | Tab Pemeriksaan (tanpa hak ubah) |
+| `TreatmentInputs` | `components/visits/treatment-inputs.tsx` | Kartu Tindakan yang dapat diubah |
+| `TreatmentChoicesField` | `components/treatment-choices-field.tsx` | Isian "Pilihan tindakan" di halaman kunjungan dan wizard kalender |
+| `TreatmentSummary` | `components/treatment-summary.tsx` | Bagian Tindakan hanya-baca: kartu kunjungan petugas, detail kunjungan pasien, dan riwayat kunjungan di kalender |
 | `RequestChangeDialog` | `components/visits/request-change-dialog.tsx` | Form Pemeriksaan dan odontogram |
 | `ChangeRequestAlerts` | `components/visits/change-request-alerts.tsx` | Atas isi tab |
 | `VisibilityPanel`, `VisibilityBadge` | `components/visits/` | Tab Visibilitas, lampiran |
@@ -166,6 +178,7 @@ Teks umum (tombol "Simpan", "Batal", "Kembali", label kolom bersama) ada di [des
 | Info asisten tanpa hak simpan | Perubahan perlu persetujuan dokter. |
 | Konflik permintaan | Judul "Permintaan perubahan konflik"; isi "Permintaan perubahan catatan medis untuk {nama} mengalami konflik. Silakan ajukan ulang berdasarkan catatan terbaru." |
 | Tanpa perubahan | Tidak ada perubahan catatan medis yang diajukan. |
+| Isian Tindakan | Pilihan tindakan · Catatan tindakan · "Pilih tindakan" · "Cari tindakan" · "Tindakan tidak ditemukan. Tulis di Catatan tindakan." |
 | Visibilitas field | Terlihat pasien · Tersembunyi · {label} — tidak pernah terlihat pasien |
 | Tanpa izin lampiran | Anda belum punya izin melihat atau mengelola lampiran medis. |
 | Tanpa lampiran | Belum ada lampiran untuk kunjungan ini. |

@@ -9,6 +9,7 @@ import type { OdontogramDetail } from '@/components/odontogram/periodontal-data'
 import {
     medicalRecordFields,
     staffMedicalRecord,
+    treatmentOptions,
     staffVisibility,
     staffVisit,
 } from '@/components/visits/staff-visit-fixture';
@@ -97,6 +98,7 @@ function renderPage(
         <StaffVisitShow
             visit={staffVisit()}
             medicalRecord={staffMedicalRecord()}
+            treatmentOptions={treatmentOptions()}
             fields={medicalRecordFields()}
             can={can}
             latestChangeRequest={null}
@@ -205,6 +207,7 @@ describe('halaman kunjungan staf, tab Pemeriksaan', () => {
                     complaint: null,
                     internal_note: null,
                 })}
+                treatmentOptions={[]}
                 fields={medicalRecordFields()}
                 can={{ update_medical_record: false, request_change: false }}
                 latestChangeRequest={null}

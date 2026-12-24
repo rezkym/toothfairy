@@ -40,9 +40,10 @@ $baseVersion = (int) $baseVersion;
  * sudah dipegang, sehingga tumpang tindihnya pasti tanpa jeda waktu. Folder penanda kosong = tanpa titik temu.
  */
 $hasArrived = false;
-DB::beforeExecuting(function (string $query) use ($barrierDirectory, $parties, &$hasArrived): void {
-    if ($barrierDirectory === '' || $hasArrived
-        || preg_match('/^insert into `(medical_records|odontogram_entries|periodontal_measurements)`/', $query) !== 1) {
+// Pilihan tindakan bertemu di INSERT pilihan, yaitu sesudah catatan baru ditulis, supaya kedua kunci FK ke bank tindakan diambil bersamaan.
+$contentTables = $kind === 'treatment_choices' ? 'medical_record_treatments' : 'medical_records|odontogram_entries|periodontal_measurements';
+DB::beforeExecuting(function (string $query) use ($barrierDirectory, $parties, $contentTables, &$hasArrived): void {
+    if ($barrierDirectory === '' || $hasArrived || preg_match('/^insert into `('.$contentTables.')`/', $query) !== 1) {
         return;
     }
     $hasArrived = true;
@@ -59,6 +60,7 @@ fwrite(STDOUT, 'ready'.PHP_EOL);
 try {
     match ($kind) {
         'medical_record' => $app->make(SaveMedicalRecord::class)->handle($visit, ['diagnosis' => $value], $actor, $baseVersion),
+        'treatment_choices' => $app->make(SaveMedicalRecord::class)->handle($visit, ['treatment_ids' => array_map(intval(...), explode(',', $value))], $actor, $baseVersion),
         'odontogram' => $app->make(SaveOdontogram::class)->handle($visit, [['tooth_number' => 16, 'surface' => null, 'tooth_condition_id' => (int) $value, 'note' => null]], $actor, $baseVersion),
         'periodontal' => $app->make(SavePeriodontalTooth::class)->handle($visit, (int) $value, ['base_version' => $baseVersion, 'sites' => [['site' => 'mid_buccal', 'probing_depth_mm' => 4]]], $actor),
         'follow_up' => $app->make(SaveFollowUp::class)->handle($visit, FollowUp::query()->where('visit_id', $visit->id)->sole(), ['note' => $value, 'base_version' => $baseVersion], $actor),

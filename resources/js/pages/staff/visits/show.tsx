@@ -28,6 +28,7 @@ import type {
     StaffVisibility,
     StaffVisit,
     StaffVisitCan,
+    TreatmentChoice,
 } from '@/components/visits/staff-visit';
 import { VisibilityPanel } from '@/components/visits/visibility-panel';
 import type { StaffVisitHistoryItem } from '@/components/visits-history/patient-visit';
@@ -41,6 +42,7 @@ import { show } from '@/routes/staff/visits';
 type Props = {
     visit: StaffVisit;
     medicalRecord: StaffMedicalRecord;
+    treatmentOptions: TreatmentChoice[];
     fields: MedicalRecordFieldVisibility[];
     can: StaffVisitCan;
     latestChangeRequest: LatestChangeRequest | null;
@@ -92,6 +94,7 @@ const FOCUS_RING =
 export default function StaffVisitShow({
     visit,
     medicalRecord,
+    treatmentOptions,
     fields,
     can,
     latestChangeRequest,
@@ -227,6 +230,7 @@ export default function StaffVisitShow({
                             patientName={visit.patient_name}
                             fields={fields}
                             medicalRecord={medicalRecord}
+                            treatmentOptions={treatmentOptions}
                             canSave={can.update_medical_record}
                             canRequestChange={can.request_change}
                         />

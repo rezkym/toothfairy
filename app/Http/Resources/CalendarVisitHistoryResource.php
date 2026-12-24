@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Actions\MedicalRecords\SaveMedicalRecord;
 use App\Models\MedicalRecord;
 use App\Models\Visit;
+use App\Support\TreatmentChoices;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,7 +33,10 @@ class CalendarVisitHistoryResource extends JsonResource
             'id' => $this->id, 'started_at' => $this->started_at->toISOString(),
             'doctor_name' => $this->doctor->display_name, 'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
             'visit_url' => route('staff.visits.show', $this->resource, absolute: false),
-            'record' => $record === null ? null : collect(SaveMedicalRecord::DELEGABLE_FIELDS)->mapWithKeys(fn (string $field): array => [$field => $record->{$field}])->all(),
+            'record' => $record === null ? null : [
+                ...collect(SaveMedicalRecord::DELEGABLE_FIELDS)->mapWithKeys(fn (string $field): array => [$field => $record->{$field}])->all(),
+                TreatmentChoices::FIELD => TreatmentChoices::forScreen($record),
+            ],
         ];
     }
 }

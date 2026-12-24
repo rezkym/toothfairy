@@ -8,8 +8,10 @@ import {
     RECORD_SAVE_ACCESS_LOST,
 } from '@/components/assistant-calendar/panels/panel-visit';
 import {
+    changedSections,
     computeChanges,
     fieldLabels,
+    hasRequest,
     pickValues,
     savePlan,
 } from '@/components/assistant-calendar/panels/wizard-changes';
@@ -17,6 +19,7 @@ import type {
     WizardValues,
     WizardVisibility,
 } from '@/components/assistant-calendar/panels/wizard-changes';
+import type { TreatmentChoice } from '@/components/visits/staff-visit';
 import { savedVersion, UNCERTAIN_SAVE_TEXT } from '@/lib/clinical-version';
 import { update as updateRecord } from '@/routes/staff/visits/medical-record';
 import { store as storeChangeRequest } from '@/routes/staff/visits/medical-record/change-requests';
@@ -69,11 +72,12 @@ export function useWizardSave({
         values: WizardValues,
         visibility: WizardVisibility,
         reason: string,
+        choices: TreatmentChoice[],
     ): void {
         const { wizard, visit_id: visitId } = detail;
-        const changes = computeChanges(wizard, values, visibility);
+        const changes = computeChanges(wizard, values, visibility, choices);
 
-        if (changes.request.length > 0 && reason.trim() === '') {
+        if (hasRequest(changes) && reason.trim() === '') {
             setErrors({ [REASON_FIELD]: PANEL_TEXT.wizard.reasonRequired });
             setErrorsVersion((version) => version + 1);
 
@@ -81,8 +85,8 @@ export function useWizardSave({
         }
 
         const summary = PANEL_TEXT.saveSummary(
-            fieldLabels(wizard, changes.direct),
-            fieldLabels(wizard, changes.request),
+            fieldLabels(wizard, changedSections(changes, 'direct')),
+            fieldLabels(wizard, changedSections(changes, 'request')),
         );
 
         if (visitId === null) {
@@ -99,7 +103,13 @@ export function useWizardSave({
                     router.patch(
                         updateRecord.url(visitId),
                         {
-                            ...pickValues(values, changes.direct),
+                            ...pickValues(
+                                values,
+                                changes.direct,
+                                changes.treatmentChoices === 'direct'
+                                    ? choices
+                                    : null,
+                            ),
                             base_version: version.current,
                         },
                         options,
@@ -117,6 +127,9 @@ export function useWizardSave({
                             proposed_values: pickValues(
                                 values,
                                 changes.request,
+                                changes.treatmentChoices === 'request'
+                                    ? choices
+                                    : null,
                             ),
                             reason,
                         },
@@ -300,10 +313,12 @@ export function useWizardSave({
         chainError,
         versionProblem,
         save,
-        clearError: (field: string) =>
+        clearError: (...fields: string[]) =>
             setErrors((current) =>
                 Object.fromEntries(
-                    Object.entries(current).filter(([key]) => key !== field),
+                    Object.entries(current).filter(
+                        ([key]) => !fields.includes(key),
+                    ),
                 ),
             ),
     };

@@ -55,4 +55,28 @@ describe('PatientVisitFields (domains/06-clinical-records/ui.md §2.7, domains/0
 
         expect(container.innerHTML).toBe('');
     });
+
+    it.each([
+        ['nama lalu catatan', ['Tambal gigi'], 'gigi 16', 'Tambal gigigigi 16'],
+        ['nama saja', ['Tambal gigi', 'Scaling'], null, 'Tambal gigiScaling'],
+        ['catatan saja', [], 'gigi 16', 'gigi 16'],
+        ['keduanya kosong', [], null, '—'],
+    ])('D-1032: bagian Tindakan, %s', (_, names, note, text) => {
+        render(
+            <PatientVisitFields
+                fields={[
+                    {
+                        key: 'treatment',
+                        label: 'Tindakan',
+                        value: note,
+                        treatment_choices: names,
+                    },
+                ]}
+            />,
+        );
+
+        const card = screen.getByRole('region', { name: 'Tindakan' });
+        expect(card.textContent).toBe(`Tindakan${text}`);
+        expect(screen.queryAllByRole('listitem')).toHaveLength(names.length);
+    });
 });

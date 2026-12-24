@@ -21,6 +21,8 @@ export type PatientVisitField = {
     key: string;
     label: string;
     value: string | null;
+    /** Hanya pada butir `treatment`: nama tindakan yang dipilih. */
+    treatment_choices?: string[];
 };
 
 /** Entri odontogram terlihat pasien (D-181 + D-192: kode dan simbol kondisi untuk singkatan D-180 b; + D-228: warna klinik). */

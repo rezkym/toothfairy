@@ -132,7 +132,7 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 - **07 Odontogram** — Odontogram per kunjungan (nomor FDI, permukaan gigi), data periodontal, jenis gigi, katalog kondisi gigi, dan riwayat satu gigi antarkunjungan (hanya untuk dibaca petugas, tidak ada di halaman pasien). [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md)
 - **08 Kalender asisten** — Kalender per jam dengan sesi dan janji temu, panel bertumpuk, wizard pemeriksaan, dan panel walk-in. [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md)
 - **09 Notifikasi** — Lonceng dan panel notifikasi dalam website serta pemberitahuan WhatsApp atas perubahan pendaftaran. [domains/09-notifications/spec.md](domains/09-notifications/spec.md)
-- **10 Laporan dan audit** — Laporan operasional dengan ekspor PDF, XLSX, CSV; audit log yang membatasi isi klinis. Laporan memuat empat angka keterlambatan: sesi yang pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan, dan jumlah pemeriksaan yang dimulai setelah jam praktik selesai. [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md)
+- **10 Laporan dan audit** — Laporan operasional dengan ekspor PDF, XLSX, CSV; audit log yang membatasi isi klinis. Laporan memuat empat angka keterlambatan: sesi yang pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan, dan jumlah pemeriksaan yang dimulai setelah jam praktik selesai. Angka tindakan dihitung dari bank tindakan; kunjungan yang tindakannya hanya ditulis bebas dihitung terpisah dan ditandai "dari teks bebas, belum sah". [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md)
 - **11 Pengaturan admin** — Pengaturan sistem, teks persetujuan berversi, dan halaman WhatsApp admin. [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md)
 - **12 Service WhatsApp** — Service Node terpisah untuk pengiriman WhatsApp beserta kontrak dan klien di sisi Laravel. [domains/12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md)
 
@@ -157,11 +157,7 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 
 ### Disetujui, belum diterapkan di kode
 
-Ringkasan aturan produk utama yang sudah diputuskan; daftar lengkap pekerjaan kode ada di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah). Pemilik rincian tertaut.
-
-| Hal | Isi produk | Pemilik |
-|---|---|---|
-| Katalog tindakan | Angka tindakan di laporan baru sah bila ada katalog tindakan; sampai itu laporan menandainya "dari teks bebas, belum sah". | [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md), [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md) |
+Tidak ada saat ini; daftar pekerjaan kode ada di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
 
 ## NFR & KPI
 
@@ -326,7 +322,7 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan D-x
 - D-414 — seeder demo berjalan di lokal, testing, dan staging, tidak di produksi; alasan: data demo fiktif tidak boleh berada di produksi.
 - D-467 — standar aksesibilitas tetap WCAG 2.1 AA; empat kriteria WCAG 2.2 menjadi usulan; alasan tidak tertulis di sumber.
 - D-451 — masa simpan catatan aktivitas diatur per kelompok oleh Superadmin dengan empat kelompok terkunci; alasan: kelompok rekam medis harus tetap tersimpan selamanya.
-- D-476 — angka tindakan baru sah bila ada katalog tindakan; alasan: angka yang dihitung dari teks bebas belum sah.
+- D-476 — angka tindakan sah bila berasal dari bank tindakan; alasan: angka yang dihitung dari teks bebas belum sah.
 - D-445 — fitur perbandingan riwayat satu gigi antarkunjungan dibuat (ODONTO-04); alasan tidak tertulis di sumber.
 - D-474 — satu pemilik per topik; bila dokumen bertentangan berhenti dan lapor; alasan: user menilai dokumen yang tidak sinkron sebagai masalah serius. Aturannya ada di [README.md](README.md) §Aturan dokumen.
 - D-541 — tanda jadwal mundur hilang saat hari sesi berakhir, bukan saat pergantian tanggal, supaya batas Terlambat tidak menyusut di tengah sesi lintas tengah malam.

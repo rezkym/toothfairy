@@ -8,6 +8,7 @@ use App\Models\OdontogramEntry;
 use App\Models\Visit;
 use App\Support\MedicalRecordVisibilities;
 use App\Support\OdontogramEntries;
+use App\Support\TreatmentChoices;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,7 +30,12 @@ class PatientVisitResource extends JsonResource
             if ($record === null || in_array($field, [MedicalRecordField::Odontogram, MedicalRecordField::InternalNote], true) || ! $visible[$field->value]) {
                 continue;
             }
-            $fields[] = ['key' => $field->value, 'label' => $field->label(), 'value' => $record->{$field->value}];
+            $item = ['key' => $field->value, 'label' => $field->label(), 'value' => $record->{$field->value}];
+            // D-1029: pasien hanya menerima nama pilihan, dan hanya di butir Tindakan yang terlihat.
+            if ($field === MedicalRecordField::Treatment) {
+                $item[TreatmentChoices::FIELD] = array_column(TreatmentChoices::forScreen($record), 'name');
+            }
+            $fields[] = $item;
         }
 
         return [

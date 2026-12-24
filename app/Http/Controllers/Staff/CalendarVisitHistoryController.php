@@ -27,7 +27,7 @@ class CalendarVisitHistoryController extends Controller
         $visits = Visit::query()->clinicallyViewableBy($request->user())
             ->where('patient_id', $appointment->patient_id)->where('appointment_id', '!=', $appointment->id);
         $latest = (clone $visits)->with(['doctor', 'branch'])->orderByDesc('started_at')->orderByDesc('id')->limit(self::LIMIT)->get();
-        $records = MedicalRecord::query()->whereIn('visit_id', $latest->modelKeys())->get()->keyBy('visit_id');
+        $records = MedicalRecord::query()->whereIn('visit_id', $latest->modelKeys())->with('currentTreatments')->get()->keyBy('visit_id');
         $logSuperadminMedicalRead->handle($request->user(), MedicalReadSource::CalendarHistory, $appointment->patient, $appointment->patient_id,
             $latest->map(fn (Visit $visit): int => $visit->id)->all());
 

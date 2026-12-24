@@ -174,7 +174,7 @@ Empat jalan menuju walk-in:
 
 ### 4.11 Wizard catatan pemeriksaan
 
-1. Empat langkah memakai isian rekam medis yang ada, tanpa odontogram dan tanpa tabel baru: (1) Keluhan & Pemeriksaan (`complaint`, `findings`); (2) Diagnosis & Tindakan (`diagnosis`, `treatment`); (3) Obat & Lampiran (`medication`, lampiran); (4) Ringkasan, Rekomendasi & Visibilitas (`summary`, `recommendation`).
+1. Empat langkah memakai isian rekam medis yang ada, tanpa odontogram dan tanpa tabel baru: (1) Keluhan & Pemeriksaan (`complaint`, `findings`); (2) Diagnosis & Tindakan (`diagnosis`, `treatment`); (3) Obat & Lampiran (`medication`, lampiran); (4) Ringkasan, Rekomendasi & Visibilitas (`summary`, `recommendation`). Bagian `treatment` juga memuat pilihan tindakan dari bank: server mengirim pilihan yang berlaku dan, bila bagian itu boleh diisi atau diajukan, daftar pilihannya ([backend.md](backend.md) §5; aturan pilihan milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.3).
 2. Mode (dari server, [backend.md](backend.md) §4): `direct` (perubahan pada bagian yang boleh langsung disimpan dikirim lewat PATCH), `request_change` (semua perubahan dikirim ke dokter sebagai permintaan), `unavailable` (catatan belum ada dan tanpa delegasi).
 3. Simpan berjalan berantai: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas per bagian. Bila satu langkah gagal, rantai berhenti; yang sudah tersimpan tetap tersimpan dan galat tampil di tempat.
 4. Alasan perubahan wajib bila ada perubahan yang dikirim sebagai permintaan.
@@ -185,7 +185,7 @@ Empat jalan menuju walk-in:
 
 ### 4.12 Riwayat kunjungan
 
-Panel riwayat memuat hingga 10 kunjungan terbaru pasien (selain kunjungan pendaftaran yang dibuka) yang boleh dibaca petugas menurut lingkup klinis, tanpa catatan internal dan tanpa kontak. Setiap kunjungan tampil sebagai kartu. Aturan riwayat kanonik: [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
+Panel riwayat memuat hingga 10 kunjungan terbaru pasien (selain kunjungan pendaftaran yang dibuka) yang boleh dibaca petugas menurut lingkup klinis, tanpa catatan internal dan tanpa kontak. Data tiap kunjungan juga membawa nama pilihan tindakan yang berlaku. Setiap kunjungan tampil sebagai kartu. Aturan riwayat kanonik: [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
 
 ### 4.13 Penyegaran data dan jam lokal
 
@@ -360,6 +360,7 @@ Format: `D-xx — alasan`.
 - D-783 — Penanda "Melewati jam praktik" di pita sesi: ikon `TimerOff` dan teks dengan kelas yang sama persis dengan penanda jadwal mundur (12 px/500 `--warning-foreground`, tanpa latar, garis, atau pil), urutan label → jadwal mundur → lewat jam; lipat kepala hanya lewat jam: kalimat penuh, "N belum dilayani", jam mulai + "N belum dilayani", jam mulai + "N", ikon saja; lipat kepala keduanya: "40 menit" + "N belum dilayani", jam mulai + "40 menit" + "N", dua ikon, lalu ikon lewat jam saja bila dua ikon tidak muat; label kiri berkotak memakai baris kedua dengan bentuk dari yang terlebar sebelum kotak dilipat, pita tanpa kotak memakai ikon saja; nama aksesibel memuat ", melewati jam praktik, N pasien belum dilayani" sebelum ", penuh"; tanpa polling baru dan tanpa live region. Alasan: pasien yang menunggu setelah jam praktik lebih mendesak daripada catatan jadwal mundur, jadi ikonnya yang bertahan di lajur sempit, dan bentuk serta warna yang sama dengan penanda jadwal mundur menjaga pita tetap tenang. Disetujui orchestrator 17 Des 2026.
 - D-784 — Penanda "Melewati jam praktik" di panel detail: baris di kotak "Sesi" tepat di bawah baris jadwal mundur (atau di bawah tanggal), kelas sama dengan baris jadwal mundur, ikon `TimerOff` 16 px, kalimat penuh `pastPracticeHoursText`, tanpa tombol dan bukan `Badge`; tampil juga pada pendaftaran Menunggu Persetujuan karena tanda mengikuti sesi. Alasan: panel punya ruang sehingga kalimat penuh muat, dan bentuknya konsisten dengan baris jadwal mundur.
 - D-539 — Detail kalender tidak menawarkan Batalkan untuk pasien tersisa setelah sesi lewat, karena satu aturan dua aksi berlaku di semua layar.
+- D-1033 — Panel kalender kedua ke atas memasang overlay bening sehingga punya kunci gulir sendiri; alasan: kunci gulir Radix menempel pada overlay dan hanya mengecualikan panel pemiliknya, sehingga badan panel di atasnya dan daftar pilihan yang dibukanya tidak bisa digulir dengan roda maupun sentuhan.
 
 ## 8. Hal terbuka
 

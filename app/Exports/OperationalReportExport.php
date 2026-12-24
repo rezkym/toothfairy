@@ -42,6 +42,10 @@ class OperationalReportExport implements FromArray, ShouldAutoSize, WithCustomCs
         ];
         if ($this->report['can_view_treatments']) {
             $rows = array_map(fn (array $row): array => [$row['treatment'], $row['visit_count']], $this->report['top_treatments']);
+            // D-1031: kunjungan bertulisan bebas jadi satu baris paling akhir, tanpa isinya.
+            if ($this->report['free_text_treatment_visits'] > 0) {
+                $rows[] = [trans('reports.free_text_treatments'), $this->report['free_text_treatment_visits']];
+            }
             $sections[] = ['title' => trans('reports.section_treatments'), 'rows' => $rows === [] ? [[trans('reports.no_data'), null]] : $rows, 'note' => null];
         }
 

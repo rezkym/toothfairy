@@ -29,6 +29,7 @@ export function changeRequest(
             internal_note: 'Pasien cemas',
         },
         odontogram: null,
+        treatment_choices: null,
         can: { approve: true, reject: true },
         ...overrides,
     };

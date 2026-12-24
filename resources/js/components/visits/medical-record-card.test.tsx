@@ -170,3 +170,72 @@ describe('MedicalRecordCard (domains/06-clinical-records/ui.md §2.1, D-168)', (
         ).toBe('—');
     });
 });
+
+// Harapan: domains/06-clinical-records/ui.md §2.1 (D-1032): satu kartu Tindakan dengan satu badge; pilihan lalu catatan.
+describe('MedicalRecordCard: Tindakan (D-1032)', () => {
+    const choices = [
+        { id: 7, name: 'Tambal gigi' },
+        { id: 4, name: 'Scaling' },
+    ];
+    const card = () =>
+        document.querySelector<HTMLElement>(
+            '[data-test="medical-record-treatment"]',
+        )!;
+    const value = () =>
+        document.querySelector<HTMLElement>(
+            '[data-test="medical-record-value-treatment"]',
+        )!;
+
+    it('dapat diubah: judul "Tindakan", satu badge, "Pilihan tindakan" lalu "Catatan tindakan"', () => {
+        render(
+            <MedicalRecordCard
+                field={field('treatment')}
+                value="gigi 16"
+                editable
+                choices={choices}
+                picker={{ options: choices, onChange: () => {} }}
+            />,
+        );
+
+        expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(
+            'Tindakan',
+        );
+        expect(
+            card().querySelectorAll('[data-test^="visibility-badge-"]'),
+        ).toHaveLength(1);
+        expect(
+            [...card().querySelectorAll('label')].map((l) => l.textContent),
+        ).toEqual(['Pilihan tindakan', 'Catatan tindakan']);
+        const note = screen.getByLabelText('Catatan tindakan');
+        expect(note.getAttribute('name')).toBe('treatment');
+        expect(note.id).toBe('treatment');
+        expect((note as HTMLTextAreaElement).value).toBe('gigi 16');
+        expect(
+            screen.getByRole('list', { name: 'Tindakan terpilih' }).children,
+        ).toHaveLength(2);
+    });
+
+    it.each([
+        ['nama lalu catatan', choices, 'gigi 16', 'Tambal gigiScalinggigi 16'],
+        ['nama saja', choices, null, 'Tambal gigiScaling'],
+        ['catatan saja', [], 'gigi 16', 'gigi 16'],
+        ['keduanya kosong', [], null, '—'],
+        ['catatan teks kosong', [], '', '—'],
+    ])('hanya-baca: %s', (_, selected, note, text) => {
+        render(
+            <MedicalRecordCard
+                field={field('treatment')}
+                value={note}
+                choices={selected}
+            />,
+        );
+
+        expect(value().textContent).toBe(text);
+        expect(card().querySelectorAll('label')).toHaveLength(0);
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryAllByRole('listitem').length).toBe(
+            selected.length + 1,
+        );
+    });
+});
