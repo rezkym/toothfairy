@@ -129,7 +129,7 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 - **04 Pendaftaran** — Pendaftaran online dan walk-in, persetujuan, pembatalan, ubah jadwal, beranda pasien, dan dashboard petugas. [domains/04-booking/spec.md](domains/04-booking/spec.md)
 - **05 Antrean** — Check-in, panggil, selesai, Terlambat, Tidak Hadir, pemulihan dan urutan antrean, serta ringkasan sesi publik. Batas Terlambat pasien ikut digeser oleh jadwal mundur; pasien yang sudah Terlambat tidak kembali otomatis. Antrean yang melewati jam praktik tetap bisa dijalankan dengan tanda "Melewati jam praktik"; tanpa pemindahan atau pembatalan otomatis. Pasien melihat kalimat baku "Pelayanan diperkirakan mundur sekitar N menit. Terima kasih atas kesabaran Anda." tanpa alasan. [domains/05-queue/spec.md](domains/05-queue/spec.md)
 - **06 Rekam medis** — Kunjungan, catatan medis dan visibilitasnya bagi pasien, permintaan perubahan dan delegasi edit, tindak lanjut, lampiran, riwayat, dan PDF ringkasan kunjungan. [domains/06-clinical-records/spec.md](domains/06-clinical-records/spec.md)
-- **07 Odontogram** — Odontogram per kunjungan (nomor FDI, permukaan gigi), data periodontal, jenis gigi, dan katalog kondisi gigi. [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md)
+- **07 Odontogram** — Odontogram per kunjungan (nomor FDI, permukaan gigi), data periodontal, jenis gigi, katalog kondisi gigi, dan riwayat satu gigi antarkunjungan (hanya untuk dibaca petugas, tidak ada di halaman pasien). [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md)
 - **08 Kalender asisten** — Kalender per jam dengan sesi dan janji temu, panel bertumpuk, wizard pemeriksaan, dan panel walk-in. [domains/08-assistant-calendar/spec.md](domains/08-assistant-calendar/spec.md)
 - **09 Notifikasi** — Lonceng dan panel notifikasi dalam website serta pemberitahuan WhatsApp atas perubahan pendaftaran. [domains/09-notifications/spec.md](domains/09-notifications/spec.md)
 - **10 Laporan dan audit** — Laporan operasional dengan ekspor PDF, XLSX, CSV; audit log yang membatasi isi klinis. Laporan memuat empat angka keterlambatan: sesi yang pernah ditandai jadwal mundur, rata-rata menit jadwal mundur, rata-rata lama pemeriksaan, dan jumlah pemeriksaan yang dimulai setelah jam praktik selesai. Angka tindakan dihitung dari bank tindakan; kunjungan yang tindakannya hanya ditulis bebas dihitung terpisah dan ditandai "dari teks bebas, belum sah". [domains/10-reports-audit/spec.md](domains/10-reports-audit/spec.md)
@@ -157,11 +157,7 @@ Satu atau dua kalimat per domain. Aturan, status, dan kebutuhan lengkap ada di `
 
 ### Disetujui, belum diterapkan di kode
 
-Ringkasan aturan produk utama yang sudah diputuskan; daftar lengkap pekerjaan kode ada di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah). Pemilik rincian tertaut.
-
-| Hal | Isi produk | Pemilik |
-|---|---|---|
-| Perbandingan riwayat satu gigi | Fitur perbandingan riwayat satu gigi antarkunjungan; bentuk perilakunya disetujui user dulu. | [domains/07-odontogram/spec.md](domains/07-odontogram/spec.md) |
+Tidak ada saat ini; daftar pekerjaan kode ada di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
 
 ## NFR & KPI
 

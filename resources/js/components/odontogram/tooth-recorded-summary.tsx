@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { conditionColor } from '@/components/odontogram/odontogram-marks';
 import {
@@ -9,6 +10,7 @@ import {
 } from '@/components/odontogram/odontogram-options';
 import type {
     OdontogramDraftEntry,
+    OdontogramRow,
     ToothConditionOption,
 } from '@/components/odontogram/odontogram-options';
 import {
@@ -44,6 +46,43 @@ function conditionSummary(entries: OdontogramDraftEntry[]): string {
         .join('; ');
 }
 
+/** Susunan satu entri (titik warna + singkatan, kondisi · permukaan, catatan), dipakai kartu Kondisi dan tab Riwayat. */
+export function EntryLine({
+    entry,
+    conditions,
+    children,
+}: {
+    entry: Pick<
+        OdontogramRow,
+        'tooth_condition_id' | 'condition_label' | 'surface_label' | 'note'
+    >;
+    conditions: ToothConditionOption[];
+    /** Baris tambahan di bawah catatan. */
+    children?: ReactNode;
+}) {
+    return (
+        <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 inline-flex min-w-12 items-center gap-1.5 text-xs font-semibold">
+                <ColorDot
+                    color={conditionColor(entry.tooth_condition_id, conditions)}
+                />
+                {entryAbbreviation(entry, conditions)}
+            </span>
+            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5 text-sm">
+                <p className="break-words">
+                    {entry.condition_label} · {entry.surface_label}
+                </p>
+                {entry.note !== null && (
+                    <p className="break-words text-muted-foreground">
+                        {entry.note}
+                    </p>
+                )}
+                {children}
+            </div>
+        </div>
+    );
+}
+
 function EntryRow({
     entry,
     conditions,
@@ -66,37 +105,18 @@ function EntryRow({
             data-test={`tooth-entry-${surfaceKey}`}
             className="grid gap-1 rounded-xl bg-card px-3 py-2"
         >
-            <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 inline-flex min-w-12 items-center gap-1.5 text-xs font-semibold">
-                    <ColorDot
-                        color={conditionColor(
-                            entry.tooth_condition_id,
-                            conditions,
-                        )}
-                    />
-                    {entryAbbreviation(entry, conditions)}
-                </span>
-                <div className="grid min-w-0 flex-1 gap-0.5 text-sm">
-                    <p className="break-words">
-                        {entry.condition_label} · {entry.surface_label}
+            <EntryLine entry={entry} conditions={conditions}>
+                {entry.recorded_on !== null && (
+                    <p className="text-muted-foreground">
+                        {`Kondisi terakhir · ${formatLongDate(entry.recorded_on, timeZone)}`}
                     </p>
-                    {entry.note !== null && (
-                        <p className="break-words text-muted-foreground">
-                            {entry.note}
-                        </p>
-                    )}
-                    {entry.recorded_on !== null && (
-                        <p className="text-muted-foreground">
-                            {`Kondisi terakhir · ${formatLongDate(entry.recorded_on, timeZone)}`}
-                        </p>
-                    )}
-                    {isInactiveCondition(entry, conditions) && (
-                        <Badge tone="warning" className="w-max">
-                            Tidak tersedia
-                        </Badge>
-                    )}
-                </div>
-            </div>
+                )}
+                {isInactiveCondition(entry, conditions) && (
+                    <Badge tone="warning" className="w-max">
+                        Tidak tersedia
+                    </Badge>
+                )}
+            </EntryLine>
             {editable && (
                 <div className="-mr-1 flex justify-end gap-1">
                     <Button

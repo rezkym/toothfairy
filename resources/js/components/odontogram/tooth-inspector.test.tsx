@@ -84,6 +84,8 @@ function renderDetail(measurements: PeriodontalMeasurement[] = MEASUREMENTS) {
 
     return render(
         <ToothDetail
+            visitId={12}
+            version={0}
             tooth={85}
             teeth={[84, 85]}
             entries={[]}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 
 import { sortEntries } from '@/components/odontogram/odontogram-options';
@@ -15,7 +16,9 @@ import { toothInfo } from '@/components/odontogram/tooth-anatomy';
 import { ToothDetailHeader } from '@/components/odontogram/tooth-detail-header';
 import { inspectorLevel } from '@/components/odontogram/tooth-draft-form';
 import { ToothDetailStage } from '@/components/odontogram/tooth-detail-stage';
+import { ToothHistory } from '@/components/odontogram/tooth-history';
 import { ToothInspector } from '@/components/odontogram/tooth-inspector';
+import type { InspectorTab } from '@/components/odontogram/tooth-inspector-tabs';
 import { ToothScale } from '@/components/odontogram/tooth-scale';
 import { useToothDraft } from '@/components/odontogram/use-tooth-draft';
 import { cn } from '@/lib/utils';
@@ -45,10 +48,13 @@ function closeOnEscape(
 /**
  * Layar detail satu gigi — "panggung" setinggi layar di desktop: skala nomor gigi | tiga tampak gigi dengan garis merah,
  * garis biru, area biru (bila ada data periodontal), dan skala mm | panel kanan bertingkat. Bertahap: dibuka = gigi + panel
- * ringkas; kategori dipilih = kotak putus-putus kosong; kondisi dipilih = kotak berlabel bisa dipilih dan mewarnai daerahnya.
- * "Terapkan" hanya mengubah draf (simpan lewat tombol tab, D-180 f). Esc = kembali.
+ * ringkas; kategori dipilih = kotak putus-putus kosong (≥ 768px); kondisi dipilih = kotak berlabel bisa dipilih dan mewarnai daerahnya.
+ * "Terapkan" hanya mengubah draf (simpan lewat tombol tab, D-180 f). Esc = kembali. Tab panel kanan bertahan saat pindah
+ * gigi dan kembali ke "Kondisi" saat layar ditutup.
  */
 export function ToothDetail({
+    visitId,
+    version,
     tooth,
     teeth,
     entries,
@@ -63,6 +69,9 @@ export function ToothDetail({
     onSelectTooth,
     onClose,
 }: {
+    visitId: number;
+    /** `visits.odontogram_version`; berubah sesudah simpan sehingga Riwayat diambil ulang. */
+    version: number;
     tooth: number;
     teeth: number[];
     entries: OdontogramDraftEntry[];
@@ -84,6 +93,7 @@ export function ToothDetail({
     );
     const info = toothInfo(tooth);
     const draft = useToothDraft(tooth);
+    const [tab, setTab] = useState<InspectorTab>('condition');
     const level = inspectorLevel(draft.form, draft.groupKey);
     const allSurfaces = [...surfaces, ...additionalSurfaces];
 
@@ -142,7 +152,19 @@ export function ToothDetail({
                             />
                         )
                     }
+                    tab={tab}
+                    history={
+                        <ToothHistory
+                            key={tooth}
+                            visitId={visitId}
+                            version={version}
+                            tooth={tooth}
+                            toothName={info.name}
+                            conditions={conditions}
+                        />
+                    }
                     className="odo-enter lg:min-h-0 lg:overflow-y-auto"
+                    onTabChange={setTab}
                     onFormChange={draft.setForm}
                     onGroupChange={draft.setGroupKey}
                     onApply={(next) => {

@@ -43,6 +43,7 @@ dataset('route catatan medis berparameter', [
     'ubah visibilitas' => ['PUT', 'staff.visits.medical-record.visibility.update', ['field' => 'diagnosis', 'is_visible_to_patient' => true]],
     'unggah lampiran' => ['POST', 'staff.visits.files.store', ['files' => []]],
     'cetak PDF ringkasan kunjungan' => ['GET', 'staff.visits.summary-pdf', []],
+    'riwayat satu gigi' => ['GET', 'staff.visits.odontogram.history', [], ['tooth' => 16]],
 ]);
 
 dataset('route pengajuan perubahan medis', [
@@ -123,15 +124,15 @@ it('TC-36, D-175: request dokter lain atau hilang 404 dan tanpa hak termasuk per
     $this->assertDatabaseCount('notifications', 0);
 })->with('route keputusan perubahan medis');
 
-it('TC-36, D-165: kunjungan dokter lain atau hilang 404 dan pasien 403 tanpa data klinis atau perubahan', function (string $method, string $routeName, array $payload) {
+it('TC-36, D-165: kunjungan dokter lain atau hilang 404 dan pasien 403 tanpa data klinis atau perubahan', function (string $method, string $routeName, array $payload, array $parameters = []) {
     $actor = User::factory()->doctor()->withCurrentConsent()->create();
     $record = MedicalRecord::factory()->create(['diagnosis' => 'Diagnosis privat']);
     $visit = $record->visit;
     $before = $record->refresh()->getRawOriginal();
-    $this->actingAs($actor)->json($method, route($routeName, $visit), $payload)->assertNotFound()->assertDontSee('Diagnosis privat');
-    $this->json($method, route($routeName, $visit->id + 1000), $payload)->assertNotFound();
+    $this->actingAs($actor)->json($method, route($routeName, ['visit' => $visit, ...$parameters]), $payload)->assertNotFound()->assertDontSee('Diagnosis privat');
+    $this->json($method, route($routeName, ['visit' => $visit->id + 1000, ...$parameters]), $payload)->assertNotFound();
     $patient = User::factory()->patientWithSelfProfile()->withCurrentConsent()->create();
-    $this->actingAs($patient)->json($method, route($routeName, $visit), $payload)->assertForbidden()->assertDontSee('Diagnosis privat');
+    $this->actingAs($patient)->json($method, route($routeName, ['visit' => $visit, ...$parameters]), $payload)->assertForbidden()->assertDontSee('Diagnosis privat');
     expect($record->refresh()->getRawOriginal())->toBe($before);
     $this->assertDatabaseCount('medical_records', 1);
     $this->assertDatabaseCount('activity_log', 0);

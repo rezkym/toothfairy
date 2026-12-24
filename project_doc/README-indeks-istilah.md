@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 323.
+Jumlah baris: 324.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
@@ -279,6 +279,7 @@ Jumlah baris: 323.
 | Riwayat lintas dokter | istilah | [06-clinical-records/spec 6. Istilah & enum](domains/06-clinical-records/spec.md#6-istilah--enum) |
 | Riwayat perubahan per cabang | istilah | [10-reports-audit/spec 6.2 Istilah](domains/10-reports-audit/spec.md#62-istilah) |
 | Riwayat perubahan praktik | istilah | [10-reports-audit/spec 6.2 Istilah](domains/10-reports-audit/spec.md#62-istilah) |
+| Riwayat satu gigi | istilah | [07-odontogram/spec 4.12 Riwayat satu gigi](domains/07-odontogram/spec.md#412-riwayat-satu-gigi) |
 | Role (Spatie) | istilah | [02-access-organization/spec 6.2 Role](domains/02-access-organization/spec.md#62-role-spatie-guard-web) |
 | Rollback | istilah | [11-admin-settings/spec 6. Istilah & enum](domains/11-admin-settings/spec.md#6-istilah--enum) |
 | `root` | nilai `AdditionalToothSurface` | [07-odontogram/spec 6.4 Permukaan tambahan](domains/07-odontogram/spec.md#64-permukaan-tambahan--additionaltoothsurface-appenumsadditionaltoothsurfacephp) |
