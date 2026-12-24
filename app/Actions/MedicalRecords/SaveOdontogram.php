@@ -54,7 +54,10 @@ class SaveOdontogram
         }
 
         $now = now();
-        OdontogramEntry::query()->active()->where('visit_id', $visit->id)->update(['superseded_at' => $now, 'updated_at' => $now]);
+        // UPDATE tanpa baris yang cocok mengambil gap lock; pada isian pertama dua kunjungan sekaligus itu deadlock.
+        if ($old !== []) {
+            OdontogramEntry::query()->active()->where('visit_id', $visit->id)->update(['superseded_at' => $now, 'updated_at' => $now]);
+        }
         OdontogramEntry::query()->insert(array_map(fn (array $entry): array => [
             ...$entry, 'visit_id' => $visit->id, 'patient_id' => $visit->patient_id,
             'recorded_by_user_id' => $actor->id, 'created_at' => $now, 'updated_at' => $now,

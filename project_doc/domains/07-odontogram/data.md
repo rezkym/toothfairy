@@ -36,7 +36,7 @@ Sumber: `…_013014_create_odontogram_entries_table.php:11–24` dan `…_150000
 |---|---|---|---|---|---|
 | `id` | bigint unsigned (PK) | tidak | auto | PK | |
 | `visit_id` | bigint unsigned | tidak | — | FK → `visits.id`, **restrict**; indeks `visit_id`; indeks gabungan `(visit_id, superseded_at)` | |
-| `patient_id` | bigint unsigned | tidak | — | FK → `patients.id`, **restrict**; indeks gabungan `(patient_id, tooth_number)` | Disalin dari kunjungan saat simpan (`SaveOdontogram.php:59`). |
+| `patient_id` | bigint unsigned | tidak | — | FK → `patients.id`, **restrict**; indeks gabungan `(patient_id, tooth_number)` | Disalin dari kunjungan saat simpan (`SaveOdontogram.php:62`). |
 | `tooth_number` | unsigned tinyint | tidak | — | (lihat indeks `patient_id`) | Nomor FDI (§2.1). |
 | `surface` | string(20) | ya | — | — | `null` = seluruh gigi. Nilai: kelima `ToothSurface` atau kelima `AdditionalToothSurface` ([spec.md](spec.md) §6). Cast `ToothSurfaceCast`. |
 | `tooth_condition_id` | bigint unsigned | tidak | — | FK → `tooth_conditions.id`, **restrict** | |
@@ -109,9 +109,9 @@ Gigi tanpa baris berversi 0.
 ### 2.2 Baris aktif dan riwayat
 - Baris aktif = `superseded_at IS NULL`. Scope `active()` di `OdontogramEntry.php:35–38` dan `PeriodontalMeasurement.php:44–47` mengualifikasi kolom agar aman bersama join.
 - Semua pembaca isi odontogram dan ukuran periodontal wajib lewat baris aktif. Relasi `Visit::odontogramEntries()` hanya memuat entri aktif (`app/Models/Visit.php:125–128`); `Visit::periodontalMeasurements()` hanya ukuran aktif, urut `tooth_number` lalu `id` (`Visit.php:131–134`).
-- Simpan = ganti set: baris aktif lama diberi `superseded_at` dan `updated_at` = waktu simpan, lalu baris baru ditulis (`SaveOdontogram.php:56–61`; periodontal `SavePeriodontalTooth.php:45–59`). Tidak ada `DELETE` pada tabel domain ini.
+- Simpan = ganti set: baris aktif lama diberi `superseded_at` dan `updated_at` = waktu simpan, lalu baris baru ditulis (`SaveOdontogram.php:56–64`; periodontal `SavePeriodontalTooth.php:47–61`). Tidak ada `DELETE` pada tabel domain ini.
 - Penanda versi (`visits.odontogram_version`, `periodontal_tooth_versions.version`) hanya naik, dalam transaksi yang sama dengan perubahan isinya.
-- Kiriman yang sama dengan set aktif (urutan diabaikan) tidak menulis apa pun dan tidak mengaudit (`SaveOdontogram.php:50–54`; `SavePeriodontalTooth.php:38–40`). Pengecualian: simpan jenis gigi selalu menulis dan mengaudit (§2.5).
+- Kiriman yang sama dengan set aktif (urutan diabaikan) tidak menulis apa pun dan tidak mengaudit (`SaveOdontogram.php:50–54`; `SavePeriodontalTooth.php:40–42`). Pengecualian: simpan jenis gigi selalu menulis dan mengaudit (§2.5).
 - Set kosong (`[]`) sah: semua baris aktif ditandai diganti tanpa baris baru. Untuk periodontal, set kosong per gigi mengakhiri ukuran aktif gigi itu.
 - Riwayat odontogram dan periodontal tidak dihapus oleh aplikasi dan tidak dibersihkan; data medis tidak pernah di-hard-delete.
 
@@ -130,8 +130,8 @@ Gigi tanpa baris berversi 0.
 - Pilihan manual berlaku untuk semua kunjungan pasien itu (kunjungan berbeda berbagi satu baris).
 
 ### 2.6 Audit dan retensi
-- Simpan odontogram: log `medical-records`, aksi `save_odontogram`, properti `old`, `new`, `method` (`direct`, `delegation` + `delegation_ids` + `giver_user_id`, atau `approval` + `change_request_id`) (`SaveOdontogram.php:64–66`).
-- Simpan periodontal: log `medical-records`, aksi `save_periodontal` (`SavePeriodontalTooth.php:63–65`).
+- Simpan odontogram: log `medical-records`, aksi `save_odontogram`, properti `old`, `new`, `method` (`direct`, `delegation` + `delegation_ids` + `giver_user_id`, atau `approval` + `change_request_id`) (`SaveOdontogram.php:67–69`).
+- Simpan periodontal: log `medical-records`, aksi `save_periodontal` (`SavePeriodontalTooth.php:65–67`).
 - Simpan jenis gigi: log `medical-records`, aksi `update_patient_dentition`, properti `old`, `new`, `visit_id` (`SetPatientDentition.php`).
 - Kondisi gigi: log `tooth-conditions`, aksi `create_tooth_condition` dan `update_tooth_condition`, properti `code`, `before`, `after` (`CreateToothCondition.php:34–36`, `UpdateToothCondition.php:34–36`).
 - Di tampilan audit, aksi `save_odontogram`, `save_periodontal`, dan `update_patient_dentition` bertanda terbatas (`restricted`): isi `old`/`new` tidak ditampilkan kepada pembaca yang tidak berhak, dan hanya properti info yang diizinkan yang tampil (`app/Http/Resources/AuditLogResource.php`); log `tooth-conditions` tampil dengan diff (`AuditLogResource.php:47`). Pembatasan tampilan dimiliki [10-reports-audit](../10-reports-audit/spec.md).
@@ -142,13 +142,15 @@ Gigi tanpa baris berversi 0.
 
 | Operasi | Urutan kunci dalam `DB::transaction` | Sumber |
 |---|---|---|
-| Simpan odontogram | kunci baris `visits` (`lockForUpdate`) → otorisasi ulang `updateOdontogram` → bandingkan versi → untuk asisten, baca ulang delegasi berlaku dengan kunci (urut `id`) → ganti set → naikkan versi → audit | `SaveOdontogram.php:27–34,76–89` |
-| Simpan periodontal satu gigi | kunci `visits` → otorisasi ulang → baca versi gigi tanpa kunci baris → bandingkan versi → bandingkan set aktif gigi itu → bila beda: tandai diganti, sisipkan, naikkan versi, audit | `SavePeriodontalTooth.php:25–67` |
+| Simpan odontogram | kunci baris `visits` (`lockForUpdate`) → otorisasi ulang `updateOdontogram` → bandingkan versi → untuk asisten, baca ulang delegasi berlaku dengan kunci (urut `id`) → ganti set (entri aktif ditandai diganti hanya bila ada) → naikkan versi → audit | `SaveOdontogram.php:27–34,79–92` |
+| Simpan periodontal satu gigi | kunci `visits` → otorisasi ulang → baca versi gigi tanpa kunci baris → bandingkan versi → bandingkan set aktif gigi itu → bila beda: tandai diganti (bila ada), sisipkan, naikkan versi, audit | `SavePeriodontalTooth.php:25–69` |
 | Simpan jenis gigi | kunci `visits` → otorisasi ulang → kunci baris `patients` → untuk asisten, baca ulang delegasi → kunci baris preferensi (`firstOrNew`) → simpan → audit | `SetPatientDentition.php:19–36` |
 | Tambah kondisi gigi | `lockForUpdate` pada `max(sort_order)` dan daftar `code` → buat → audit | `CreateToothCondition.php:22–39` |
 | Ubah kondisi gigi | kunci baris kondisi → isi → bila tidak berubah: keluar tanpa tulis dan tanpa audit; bila berubah: simpan + audit | `UpdateToothCondition.php:20–39` |
 
 - Urutan kunci seragam (kunjungan lebih dulu) mencegah deadlock antar jalur simpan langsung dan persetujuan permintaan perubahan ([../06-clinical-records/data.md](../06-clinical-records/data.md) §3 Transaksi & locking).
+- Simpan langsung odontogram dan periodontal tidak mengunci baris catatan medis; persetujuan permintaan perubahan tetap menguncinya.
+- `UPDATE` atau `SELECT … FOR UPDATE` yang tidak mengenai baris mengambil gap lock, yang dapat membuat deadlock antar-kunjungan. Karena itu isi lama ditandai diganti hanya bila ada, dan versi gigi dibaca tanpa kunci baris. Kunci kunjungan harus tetap query pertama di transaksi simpan langsung, karena bacaan biasa sebelumnya membekukan snapshot REPEATABLE READ sehingga versi gigi lama dapat menimpa.
 - Kunci baris `patients` pada jenis gigi membuat dua kunjungan berbeda milik pasien yang sama berbagi satu kunci, termasuk saat baris preferensi belum ada; hasilnya satu baris preferensi dan dua catatan audit berurutan.
 - Gagal menulis audit membatalkan seluruh transaksi (perubahan dan audit satu transaksi).
 

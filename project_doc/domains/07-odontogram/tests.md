@@ -105,7 +105,7 @@ Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test ta
 ### 3.3 Concurrency
 `tests/Concurrency/ParallelPatientDentitionTest.php`: dua proses menyimpan jenis gigi pertama untuk pasien yang sama dari kunjungan berbeda; hasilnya satu baris preferensi dan dua audit `update_patient_dentition` berurutan. Proses anak memakai `tests/Support/set-patient-dentition.php` dan hanya berjalan pada database `toothfairy_poli_gigi_testing` (penjaga di skrip).
 
-`tests/Concurrency/ParallelClinicalSaveTest.php` (skrip `tests/Support/save-clinical-record.php`): dua simpan serentak pada odontogram atau gigi yang sama dengan versi sama menghasilkan tepat satu simpan; dua gigi berbeda, dan isian pertama gigi di dua kunjungan berbeda, sama-sama berhasil. Pola umum test Concurrency: [06-testing.md](../../06-testing.md).
+`tests/Concurrency/ParallelClinicalSaveTest.php` (skrip `tests/Support/save-clinical-record.php`): dua simpan serentak pada odontogram atau gigi yang sama dengan versi sama menghasilkan tepat satu simpan; dua gigi berbeda, dan isian pertama odontogram serta gigi di dua kunjungan berbeda, sama-sama berhasil. Pada dua kunjungan berbeda, tiap proses menunggu yang lain tepat sebelum `INSERT` pertamanya, tanpa jeda waktu. Pola umum test Concurrency: [06-testing.md](../../06-testing.md).
 
 ### 3.4 Seeder dan factory
 - `ToothConditionSeeder` adalah salah satu dari sedikit seeder yang dipakai test (bersama `RoleAndPermissionSeeder`); Browser `StaffVisitOdontogramTest` menyemainya di awal. `ToothConditionSeederTest` mengunci 15 kondisi persis daftar baku tanpa simbol dan warna, idempoten, dan seed ulang mempertahankan pengaturan klinik ([spec.md](spec.md) §6.7).

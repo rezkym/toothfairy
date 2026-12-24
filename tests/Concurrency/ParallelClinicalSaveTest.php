@@ -4,6 +4,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\FollowUp;
 use App\Models\MedicalRecord;
+use App\Models\OdontogramEntry;
 use App\Models\PeriodontalMeasurement;
 use App\Models\ToothCondition;
 use App\Models\User;
@@ -162,6 +163,17 @@ it('PK-40: rekam medis pertama pada dua kunjungan berbeda disimpan bersamaan, ke
 
     expect(MedicalRecord::query()->orderBy('visit_id')->pluck('diagnosis', 'visit_id')->all())->toBe([$first->id => 'Diagnosis A', $second->id => 'Diagnosis B'])
         ->and(Activity::query()->where('description', 'save_medical_record')->count())->toBe(2);
+});
+
+it('PK-40: odontogram pertama pada dua kunjungan berbeda disimpan bersamaan, keduanya berhasil tanpa deadlock', function () {
+    [$first, $second] = [($this->visit)(), ($this->visit)()];
+    $caries = ToothCondition::factory()->create();
+
+    expect(($this->race)([['odontogram', $first, 0, $caries->id], ['odontogram', $second, 0, $caries->id]], meetBeforeInsert: true))
+        ->toBe(['saved', 'saved']);
+
+    expect(OdontogramEntry::query()->active()->orderBy('visit_id')->pluck('visit_id')->all())->toBe([$first->id, $second->id])
+        ->and(Activity::query()->where('description', 'save_odontogram')->count())->toBe(2);
 });
 
 it('PK-40: gigi pertama pada dua kunjungan berbeda disimpan bersamaan, keduanya berhasil tanpa deadlock', function () {

@@ -298,6 +298,7 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 - D-554 — Versi odontogram dipegang per kunjungan dan versi periodontal per gigi, melengkapi D-495 dan mempersempit dasar "tanpa versi" pada D-178 (keputusan user, 13 Des 2026); alasan: sekali simpan odontogram mengganti seluruh set aktif kunjungan, sedangkan periodontal hanya satu gigi. Aturan: [§4.11](#411-simpanan-yang-tertimpa-penguncian-versi).
 - D-984 — Panel odontogram memakai satu antrean simpan untuk periodontal, odontogram, dan jenis gigi (§4.11); alasan: flash `saved_version` dititipkan di satu sesi, sehingga dua permintaan yang berjalan bersamaan dapat saling mengambil jawaban dan membuat pengguna menolak simpanannya sendiri.
 - Letak penanda versi, kunci `base_version`, flash `saved_version`, dan teks galatnya diputuskan di [06-clinical-records/spec.md §7](../06-clinical-records/spec.md#7-keputusan--alasan).
+- Simpan pertama serentak di dua kunjungan tanpa deadlock diputuskan lewat D-986 di [06-clinical-records/spec.md §7](../06-clinical-records/spec.md#7-keputusan--alasan).
 
 **Berkas pendukung test**
 - D-470 — Berkas pendukung test yang masih dipakai (fixture, harness, data golden) dipindah ke folder fixture khusus test dan tetap di git, supaya batas berkas pendukung test jelas dan data golden yang masih dipakai tetap dipertahankan; pemindahan adalah pekerjaan kode terpisah ([tests.md](tests.md) §3.6).
