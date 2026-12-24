@@ -8,6 +8,7 @@ import type {
     OdontogramDentition,
 } from '@/components/odontogram/dentition';
 import type { OdontogramMode } from '@/components/odontogram/odontogram-options';
+import type { SaveQueue } from '@/components/odontogram/save-queue';
 
 /**
  * Jenis gigi tampilan: dasar otomatis (pilihan tersimpan → umur + gigi tercatat → Permanen) atau pilihan manual, yang
@@ -18,6 +19,7 @@ export function useDentitionChoice({
     dentition,
     recordedTeeth,
     beforeChange,
+    queue,
 }: {
     visitId: number;
     dentition: OdontogramDentition | null;
@@ -25,6 +27,7 @@ export function useDentitionChoice({
     recordedTeeth: number[];
     /** Dijalankan sebelum jenis gigi berganti (mis. kirim data periodontal yang tertunda). */
     beforeChange: () => void;
+    queue: SaveQueue;
 }) {
     const initial = resolveDentition(dentition, recordedTeeth);
     const [mode, setMode] = useState<OdontogramMode>(initial.mode);
@@ -36,15 +39,19 @@ export function useDentitionChoice({
             return;
         }
 
-        router.put(
-            PatientDentitionController.update.url(visitId),
-            { dentition: value },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                async: true,
-                only: ['odontogram_dentition'],
-            },
+        // Jenis gigi tanpa versi; kegagalannya tidak membatalkan "Muat ulang".
+        queue.add('dentition', (done) =>
+            router.put(
+                PatientDentitionController.update.url(visitId),
+                { dentition: value },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    async: true,
+                    only: ['odontogram_dentition'],
+                    onFinish: () => done(true),
+                },
+            ),
         );
     }
 

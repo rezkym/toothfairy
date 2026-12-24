@@ -1,4 +1,5 @@
 import type { Page } from '@inertiajs/core';
+import { router } from '@inertiajs/react';
 
 import type { SavedVersion } from '@/types/ui';
 
@@ -27,4 +28,25 @@ export function savedVersion(
         saved.follow_up_id === target.follow_up_id;
 
     return isOwn ? saved.version : null;
+}
+
+/**
+ * "Muat ulang" halaman kunjungan (D-985): hanya dari klik. Halaman dipasang ulang dari data terbaru, tab tetap karena
+ * URL sama, lalu fokus ke tab aktif.
+ */
+export function reloadVisitPage(): void {
+    router.visit(window.location.href, {
+        preserveState: false,
+        preserveScroll: true,
+        replace: true,
+        onSuccess: () => {
+            requestAnimationFrame(() =>
+                document
+                    .querySelector<HTMLElement>(
+                        '[data-test="visit-tabs"] [aria-current="page"]',
+                    )
+                    ?.focus(),
+            );
+        },
+    });
 }

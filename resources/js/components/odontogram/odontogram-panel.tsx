@@ -16,6 +16,11 @@ import type { OdontogramDentition } from '@/components/odontogram/dentition';
 import { periodontalChart } from '@/components/odontogram/periodontal-data';
 import type { OdontogramDetail } from '@/components/odontogram/periodontal-data';
 import { probingToothOrder } from '@/components/odontogram/periodontal-probing-order';
+import { blockedToothLines } from '@/components/odontogram/probing-save-state';
+import {
+    useReloadAfterSaves,
+    useSaveQueue,
+} from '@/components/odontogram/save-queue';
 import { ToothDetail } from '@/components/odontogram/tooth-detail';
 import {
     initialDraft,
@@ -62,12 +67,15 @@ export function OdontogramPanel({
     const stage = useRef<HTMLDivElement>(null);
     const [layer, setLayer] = useState<ArchLayer>('all');
     const [jaw, setJaw] = useState<ArchJaw>('both');
-    const draft = useOdontogramDraft({ visitId, odontogram, editable });
+    const queue = useSaveQueue();
+    const draft = useOdontogramDraft({ visitId, odontogram, editable, queue });
     const autosave = usePeriodontalAutosave(
         visitId,
         detail?.periodontal.measurements ?? [],
         detail?.periodontal.versions ?? [],
+        queue,
     );
+    const reload = useReloadAfterSaves(queue, autosave.flush);
     const choice = useDentitionChoice({
         visitId,
         dentition,
@@ -75,6 +83,7 @@ export function OdontogramPanel({
             (entry) => entry.tooth_number,
         ),
         beforeChange: autosave.flush,
+        queue,
     });
     const teeth = odontogramTeeth(choice.mode);
     const toothDetail = useToothDetailSession(stage, teeth);
@@ -110,6 +119,13 @@ export function OdontogramPanel({
                 startingPoint={draft.startingPoint}
                 editable={editable}
                 inactive={draft.inactive}
+                versionProblem={draft.versionProblem}
+                toothLines={
+                    probing.tooth === null
+                        ? blockedToothLines(autosave.blocked)
+                        : []
+                }
+                onReload={reload}
             />
             <div
                 ref={stage}
@@ -138,6 +154,7 @@ export function OdontogramPanel({
                         probing={probing}
                         probingOrder={order}
                         autosave={autosave}
+                        onReload={reload}
                         onOpenTooth={toothDetail.open}
                     />
                 ) : (

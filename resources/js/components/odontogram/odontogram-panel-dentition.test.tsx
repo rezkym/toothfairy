@@ -1,4 +1,5 @@
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -129,6 +130,10 @@ describe('bar atas dan jenis gigi sekunder', () => {
                 ?.textContent,
         ).toContain('dipilih manual');
 
+        // Satu antrean per panel: kiriman kedua berangkat sesudah yang pertama selesai.
+        act(() => {
+            put.mock.calls[0][2].onFinish();
+        });
         fireEvent.click(
             screen.getByRole('button', { name: 'Kembali otomatis' }),
         );

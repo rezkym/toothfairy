@@ -29,6 +29,9 @@ type ProbingState = {
     closing: boolean;
     editable: boolean;
     saveState: ProbingSaveState;
+    toothLines: string[];
+    isBlocked: boolean;
+    onReload: () => void;
     previousTooth: number | null;
     nextTooth: number | null;
     onChange: (rows: PeriodontalMeasurement[]) => void;

@@ -15,13 +15,19 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { staffOdontogram } from '@/components/odontogram/odontogram-fixture';
+import type { OdontogramDentition } from '@/components/odontogram/dentition';
+import {
+    odontogramRow,
+    staffOdontogram,
+} from '@/components/odontogram/odontogram-fixture';
 import { OdontogramPanel } from '@/components/odontogram/odontogram-panel';
 import type { OdontogramDetail } from '@/components/odontogram/periodontal-data';
+import { UNCERTAIN_SAVE_TEXT } from '@/lib/clinical-version';
 import type { SavedVersion } from '@/types/ui';
 
 // Harapan: domains/06-clinical-records/spec.md §4.18 (kirim `base_version`, versi yang dibuka), domains/07-odontogram/spec.md
-// §4.11 (versi periodontal per gigi), domains/06-clinical-records/backend.md §3.5 (flash `saved_version`).
+// §4.11 (versi periodontal per gigi), domains/06-clinical-records/backend.md §3.5 (flash `saved_version`),
+// domains/07-odontogram/ui.md §5 (satu antrean per panel, pesan per gigi, muat ulang hanya dari klik; D-984, D-985).
 
 type Page = { flash: { saved_version?: SavedVersion } };
 type VisitOptions = {
@@ -93,6 +99,13 @@ function detail(
     };
 }
 
+const DENTITION: OdontogramDentition = {
+    preference: null,
+    suggested: 'permanent',
+    age_years: 30,
+    can: { update: true },
+};
+
 function renderPanel(
     odontogramDetail: OdontogramDetail = detail(),
     odontogram = staffOdontogram(),
@@ -104,6 +117,7 @@ function renderPanel(
             branchTimezone="Asia/Makassar"
             odontogram={odontogram}
             detail={odontogramDetail}
+            dentition={DENTITION}
             canRequestChange={false}
         />,
     );
@@ -211,7 +225,7 @@ describe('versi periodontal yang dipegang (PK-40)', () => {
     });
 
     it('saved_version gigi 17 tidak dipakai untuk gigi 16', () => {
-        renderPanel();
+        renderPanel(detail([{ tooth_number: 17, version: 4 }]));
         openProbing();
         moveTo(16);
         pick('3');
@@ -219,7 +233,408 @@ describe('versi periodontal yang dipegang (PK-40)', () => {
         succeed(0, periodontalPage(17, 9));
         pick('4');
         wait();
+        moveTo(15);
+        pick('3');
+        wait();
 
+        // Jawaban milik gigi lain: gigi 16 belum pasti sehingga tidak dikirim lagi, dan versi 9 tidak dipakai siapa pun.
+        expect(put.mock.calls.map((call) => (call as VisitCall)[0])).toEqual([
+            '/staff/visits/12/periodontal/16',
+            '/staff/visits/12/periodontal/15',
+        ]);
         expect(callFor(1)[1]).toMatchObject({ base_version: 0 });
+    });
+});
+
+const VERSION_CONFLICT =
+    'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.';
+
+const url = (index: number) => callFor(index)[0];
+
+const PERIODONTAL = '/staff/visits/12/periodontal';
+
+/** Tolak kiriman ke-`index` dengan galat versi. */
+function reject(index: number) {
+    act(() => {
+        callFor(index)[2].onError?.({ base_version: VERSION_CONFLICT });
+        callFor(index)[2].onFinish?.();
+    });
+}
+
+/** Kiriman ke-`index` gagal jaringan. */
+function failNetwork(index: number) {
+    act(() => {
+        callFor(index)[2].onNetworkError?.();
+        callFor(index)[2].onFinish?.();
+    });
+}
+
+function status(): string {
+    return within(probingPanel()).getByRole('status').textContent ?? '';
+}
+
+function byTest(id: string): HTMLElement | null {
+    return document.querySelector<HTMLElement>(`[data-test="${id}"]`);
+}
+
+function closeProbing() {
+    fireEvent.click(
+        screen.getByRole('button', { name: 'Tutup pemeriksaan periodontal' }),
+    );
+    wait(400);
+}
+
+function odontogramPage(version: number): Page {
+    return {
+        flash: {
+            saved_version: {
+                kind: 'odontogram',
+                visit_id: 12,
+                tooth_number: null,
+                follow_up_id: null,
+                version,
+            },
+        },
+    };
+}
+
+function saveOdontogram() {
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+}
+
+const saveButton = () => byTest('save-odontogram-button') as HTMLButtonElement;
+
+describe('satu antrean simpan per panel (PK-40, D-984)', () => {
+    it('gigi 17 tidak berangkat sebelum gigi 18 selesai', () => {
+        renderPanel();
+        openProbing();
+        pick('3');
+        moveTo(17);
+        pick('4');
+        wait();
+
+        expect(put).toHaveBeenCalledTimes(1);
+        succeed(0, periodontalPage(18, 1));
+        expect(put).toHaveBeenCalledTimes(2);
+        expect(url(1)).toBe(`${PERIODONTAL}/17`);
+    });
+
+    it('beberapa simpanan menunggu untuk gigi yang sama berangkat sekali dengan nilai terbaru; urutan antargigi tetap', () => {
+        renderPanel();
+        openProbing();
+        pick('3');
+        moveTo(17);
+        pick('1');
+        wait();
+        moveTo(16);
+        pick('5');
+        wait();
+        fireEvent.click(
+            within(probingPanel()).getByRole('button', {
+                name: /Gigi sebelumnya/,
+            }),
+        );
+        pick('2');
+        wait();
+
+        succeed(0, periodontalPage(18, 1));
+        succeed(1, periodontalPage(17, 1));
+        succeed(2, periodontalPage(16, 1));
+
+        expect(put.mock.calls.map((call) => (call as VisitCall)[0])).toEqual([
+            `${PERIODONTAL}/18`,
+            `${PERIODONTAL}/17`,
+            `${PERIODONTAL}/16`,
+        ]);
+        expect(
+            (callFor(1)[1].sites as { probing_depth_mm: number }[]).map(
+                (site) => site.probing_depth_mm,
+            ),
+        ).toEqual([2]);
+    });
+
+    it('simpan odontogram menunggu periodontal; tombol nonaktif sejak diklik; kiriman yang sempat menunggu tidak memutus navigasi', () => {
+        renderPanel();
+        openProbing();
+        pick('3');
+        closeProbing();
+        saveOdontogram();
+
+        expect(put).toHaveBeenCalledTimes(1);
+        expect(saveButton().disabled).toBe(true);
+        succeed(0, periodontalPage(18, 1));
+        expect(url(1)).toBe('/staff/visits/12/odontogram');
+        expect(callFor(1)[2]).toMatchObject({ async: true });
+        succeed(1, odontogramPage(1));
+        expect(saveButton().disabled).toBe(false);
+    });
+
+    it('periodontal menunggu simpan odontogram', () => {
+        renderPanel();
+        saveOdontogram();
+        openProbing();
+        pick('3');
+        wait();
+
+        expect(put).toHaveBeenCalledTimes(1);
+        expect(callFor(0)[2]).toMatchObject({ async: false });
+        succeed(0, odontogramPage(1));
+        expect(url(1)).toBe(`${PERIODONTAL}/18`);
+    });
+
+    it('jenis gigi ikut antre', () => {
+        renderPanel();
+        openProbing();
+        pick('3');
+        fireEvent.click(
+            within(
+                screen.getByRole('radiogroup', { name: 'Jenis gigi' }),
+            ).getByRole('radio', { name: 'Campuran' }),
+        );
+
+        expect(put).toHaveBeenCalledTimes(1);
+        succeed(0, periodontalPage(18, 1));
+        expect(url(1)).toBe('/staff/visits/12/dentition');
+    });
+
+    it('kegagalan jaringan tidak menghentikan antrean', () => {
+        renderPanel();
+        openProbing();
+        pick('3');
+        moveTo(17);
+        pick('4');
+        wait();
+        failNetwork(0);
+
+        expect(url(1)).toBe(`${PERIODONTAL}/17`);
+    });
+
+    it('antrean tetap berjalan sesudah panel dilepas', () => {
+        const view = renderPanel();
+        openProbing();
+        pick('3');
+        moveTo(17);
+        pick('4');
+        wait();
+        view.unmount();
+        succeed(0, periodontalPage(18, 1));
+
+        expect(url(1)).toBe(`${PERIODONTAL}/17`);
+    });
+
+    it('panel dilepas sebelum jeda 700 ms: simpanan langsung berangkat tepat sekali', () => {
+        const view = renderPanel();
+        openProbing();
+        pick('3');
+        view.unmount();
+
+        expect(put).toHaveBeenCalledTimes(1);
+        wait();
+        expect(put).toHaveBeenCalledTimes(1);
+    });
+
+    it('galat baris odontogram dipetakan ke entri yang benar-benar dikirim', () => {
+        renderPanel(
+            detail(),
+            staffOdontogram({ entries: [odontogramRow({ tooth_number: 36 })] }),
+        );
+        openProbing();
+        pick('3');
+        closeProbing();
+        saveOdontogram();
+        succeed(0, periodontalPage(18, 1));
+        act(() => {
+            callFor(1)[2].onError?.({
+                'entries.0.tooth_condition_id':
+                    'Kondisi gigi yang dipilih tidak tersedia.',
+            });
+            callFor(1)[2].onFinish?.();
+        });
+
+        expect(byTest('odontogram-entry-36-occlusal-error')?.textContent).toBe(
+            'Kondisi gigi yang dipilih tidak tersedia.',
+        );
+    });
+});
+
+describe('versi odontogram yang dipegang (PK-40, D-985)', () => {
+    it('versi dari props saat dibuka; sukses memakai versi flash; ditolak tetap versi lama', () => {
+        renderPanel(detail(), staffOdontogram({ version: 4 }));
+        saveOdontogram();
+        succeed(0, odontogramPage(5));
+        saveOdontogram();
+        reject(1);
+        saveOdontogram();
+
+        expect(
+            put.mock.calls.map((call) => (call as VisitCall)[1].base_version),
+        ).toEqual([4, 5, 5]);
+    });
+
+    it('ditolak: teks server di tempat alert dengan "Muat ulang", fokus pindah ke pesan', () => {
+        renderPanel();
+        saveOdontogram();
+        reject(0);
+
+        const alert = byTest('odontogram-error')!;
+
+        expect(alert.textContent).toContain(VERSION_CONFLICT);
+        expect(alert.getAttribute('role')).toBe('alert');
+        expect(document.activeElement).toBe(alert);
+        expect(
+            within(alert).getByRole('button', { name: 'Muat ulang' }),
+        ).not.toBeNull();
+    });
+
+    it('sukses tanpa saved_version yang cocok: belum pasti', () => {
+        renderPanel();
+        saveOdontogram();
+        succeed(0, { flash: {} });
+
+        expect(byTest('odontogram-error')?.textContent).toContain(
+            UNCERTAIN_SAVE_TEXT,
+        );
+    });
+});
+
+describe('gigi periodontal yang ditolak atau belum pasti (PK-40, D-985)', () => {
+    it('gigi 18 ditolak: pesan bertahan saat pindah gigi, gigi 17 tetap tersimpan, gigi 18 tidak dikirim lagi', () => {
+        renderPanel();
+        openProbing();
+        pick('3');
+        wait();
+        reject(0);
+
+        expect(status()).toBe(`Gigi 18: ${VERSION_CONFLICT}Muat ulang`);
+        moveTo(17);
+        expect(status()).toBe(
+            `Tersimpan otomatis saat angka diisi.Gigi 18: ${VERSION_CONFLICT}Muat ulang`,
+        );
+        pick('4');
+        wait();
+        succeed(1, periodontalPage(17, 1));
+        fireEvent.click(
+            within(probingPanel()).getByRole('button', {
+                name: /Gigi sebelumnya/,
+            }),
+        );
+        pick('2');
+        wait();
+
+        expect(put).toHaveBeenCalledTimes(2);
+        expect(status()).not.toContain('Tersimpan');
+    });
+
+    it('sukses tanpa saved_version yang cocok: belum pasti, tidak menyatakan tersimpan', () => {
+        renderPanel();
+        openProbing();
+        pick('3');
+        wait();
+        succeed(0, periodontalPage(17, 1));
+
+        expect(status()).toBe(`Gigi 18: ${UNCERTAIN_SAVE_TEXT}Muat ulang`);
+    });
+
+    it('banyak gigi: teks sama digabung, teks berbeda jadi baris terpisah', () => {
+        renderPanel();
+        openProbing();
+
+        for (const [index, tooth] of [18, 17, 16].entries()) {
+            moveTo(tooth);
+            pick('3');
+            wait();
+            reject(index);
+        }
+
+        moveTo(15);
+        pick('3');
+        wait();
+        succeed(3, { flash: {} });
+
+        expect(status()).toBe(
+            `Gigi 15: ${UNCERTAIN_SAVE_TEXT}Gigi 16, 17, dan 18: ${VERSION_CONFLICT}Muat ulang`,
+        );
+        closeProbing();
+        expect(byTest('periodontal-conflict')?.textContent).toContain(
+            `Gigi 16, 17, dan 18: ${VERSION_CONFLICT}`,
+        );
+    });
+
+    it('panel tertutup: pesan yang sama di atas grafik, fokus pindah ke sana', () => {
+        renderPanel();
+        openProbing();
+        pick('3');
+        moveTo(17);
+        pick('4');
+        wait();
+        reject(0);
+        reject(1);
+        closeProbing();
+
+        const alert = byTest('periodontal-conflict')!;
+
+        expect(alert.textContent).toContain(
+            `Gigi 17 dan 18: ${VERSION_CONFLICT}`,
+        );
+        expect(document.activeElement).toBe(alert);
+    });
+});
+
+describe('"Muat ulang" di panel odontogram (PK-40, D-985)', () => {
+    function reloadFromStatus() {
+        fireEvent.click(
+            within(probingPanel()).getByRole('button', { name: 'Muat ulang' }),
+        );
+    }
+
+    function rejectTooth18() {
+        renderPanel();
+        openProbing();
+        pick('3');
+        wait();
+        reject(0);
+        moveTo(17);
+        pick('4');
+    }
+
+    it('simpanan gigi lain yang tertunda dikirim dulu, baru halaman dimuat ulang dan fokus ke tab aktif', () => {
+        rejectTooth18();
+        reloadFromStatus();
+
+        expect(url(1)).toBe(`${PERIODONTAL}/17`);
+        expect(visit).not.toHaveBeenCalled();
+        succeed(1, periodontalPage(17, 1));
+        expect(visit).toHaveBeenCalledWith(
+            window.location.href,
+            expect.objectContaining({
+                preserveState: false,
+                preserveScroll: true,
+                replace: true,
+            }),
+        );
+
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            '<nav data-test="visit-tabs"><a href="#" aria-current="page">Odontogram</a></nav>',
+        );
+        act(() => {
+            visit.mock.calls[0][1].onSuccess();
+            vi.advanceTimersByTime(50);
+        });
+        expect(document.activeElement?.textContent).toBe('Odontogram');
+        document.querySelector('[data-test="visit-tabs"]')?.remove();
+    });
+
+    it('kiriman yang ditunggu gagal: muat ulang dibatalkan sekali, klik berikutnya memuat ulang', () => {
+        rejectTooth18();
+        reloadFromStatus();
+        failNetwork(1);
+
+        expect(visit).not.toHaveBeenCalled();
+        expect(status()).toContain(
+            'Belum tersimpan. Periksa koneksi lalu coba lagi.',
+        );
+        reloadFromStatus();
+        expect(visit).toHaveBeenCalledTimes(1);
     });
 });

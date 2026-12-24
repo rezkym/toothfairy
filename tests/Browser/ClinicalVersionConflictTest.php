@@ -1,11 +1,15 @@
 <?php
 
+use App\Actions\MedicalRecords\SaveOdontogram;
+use App\Actions\Periodontal\SavePeriodontalTooth;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\OdontogramEntry;
 use App\Models\Patient;
 use App\Models\PeriodontalMeasurement;
+use App\Models\ToothCondition;
 use App\Models\User;
 use App\Models\Visit;
 use Database\Seeders\ToothConditionSeeder;
@@ -36,6 +40,44 @@ function versionVisitFixture(): array
     ]);
 
     return [$doctorUser, $visit];
+}
+
+const VERSION_CONFLICT_TEXT = 'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.';
+
+/** Pesan terlihat seluruhnya di viewport dan halaman tidak bergulir horizontal. */
+function assertMessageInView(mixed $page, string $dataTest): void
+{
+    $page->assertScript("(() => { const box = document.querySelector('[data-test=\"{$dataTest}\"]').getBoundingClientRect(); return box.top >= 0 && box.bottom <= window.innerHeight; })()")
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+}
+
+function assertActiveTabFocused(mixed $page): void
+{
+    $page->assertScript('document.activeElement.matches(\'[data-test="visit-tabs"] [aria-current="page"]\')');
+}
+
+/** Draf "Karies (berlubang)" permukaan oklusal pada gigi 36 lewat layar detail gigi. */
+function draftCariesOn36(mixed $page): mixed
+{
+    return $page->click('@tooth-36')->assertSeeIn('[data-test="tooth-detail"] h3', 'Gigi 36')
+        ->click('@condition-group-pathology')
+        ->click('[data-test="tooth-inspector"] label:has-text("Karies (berlubang)")')
+        ->click('@surface-occlusal')
+        ->press('@apply-tooth-condition-button')->press('@tooth-detail-back')->assertMissing('@tooth-detail');
+}
+
+/** @return list<array{int, string}> */
+function storedConditions(Visit $visit): array
+{
+    return OdontogramEntry::query()->active()->where('visit_id', $visit->id)->with('toothCondition')->orderBy('tooth_number')->get()
+        ->map(fn (OdontogramEntry $entry): array => [$entry->tooth_number, $entry->toothCondition->code])->all();
+}
+
+/** Kedalaman poket tersimpan (aktif) gigi 16, terurut. */
+function storedDepthsOf16(Visit $visit): array
+{
+    return PeriodontalMeasurement::query()->active()->where('visit_id', $visit->id)->where('tooth_number', 16)
+        ->orderBy('probing_depth_mm')->pluck('probing_depth_mm')->all();
 }
 
 /** Kedalaman poket tersimpan (aktif) per gigi. */
@@ -71,3 +113,78 @@ it('PK-40, domains/07-odontogram/spec.md §4.5: gigi 17 dan 16 diisi cepat lalu 
 
     expect(storedPocketDepths($visit))->toBe([16 => 4, 17 => 3]);
 });
+
+it('PK-40, domains/07-odontogram/ui.md §5: odontogram yang sudah disimpan orang lain ditolak, draf tetap, "Muat ulang" menampilkan isi terbaru lalu "Simpan" berhasil', function (int $width) {
+    [$doctorUser, $visit] = versionVisitFixture();
+    test()->actingAs($doctorUser);
+
+    $page = draftCariesOn36(visit("/staff/visits/{$visit->id}?tab=odontogram")->resize($width, 900)->refresh()->assertNoJavaScriptErrors());
+
+    app(SaveOdontogram::class)->handle($visit, [[
+        'tooth_number' => 11, 'surface' => null, 'note' => null,
+        'tooth_condition_id' => ToothCondition::query()->where('code', 'mobile')->sole()->id,
+    ]], $doctorUser, 0);
+
+    $page->press('@save-odontogram-button')
+        ->assertSeeIn('@odontogram-error', VERSION_CONFLICT_TEXT)
+        ->assertScript('document.activeElement.dataset.test', 'odontogram-error')
+        ->assertSeeIn('@tooth-36', 'CAR');
+    assertMessageInView($page, 'odontogram-error');
+
+    // Klik kedua tetap ditolak sampai halaman dimuat ulang.
+    $page->press('@save-odontogram-button')->assertSeeIn('@odontogram-error', VERSION_CONFLICT_TEXT);
+    expect(storedConditions($visit))->toBe([[11, 'mobile']]);
+
+    $page->click('[data-test="odontogram-error"] button:has-text("Muat ulang")')
+        ->assertMissing('@odontogram-error')
+        ->assertSeeIn('@tooth-11', 'GYG')
+        ->assertAttribute('@tooth-36', 'aria-label', 'Gigi 36, belum ada kondisi');
+    assertActiveTabFocused($page);
+
+    draftCariesOn36($page)->press('@save-odontogram-button')
+        ->assertSee('Odontogram Siti Aminah berhasil disimpan.')
+        ->assertMissing('@odontogram-error')
+        ->assertNoJavaScriptErrors();
+    expect(storedConditions($visit))->toBe([[11, 'mobile'], [36, 'caries']]);
+})->with([390, 768, 1440]);
+
+it('PK-40, domains/07-odontogram/ui.md §5: gigi periodontal yang sudah disimpan orang lain berhenti disimpan, gigi lain tetap tersimpan, "Muat ulang" lalu simpan berhasil', function (int $width) {
+    [$doctorUser, $visit] = versionVisitFixture();
+    test()->actingAs($doctorUser);
+    $panel = '[data-test="periodontal-probing"]';
+    $openTooth16 = fn (mixed $page): mixed => $page->click('label:has-text("Pemeriksaan Periodontal")')
+        ->assertSeeIn($panel.' h3', 'Gigi 18')
+        ->click('@probing-next')->assertSeeIn($panel.' h3', 'Gigi 17')
+        ->click('@probing-next')->assertSeeIn($panel.' h3', 'Gigi 16');
+
+    $page = $openTooth16(visit("/staff/visits/{$visit->id}?tab=odontogram")->resize($width, 900)->refresh()->assertNoJavaScriptErrors());
+
+    app(SavePeriodontalTooth::class)->handle($visit, 16, [
+        'base_version' => 0,
+        'sites' => [['site' => 'mid_buccal', 'probing_depth_mm' => 6]],
+    ], $doctorUser);
+
+    $page->click($panel.' button:text-is("4")')
+        ->assertSeeIn('@probing-status', 'Gigi 16: '.VERSION_CONFLICT_TEXT);
+    assertMessageInView($page, 'probing-status');
+
+    $page->click('@probing-next')->assertSeeIn($panel.' h3', 'Gigi 15')
+        ->click($panel.' button:text-is("3")')
+        ->assertSeeIn('@probing-status', 'Tersimpan.')
+        ->assertSeeIn('@probing-status', 'Gigi 16: '.VERSION_CONFLICT_TEXT)
+        ->click('@probing-close')
+        ->assertMissing('@periodontal-probing')
+        ->assertSeeIn('@periodontal-conflict', 'Gigi 16: '.VERSION_CONFLICT_TEXT);
+    assertMessageInView($page, 'periodontal-conflict');
+    expect(storedDepthsOf16($visit))->toBe([6]);
+
+    $page->click('[data-test="periodontal-conflict"] button:has-text("Muat ulang")')
+        ->assertMissing('@periodontal-conflict');
+    assertActiveTabFocused($page);
+
+    $openTooth16($page)->click($panel.' button:text-is("4")')
+        ->assertSeeIn('@probing-status', 'Tersimpan.')
+        ->assertDontSee(VERSION_CONFLICT_TEXT)
+        ->assertNoJavaScriptErrors();
+    expect(storedDepthsOf16($visit))->toBe([4, 6]);
+})->with([390, 768, 1440]);

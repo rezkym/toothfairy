@@ -1,23 +1,40 @@
+import { ClinicalVersionAlert } from '@/components/clinical-version-alert';
 import { entryTestId } from '@/components/odontogram/odontogram-options';
 import type { OdontogramDraftEntry } from '@/components/odontogram/odontogram-options';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 /**
  * Alert tab Odontogram (design/04-components/02-cards-alerts-badges.md §3 + design/04-components/05-overlays-feedback.md §7, D-180 c/e): danger = galat 422 server; info = kondisi terakhir dipakai
- * sebagai titik awal (kalimat simpan hanya bila bisa diubah); warning = entri berkondisi tidak tersedia.
+ * sebagai titik awal (kalimat simpan hanya bila bisa diubah); warning = entri berkondisi tidak tersedia. Simpanan yang
+ * ditolak atau belum pasti memakai pesan bersama dengan "Muat ulang" (D-985): odontogram, lalu gigi periodontal bila panel
+ * probing tertutup.
  */
 export function OdontogramAlerts({
     error,
     startingPoint,
     editable,
     inactive,
+    versionProblem,
+    toothLines,
+    onReload,
 }: {
     error: string | null;
+    /** Tolakan atau "belum pasti" simpan odontogram. */
+    versionProblem: string | null;
+    /** Pesan gigi periodontal yang berhenti disimpan; kosong selagi panel probing terbuka. */
+    toothLines: string[];
+    onReload: () => void;
     startingPoint: boolean;
     editable: boolean;
     inactive: OdontogramDraftEntry[];
 }) {
-    if (error === null && !startingPoint && inactive.length === 0) {
+    const versionMessages = [
+        ...(versionProblem === null ? [] : [versionProblem]),
+        ...toothLines,
+    ];
+    const isEmpty = error === null && versionMessages.length === 0;
+
+    if (isEmpty && !startingPoint && inactive.length === 0) {
         return null;
     }
 
@@ -27,6 +44,17 @@ export function OdontogramAlerts({
                 <Alert variant="danger" data-test="odontogram-error">
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
+            )}
+            {versionMessages.length > 0 && (
+                <ClinicalVersionAlert
+                    data-test={
+                        versionProblem === null
+                            ? 'periodontal-conflict'
+                            : 'odontogram-error'
+                    }
+                    messages={versionMessages}
+                    onReload={onReload}
+                />
             )}
             {startingPoint && (
                 <Alert variant="info">
