@@ -60,7 +60,8 @@ function positionClass(index: number, depth: number): string | null {
 
 /**
  * Satu panel tumpukan (domains/08-assistant-calendar/ui.md §2.8, §3.8): satu `Dialog` Radix modal per panel; overlay `--overlay` hanya dipasang panel
- * pertama. Panel di bawah panel teratas tetap terpasang tetapi `inert` (intip tidak interaktif). Fokus awal ke judul `h2`.
+ * pertama (panel di atasnya memasang lapisan bening untuk gulir). Panel di bawah panel teratas tetap terpasang tetapi
+ * `inert` (intip tidak interaktif). Fokus awal ke judul `h2`.
  */
 export function PanelLayer({
     kind,
@@ -84,10 +85,17 @@ export function PanelLayer({
     return (
         <DialogPrimitive.Root open={open} modal>
             <DialogPrimitive.Portal>
-                {index === 0 && (
+                {index === 0 ? (
                     <DialogPrimitive.Overlay
                         data-test="calendar-panels-overlay"
                         className="fixed inset-0 z-50 bg-overlay data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none"
+                    />
+                ) : (
+                    // Lapisan bening: kunci gulir Radix menempel pada Overlay dan hanya mengecualikan panelnya sendiri, jadi
+                    // tanpa ini roda dan sentuhan di panel kedua ke atas dibatalkan (D-1033). `style` karena Radix menulis
+                    // `pointer-events: auto` inline.
+                    <DialogPrimitive.Overlay
+                        style={{ pointerEvents: 'none' }}
                     />
                 )}
                 <DialogPrimitive.Content
