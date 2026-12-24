@@ -76,6 +76,7 @@ export function staffVisibility(
         can_update: true,
         record_exists: true,
         request_permission_url: null,
+        is_read_only_viewer: false,
         ...overrides,
     };
 }

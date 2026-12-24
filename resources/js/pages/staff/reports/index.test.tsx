@@ -344,7 +344,7 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
         ).toHaveLength(1);
     });
 
-    it('REPORT-08, D-208: tanpa can_view_treatments (Superadmin) bagian tindakan tidak dirender sama sekali', () => {
+    it('REPORT-08, D-208: tanpa can_view_treatments (Admin) bagian tindakan tidak dirender sama sekali', () => {
         renderPage({ ...FILLED, can_view_treatments: false });
 
         expect(

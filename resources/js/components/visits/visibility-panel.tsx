@@ -19,7 +19,8 @@ import { Label } from '@/components/ui/label';
  * switch per field termasuk "Odontogram" (tanpa catatan internal) + status teks. Klik = PUT satu field, menunggu respons
  * (tidak optimistic); selama proses semua switch nonaktif; status baru datang dari props + toast server. Tanpa izin:
  * switch hanya-baca + alert info (+ "Minta izin ke dokter" bila server memberi URL prefill D-173). Catatan medis belum
- * ada: switch nonaktif + petunjuk. Galat 422 = alert danger.
+ * ada: switch nonaktif + petunjuk. Galat 422 = alert danger. Pembaca hanya-baca (`is_read_only_viewer`, Superadmin):
+ * nama bagian + status tanpa switch, dengan alert yang menyebut siapa yang dapat mengatur.
  */
 export function VisibilityPanel({
     visitId,
@@ -75,8 +76,9 @@ export function VisibilityPanel({
                 <Alert variant="info" data-test="visibility-no-permission">
                     <AlertDescription className="grid gap-3">
                         <p>
-                            Anda belum punya izin mengatur apa yang dilihat
-                            pasien.
+                            {visibility.is_read_only_viewer
+                                ? 'Hanya dokter kunjungan atau asisten yang diberi izin yang dapat mengatur tampilan ini.'
+                                : 'Anda belum punya izin mengatur apa yang dilihat pasien.'}
                         </p>
                         {visibility.request_permission_url !== null && (
                             <Button
@@ -122,42 +124,51 @@ export function VisibilityPanel({
                             className="flex min-h-11 items-center justify-between gap-4 border-t border-rule py-2 first:border-t-0 md:min-h-10"
                         >
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                <Label
-                                    htmlFor={id}
-                                    className="leading-5 break-words"
-                                >
-                                    {field.label}
-                                </Label>
+                                {visibility.is_read_only_viewer ? (
+                                    // Tanpa switch tidak ada kontrol untuk dirujuk `label`; rupa teks sama dengan `Label`.
+                                    <span className="text-sm leading-5 font-medium break-words">
+                                        {field.label}
+                                    </span>
+                                ) : (
+                                    <Label
+                                        htmlFor={id}
+                                        className="leading-5 break-words"
+                                    >
+                                        {field.label}
+                                    </Label>
+                                )}
                                 <VisibilityBadge
                                     id={`${id}-status`}
                                     visible={field.is_visible_to_patient}
                                     data-test={`visibility-status-${field.key}`}
                                 />
                             </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                                {saving && (
-                                    <Spinner
-                                        aria-hidden
-                                        className="text-muted-foreground"
+                            {!visibility.is_read_only_viewer && (
+                                <div className="flex shrink-0 items-center gap-2">
+                                    {saving && (
+                                        <Spinner
+                                            aria-hidden
+                                            className="text-muted-foreground"
+                                        />
+                                    )}
+                                    <Switch
+                                        id={id}
+                                        checked={field.is_visible_to_patient}
+                                        // Switch yang sedang disimpan tetap fokus (aria-disabled), yang lain nonaktif (D-183 b).
+                                        disabled={
+                                            readOnly ||
+                                            (savingKey !== null && !saving)
+                                        }
+                                        aria-disabled={saving || undefined}
+                                        aria-describedby={`${id}-status`}
+                                        aria-busy={saving || undefined}
+                                        data-test={`visibility-switch-${field.key}`}
+                                        onCheckedChange={(visible) =>
+                                            toggle(field.key, visible)
+                                        }
                                     />
-                                )}
-                                <Switch
-                                    id={id}
-                                    checked={field.is_visible_to_patient}
-                                    // Switch yang sedang disimpan tetap fokus (aria-disabled), yang lain nonaktif (D-183 b).
-                                    disabled={
-                                        readOnly ||
-                                        (savingKey !== null && !saving)
-                                    }
-                                    aria-disabled={saving || undefined}
-                                    aria-describedby={`${id}-status`}
-                                    aria-busy={saving || undefined}
-                                    data-test={`visibility-switch-${field.key}`}
-                                    onCheckedChange={(visible) =>
-                                        toggle(field.key, visible)
-                                    }
-                                />
-                            </div>
+                                </div>
+                            )}
                         </li>
                     );
                 })}

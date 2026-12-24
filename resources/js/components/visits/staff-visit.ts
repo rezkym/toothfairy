@@ -78,4 +78,6 @@ export type StaffVisibility = {
     can_update: boolean;
     record_exists: boolean;
     request_permission_url: string | null;
+    /** Pembaca semua rekam medis (Superadmin): status tampil tanpa switch. */
+    is_read_only_viewer: boolean;
 };

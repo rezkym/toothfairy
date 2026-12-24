@@ -308,7 +308,7 @@ describe('PatientProfilePanel (D-340)', () => {
         expect(byTest('register-session-button').className).toContain('h-11');
     });
 
-    it('tanpa hak klinis (Admin, Superadmin): tidak ada menu bagian, blok Identitas dan Kontak & akun tetap ada', () => {
+    it('tanpa hak klinis (Admin): tidak ada menu bagian, blok Identitas dan Kontak & akun tetap ada', () => {
         render(<PatientProfilePanel {...DEFAULTS} canViewClinical={false} />);
 
         expect(byTest('patient-profile-panel').children).toHaveLength(2);

@@ -16,7 +16,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffVisibilityResource extends JsonResource
 {
-    /** @return array{fields: list<array{key: string, label: string, is_visible_to_patient: bool}>, can_update: bool, record_exists: bool, request_permission_url: string|null} */
+    /** @return array{fields: list<array{key: string, label: string, is_visible_to_patient: bool}>, can_update: bool, record_exists: bool, request_permission_url: string|null, is_read_only_viewer: bool} */
     public function toArray(Request $request): array
     {
         $user = $request->user();
@@ -42,6 +42,7 @@ class StaffVisibilityResource extends JsonResource
             'request_permission_url' => $mayRequest ? route('staff.delegations.index', [
                 'request_doctor_id' => $this->doctor_id, 'request_branch_id' => $this->branch_id, 'request_can_manage_visibility' => 1,
             ], false) : null,
+            'is_read_only_viewer' => $user->readsAllClinicalRecords(),
         ];
     }
 }

@@ -257,6 +257,47 @@ describe('VisibilityPanel (domains/06-clinical-records/ui.md §2.4, D-182, D-183
         expect(screen.queryByText('Minta izin ke dokter')).toBeNull();
     });
 
+    it('D-1015: pembaca hanya-baca (Superadmin) → pesan khusus, delapan status, tanpa switch, tombol, maupun label yang menunjuk elemen hilang', () => {
+        renderPanel({ can_update: false, is_read_only_viewer: true });
+
+        expect(screen.getByRole('status').textContent).toBe(
+            'Hanya dokter kunjungan atau asisten yang diberi izin yang dapat mengatur tampilan ini.',
+        );
+        expect(screen.queryByText(NO_PERMISSION)).toBeNull();
+        expect(screen.queryByRole('switch')).toBeNull();
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(document.querySelector('label[for]')).toBeNull();
+
+        const rows = [
+            ...document.querySelectorAll('[data-test^="visibility-row-"]'),
+        ];
+
+        expect(rows.map((row) => row.textContent)).toEqual([
+            'KeluhanTersembunyi',
+            'Hasil pemeriksaanTersembunyi',
+            'DiagnosisTersembunyi',
+            'TindakanTersembunyi',
+            'Obat/resepTersembunyi',
+            'Ringkasan pemeriksaanTerlihat pasien',
+            'Rekomendasi perawatanTerlihat pasien',
+            'OdontogramTersembunyi',
+        ]);
+    });
+
+    it('D-1015: pembaca hanya-baca pada kunjungan tanpa catatan medis → status bawaan tanpa petunjuk simpan', () => {
+        renderPanel({
+            can_update: false,
+            record_exists: false,
+            is_read_only_viewer: true,
+        });
+
+        expect(screen.queryByText(NO_RECORD)).toBeNull();
+        expect(
+            document.querySelectorAll('[data-test^="visibility-status-"]'),
+        ).toHaveLength(8);
+    });
+
     it('record belum ada: switch nonaktif dengan nilai default + petunjuk simpan catatan dulu', () => {
         renderPanel({ record_exists: false });
 
