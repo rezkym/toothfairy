@@ -17,7 +17,7 @@ Kerangka tiap komponen: Kapan dipakai / tidak · Anatomi · Varian & semua keada
 
 **Anatomi.** `Card` dengan bagian opsional `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` (`ui/card.tsx:5–62`). Bawaan `Card`: `flex flex-col gap-4 rounded-2xl border p-4 shadow-none md:p-5` berlatar `card` (`card.tsx:9–11`). Bagian-bagian memberi `px-6` sendiri (`card.tsx:22,52,62`).
 
-**Varian dan keadaan.** Varian dibuat lewat `className` pada `Card`, bukan varian kit: `border-0 bg-muted` (kartu angka, catatan internal: `visits/medical-record-card.tsx:37`), `bg-brand-pink-soft` (sorotan). Kartu yang menjadi landmark memakai `role="region"` dan `aria-labelledby` ke judulnya. Kartu tidak punya keadaan hover/fokus sendiri; bila seluruh kartu adalah tautan, tautan di dalamnya yang memegang fokus.
+**Varian dan keadaan.** Varian dibuat lewat `className` pada `Card`, bukan varian kit: `border-0 bg-muted` (kartu angka, catatan internal: `visits/medical-record-card.tsx:55`), `bg-brand-pink-soft` (sorotan). Kartu yang menjadi landmark memakai `role="region"` dan `aria-labelledby` ke judulnya. Kartu tidak punya keadaan hover/fokus sendiri; bila seluruh kartu adalah tautan, tautan di dalamnya yang memegang fokus.
 
 **Token.** `card`, `card-foreground`, `border`, `muted`, `brand-pink-soft`; radius kartu; tanpa bayangan. Lihat [../02-design-tokens.md](../02-design-tokens.md) dan [../02-design-tokens-ukuran.md](../02-design-tokens-ukuran.md) §7.3 Radius.
 

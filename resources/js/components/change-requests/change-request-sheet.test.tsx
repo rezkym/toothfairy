@@ -314,3 +314,76 @@ describe('ChangeRequestSheet (D-176, D-177)', () => {
         );
     });
 });
+
+// Harapan: domains/06-clinical-records/ui.md §2.5 (D-1032): satu pasang Sebelum/Sesudah per isian yang diusulkan.
+describe('ChangeRequestSheet: Tindakan (D-1032)', () => {
+    const treatment = (
+        choices: ChangeRequest['treatment_choices'],
+        note?: { before: string | null; after: string | null },
+    ) =>
+        changeRequest({
+            fields: [{ value: 'treatment', label: 'Tindakan' }],
+            before_values: note ? { treatment: note.before } : {},
+            proposed_values: note ? { treatment: note.after } : {},
+            treatment_choices: choices,
+        });
+    const section = () => byTest('change-request-comparison-treatment');
+    const value = (id: string) =>
+        byTest(`change-request-comparison-${id}-value`).textContent;
+    const has = (id: string) =>
+        document.querySelector(
+            `[data-test="change-request-comparison-${id}"]`,
+        ) !== null;
+
+    it('pilihan saja: label "Pilihan tindakan", nama satu per baris, tanpa pasangan catatan', () => {
+        renderSheet(
+            treatment({
+                before: ['Tambal gigi'],
+                after: ['Tambal gigi', 'Scaling'],
+            }),
+        );
+
+        expect(section().textContent).toContain('Pilihan tindakan');
+        expect(section().textContent).not.toContain('Catatan tindakan');
+        expect(value('treatment_choices-before')).toBe('Tambal gigi');
+        expect(value('treatment_choices-after')).toBe('Tambal gigi\nScaling');
+        expect(has('treatment-before')).toBe(false);
+    });
+
+    it('catatan saja: label "Catatan tindakan" tanpa pasangan pilihan', () => {
+        renderSheet(treatment(null, { before: null, after: 'gigi 16' }));
+
+        expect(section().textContent).toContain('Catatan tindakan');
+        expect(section().textContent).not.toContain('Pilihan tindakan');
+        expect(value('treatment-before')).toBe('—');
+        expect(value('treatment-after')).toBe('gigi 16');
+        expect(has('treatment_choices-before')).toBe(false);
+    });
+
+    it('keduanya: pilihan lalu catatan di bawah satu judul "Tindakan"', () => {
+        renderSheet(
+            treatment(
+                { before: [], after: ['Scaling'] },
+                { before: 'lama', after: 'baru' },
+            ),
+        );
+
+        expect(section().querySelectorAll('h4')).toHaveLength(1);
+        expect(section().textContent).toMatch(
+            /^Tindakan.*Pilihan tindakan.*Catatan tindakan/,
+        );
+    });
+
+    it('semua dilepas: "Sesudah" berisi "—"', () => {
+        renderSheet(treatment({ before: ['Scaling'], after: [] }));
+
+        expect(value('treatment_choices-after')).toBe('—');
+    });
+
+    it('catatan diusulkan dikosongkan tetap tampil sebagai pasangan', () => {
+        renderSheet(treatment(null, { before: 'lama', after: null }));
+
+        expect(value('treatment-before')).toBe('lama');
+        expect(value('treatment-after')).toBe('—');
+    });
+});

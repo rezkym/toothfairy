@@ -36,6 +36,8 @@ export type ChangeRequest = {
         before: OdontogramDiffEntry[];
         after: OdontogramDiffEntry[];
     } | null;
+    /** Nama tindakan sebelum dan sesudah; null bila pilihan tidak diusulkan. */
+    treatment_choices: { before: string[]; after: string[] } | null;
     can: { approve: boolean; reject: boolean };
 };
 

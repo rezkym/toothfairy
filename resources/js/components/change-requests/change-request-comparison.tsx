@@ -48,10 +48,76 @@ function ValueColumn({
     );
 }
 
+/** Sepasang kolom "Sebelum" dan "Sesudah". */
+function ValuePair({
+    prefix,
+    before,
+    after,
+}: {
+    prefix: string;
+    before: string | null | undefined;
+    after: string | null | undefined;
+}) {
+    return (
+        <div className="grid grid-cols-2 gap-2">
+            <ValueColumn
+                testId={`${prefix}-before`}
+                label="Sebelum"
+                value={before}
+                tone="danger"
+            />
+            <ValueColumn
+                testId={`${prefix}-after`}
+                label="Sesudah"
+                value={after}
+                tone="success"
+            />
+        </div>
+    );
+}
+
+/** Bagian Tindakan: satu pasang per isian yang diusulkan, masing-masing berlabel (D-1032). */
+function TreatmentComparison({
+    changeRequest,
+}: {
+    changeRequest: ChangeRequest;
+}) {
+    const choices = changeRequest.treatment_choices;
+
+    return (
+        <>
+            {choices !== null && (
+                <div className="grid gap-1">
+                    <p className="text-sm text-muted-foreground">
+                        Pilihan tindakan
+                    </p>
+                    <ValuePair
+                        prefix="change-request-comparison-treatment_choices"
+                        before={choices.before.join('\n')}
+                        after={choices.after.join('\n')}
+                    />
+                </div>
+            )}
+            {'treatment' in changeRequest.proposed_values && (
+                <div className="grid gap-1">
+                    <p className="text-sm text-muted-foreground">
+                        Catatan tindakan
+                    </p>
+                    <ValuePair
+                        prefix="change-request-comparison-treatment"
+                        before={changeRequest.before_values.treatment}
+                        after={changeRequest.proposed_values.treatment}
+                    />
+                </div>
+            )}
+        </>
+    );
+}
+
 /**
  * Perbandingan sebelum/sesudah per field yang diubah (domains/06-clinical-records/ui.md §2.5, D-176, D-177 c): label field dari server, dua kolom
  * berdampingan di semua lebar — "Sebelum" `--danger-soft`, "Sesudah" `--success-soft`; nilai kosong "—" abu. Field
- * `odontogram` memakai `OdontogramDiff` (hanya baris berbeda, D-180 g).
+ * `odontogram` memakai `OdontogramDiff` (hanya baris berbeda, D-180 g); field `treatment` memakai `TreatmentComparison`.
  */
 export function ChangeRequestComparison({
     changeRequest,
@@ -77,27 +143,20 @@ export function ChangeRequestComparison({
                                 before={changeRequest.odontogram?.before ?? []}
                                 after={changeRequest.odontogram?.after ?? []}
                             />
+                        ) : field.value === 'treatment' ? (
+                            <TreatmentComparison
+                                changeRequest={changeRequest}
+                            />
                         ) : (
-                            <div className="grid grid-cols-2 gap-2">
-                                <ValueColumn
-                                    testId={`${prefix}-before`}
-                                    label="Sebelum"
-                                    value={
-                                        changeRequest.before_values[field.value]
-                                    }
-                                    tone="danger"
-                                />
-                                <ValueColumn
-                                    testId={`${prefix}-after`}
-                                    label="Sesudah"
-                                    value={
-                                        changeRequest.proposed_values[
-                                            field.value
-                                        ]
-                                    }
-                                    tone="success"
-                                />
-                            </div>
+                            <ValuePair
+                                prefix={prefix}
+                                before={
+                                    changeRequest.before_values[field.value]
+                                }
+                                after={
+                                    changeRequest.proposed_values[field.value]
+                                }
+                            />
                         )}
                     </li>
                 );
