@@ -134,7 +134,12 @@ Simpanan odontogram dan periodontal memeriksa versi yang dibuka pengguna, agar s
 - Jalur permintaan perubahan asisten tetap memakai snapshot entri pengajuan (§4.3) sebagai dasar konflik; versi di atas dipakai untuk simpanan langsung. Jenis gigi tidak memakai versi.
 - Panel odontogram mengirim satu permintaan simpan pada satu waktu: simpan otomatis periodontal, simpan odontogram, dan simpan jenis gigi berada dalam satu antrean. Isi dan versi dibaca saat permintaan berangkat; beberapa simpanan yang menunggu untuk gigi yang sama berangkat sekali dengan nilai terbaru. Antrean tetap berjalan sesudah kegagalan jaringan dan sesudah panel ditutup, dan simpanan periodontal yang masih menunggu jeda langsung masuk antrean saat panel dilepas.
 - Gigi yang simpanannya ditolak atau belum pasti berhenti disimpan otomatis sampai halaman dimuat ulang; angkanya tetap di layar dan gigi lain tetap tersimpan. "Muat ulang" mengirim lebih dulu simpanan gigi lain yang tertunda. Aturan layar lainnya di [06-clinical-records §4.18](../06-clinical-records/spec.md#418-cek-versi-pada-simpanan-klinis).
-- Batasan: penolakan yang datang sesudah pengguna meninggalkan halaman tidak ditampilkan, dan angka gigi itu yang masih mengantre tidak dikirim. Pindah tab bolak-balik selagi permintaan masih berjalan dapat membuat simpanan pengguna sendiri ditolak.
+- Gigi yang kirimannya gagal (jaringan terputus, galat lain selain penolakan versi, atau jawaban yang bukan halaman aplikasi) diingat sampai tersimpan. Selama masih ada, status simpan tetap gagal walau gigi lain berhasil, dan "Coba lagi" mengirim semuanya lewat antrean dengan isi terbaru. Gigi keluar dari daftar saat tersimpan, atau saat ditolak atau belum pasti (pesan giginya yang mengambil alih).
+- "Muat ulang" mengirim ulang gigi yang gagal lebih dulu, lalu yang tertunda. Bila ada yang gagal, muat ulang dibatalkan sekali; klik berikutnya memuat ulang tanpa mengirim ulang, agar pengguna tidak tertahan saat jaringan mati.
+- Batasan:
+  - Penolakan yang datang sesudah pengguna meninggalkan halaman tidak ditampilkan, dan angka gigi itu yang masih mengantre tidak dikirim. Pindah tab bolak-balik selagi permintaan masih berjalan dapat membuat simpanan pengguna sendiri ditolak.
+  - Status gagal dan "Coba lagi" hanya terlihat selama panel probing terbuka pada gigi yang tidak ditolak atau belum pasti.
+  - Angka yang gagal terkirim hilang bila halaman ditinggalkan, atau bila "Muat ulang" diklik lagi sesudah pernah dibatalkan.
 
 ## 5. Status & transisi
 
@@ -297,6 +302,7 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 - D-495 — Simpanan klinis, termasuk odontogram dan periodontal, memakai penguncian optimistis karena simpanan dari layar lama dapat menimpa perubahan orang lain tanpa terdeteksi (§4.11).
 - D-554 — Versi odontogram dipegang per kunjungan dan versi periodontal per gigi, melengkapi D-495 dan mempersempit dasar "tanpa versi" pada D-178 (keputusan user, 13 Des 2026); alasan: sekali simpan odontogram mengganti seluruh set aktif kunjungan, sedangkan periodontal hanya satu gigi. Aturan: [§4.11](#411-simpanan-yang-tertimpa-penguncian-versi).
 - D-984 — Panel odontogram memakai satu antrean simpan untuk periodontal, odontogram, dan jenis gigi (§4.11); alasan: flash `saved_version` dititipkan di satu sesi, sehingga dua permintaan yang berjalan bersamaan dapat saling mengambil jawaban dan membuat pengguna menolak simpanannya sendiri.
+- D-987 — Gigi periodontal yang gagal terkirim diingat sampai tersimpan, "Coba lagi" mengirim semuanya, dan "Muat ulang" mengirim ulang hanya selama masih bisa dibatalkan (§4.11); alasan: status "Tersimpan." atas gigi lain membuat angka yang belum masuk tampak tersimpan, sedangkan klik kedua harus tetap memuat halaman agar pengguna tidak tertahan saat jaringan mati.
 - Letak penanda versi, kunci `base_version`, flash `saved_version`, dan teks galatnya diputuskan di [06-clinical-records/spec.md §7](../06-clinical-records/spec.md#7-keputusan--alasan).
 - Simpan pertama serentak di dua kunjungan tanpa deadlock diputuskan lewat D-986 di [06-clinical-records/spec.md §7](../06-clinical-records/spec.md#7-keputusan--alasan).
 

@@ -79,7 +79,7 @@ Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test ta
 ### 2.3 Test komponen (Vitest)
 | Berkas | Yang dikunci |
 |---|---|
-| `odontogram-panel-save.test.tsx` | Satu antrean panel, nilai dan versi saat berangkat, antrean sesudah gagal jaringan dan sesudah panel dilepas, gigi ditolak atau belum pasti berhenti tersimpan, "Muat ulang" menunggu simpanan gigi lain ([spec.md](spec.md) §4.11) |
+| `odontogram-panel-save.test.tsx` | Satu antrean panel, nilai dan versi saat berangkat, antrean sesudah gagal jaringan dan sesudah panel dilepas, gigi ditolak atau belum pasti berhenti tersimpan, "Muat ulang" menunggu simpanan gigi lain, gigi yang gagal terkirim tetap berstatus gagal dan dikirim ulang oleh "Coba lagi" dan "Muat ulang", pindah gigi lewat grafik sebelum jeda habis ([spec.md](spec.md) §4.11) |
 | `odontogram-panel.test.tsx` | Pengalih "Jenis gigi", legenda "Keterangan", teks kosong; titik awal + alert info + label asal; entri kunjungan menang atas kondisi terakhir; "Simpan" → PUT set lengkap; galat 422 tampil di baris + alert; kondisi nonaktif |
 | `odontogram-panel-dentition.test.tsx` | Dua kelompok pil; pilihan jenis gigi tersimpan per pasien; "Kembali otomatis"; tanpa hak simpan |
 | `odontogram-panel-periodontal.test.tsx` | Garis gusi pudar tanpa data; pil tampilan dan lapisan; lapisan Perio/Dental; area biru hanya gigi berdata; panel probing dari pil, simpan otomatis; hanya-baca |

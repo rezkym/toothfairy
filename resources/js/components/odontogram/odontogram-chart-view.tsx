@@ -38,7 +38,8 @@ export type ProbingAutosave = {
     /** Gigi yang berhenti disimpan sampai halaman dimuat ulang, beserta pesannya. */
     blocked: ReadonlyMap<number, string>;
     change: (tooth: number, rows: PeriodontalMeasurement[]) => void;
-    save: (tooth: number) => void;
+    /** Kirim ulang semua gigi yang gagal terkirim. */
+    retry: () => void;
 };
 
 /**
@@ -148,7 +149,7 @@ export function OdontogramChartView({
                                   autosave.change(current, rows),
                               onNext: () => probing.move(1),
                               onPrevious: () => probing.move(-1),
-                              onRetry: () => autosave.save(current),
+                              onRetry: autosave.retry,
                               onClose: probing.close,
                           }
                 }

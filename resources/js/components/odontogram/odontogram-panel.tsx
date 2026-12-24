@@ -75,7 +75,15 @@ export function OdontogramPanel({
         detail?.periodontal.versions ?? [],
         queue,
     );
-    const reload = useReloadAfterSaves(queue, autosave.flush);
+    // Gigi yang gagal terkirim dikirim ulang lebih dulu, baru yang masih tertunda; sesudah muat ulang pernah dibatalkan,
+    // klik berikutnya tidak mengirim ulang agar petugas tidak terkunci saat jaringan mati (D-987).
+    const reload = useReloadAfterSaves(queue, (canCancel) => {
+        if (canCancel) {
+            autosave.retry();
+        }
+
+        autosave.flush();
+    });
     const choice = useDentitionChoice({
         visitId,
         dentition,

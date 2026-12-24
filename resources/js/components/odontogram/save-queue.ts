@@ -74,13 +74,17 @@ export function useSaveQueue(): SaveQueue {
 
 /**
  * "Muat ulang" di panel (D-985): simpanan tertunda dikirim dulu. Bila ada yang gagal, muat ulang dibatalkan sekali agar
- * pesannya terbaca; klik berikutnya selalu memuat ulang.
+ * pesannya terbaca; klik berikutnya selalu memuat ulang. `canCancel` memberi tahu `flush` apakah klik ini masih bisa
+ * dibatalkan.
  */
-export function useReloadAfterSaves(queue: SaveQueue, flush: () => void) {
+export function useReloadAfterSaves(
+    queue: SaveQueue,
+    flush: (canCancel: boolean) => void,
+) {
     const wasCancelled = useRef(false);
 
     return () => {
-        flush();
+        flush(!wasCancelled.current);
         queue.whenIdle((hadFailure) => {
             if (hadFailure && !wasCancelled.current) {
                 wasCancelled.current = true;

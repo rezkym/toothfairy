@@ -30,7 +30,8 @@ function toSites(rows: PeriodontalMeasurement[], tooth: number) {
 /**
  * Ukuran periodontal draf dengan simpan otomatis per gigi: perubahan menunda kirim `AUTOSAVE_MS`, `flush` mengirim yang
  * tertunda sekarang (pindah gigi, tutup panel, panel dilepas). Hanya props `odontogram_detail` yang dimuat ulang oleh
- * server. Gigi yang ditolak atau belum pasti tidak dikirim lagi sampai halaman dimuat ulang (D-985).
+ * server. Gigi yang ditolak atau belum pasti tidak dikirim lagi sampai halaman dimuat ulang (D-985). Gigi yang kirimannya
+ * gagal diingat sampai tersimpan, dan selama itu status simpan tetap gagal; `retry` mengirim ulang semuanya (D-987).
  */
 export function usePeriodontalAutosave(
     visitId: number,
@@ -39,12 +40,15 @@ export function usePeriodontalAutosave(
     queue: SaveQueue,
 ) {
     const [measurements, setMeasurements] = useState(initial);
-    const [saveState, setSaveState] = useState<ProbingSaveState>('idle');
+    const [lastState, setLastState] =
+        useState<Exclude<ProbingSaveState, 'error'>>('idle');
+    const [failed, setFailed] = useState<ReadonlySet<number>>(new Set());
     const [blocked, setBlocked] = useState<ReadonlyMap<number, string>>(
         new Map(),
     );
     const latest = useRef(measurements);
     const blockedTeeth = useRef(blocked);
+    const failedTeeth = useRef(failed);
     // Versi yang dipegang layar (domains/06-clinical-records/spec.md §4.18): tidak pernah dibaca ulang dari props.
     const versions = useRef(
         new Map(initialVersions.map((row) => [row.tooth_number, row.version])),
@@ -52,13 +56,33 @@ export function usePeriodontalAutosave(
     const timer = useRef<number | undefined>(undefined);
     const pendingTooth = useRef<number | null>(null);
 
+    function forget(tooth: number) {
+        const next = new Set(failedTeeth.current);
+
+        next.delete(tooth);
+        failedTeeth.current = next;
+        setFailed(next);
+    }
+
+    /** Kiriman gigi ini tidak tersimpan. Gigi yang ditolak atau belum pasti punya pesannya sendiri. */
+    function fail(tooth: number) {
+        if (blockedTeeth.current.has(tooth)) {
+            return;
+        }
+
+        failedTeeth.current = new Set(failedTeeth.current).add(tooth);
+        setFailed(failedTeeth.current);
+        setLastState('idle');
+    }
+
     function block(tooth: number, message: string) {
+        forget(tooth);
         blockedTeeth.current = new Map(blockedTeeth.current).set(
             tooth,
             message,
         );
         setBlocked(blockedTeeth.current);
-        setSaveState('idle');
+        setLastState('idle');
     }
 
     /** Terima jawaban sukses; false bila versinya tidak ikut datang, sehingga simpanannya belum pasti. */
@@ -77,7 +101,8 @@ export function usePeriodontalAutosave(
         }
 
         versions.current.set(tooth, version);
-        setSaveState('saved');
+        forget(tooth);
+        setLastState('saved');
 
         return true;
     }
@@ -103,7 +128,7 @@ export function usePeriodontalAutosave(
                 preserveState: true,
                 async: true,
                 only: ['odontogram_detail'],
-                onStart: () => setSaveState('saving'),
+                onStart: () => setLastState('saving'),
                 onSuccess: (page) => {
                     succeeded = accept(tooth, page);
                 },
@@ -111,18 +136,28 @@ export function usePeriodontalAutosave(
                     if (errors.base_version) {
                         block(tooth, errors.base_version);
                     } else {
-                        setSaveState('error');
+                        fail(tooth);
                     }
                 },
-                onNetworkError: () => setSaveState('error'),
-                onFinish: () => done(succeeded),
+                onNetworkError: () => fail(tooth),
+                // Jawaban yang bukan halaman Inertia (mis. 502) hanya sampai di sini, tanpa `onError`.
+                onFinish: () => {
+                    if (!succeeded) {
+                        fail(tooth);
+                    }
+
+                    done(succeeded);
+                },
             },
         );
     }
 
     function save(tooth: number) {
-        window.clearTimeout(timer.current);
-        pendingTooth.current = null;
+        // Jeda milik gigi lain tetap berjalan.
+        if (pendingTooth.current === tooth) {
+            window.clearTimeout(timer.current);
+            pendingTooth.current = null;
+        }
 
         if (!blockedTeeth.current.has(tooth)) {
             queue.add(`periodontal:${tooth}`, (done) => send(tooth, done));
@@ -144,12 +179,15 @@ export function usePeriodontalAutosave(
 
     useEffect(() => () => flushOnUnmount.current(), []);
 
+    const saveState: ProbingSaveState =
+        lastState !== 'saving' && failed.size > 0 ? 'error' : lastState;
+
     return {
         measurements,
         saveState,
         blocked,
-        save,
-        resetSaveState: () => setSaveState('idle'),
+        retry: () => failedTeeth.current.forEach(save),
+        resetSaveState: () => setLastState('idle'),
         flush,
         change: (tooth: number, rows: PeriodontalMeasurement[]) => {
             // Pindah lewat grafik tidak melewati `flush`: gigi sebelumnya dikirim sebelum jedanya diganti gigi ini.
@@ -164,7 +202,7 @@ export function usePeriodontalAutosave(
 
             latest.current = next;
             setMeasurements(next);
-            setSaveState('idle');
+            setLastState('idle');
             pendingTooth.current = tooth;
             window.clearTimeout(timer.current);
             timer.current = window.setTimeout(() => save(tooth), AUTOSAVE_MS);
