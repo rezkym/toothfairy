@@ -225,7 +225,7 @@ Kunjungan tanpa entri aktif tetapi punya kondisi terakhir: draf awal = salinan k
 ### 5.5 Keyboard dan fokus
 - **Roving tabindex:** satu gigi masuk urutan Tab; panah kiri/kanan berpindah gigi menurut urutan visual baris demi baris; Enter atau Spasi membuka layar detail; Esc di layar detail kembali dan fokus kembali ke gigi asal; di layar detail panah atas/bawah pindah gigi (`use-arch-roving-focus.ts`, `use-tooth-detail-session.ts`).
 - Pil dan pengalih radio: panah kiri/kanan berpindah pilihan.
-- Tab panel kanan: panah kiri/kanan berpindah tab; Tab dari tab aktif masuk ke isinya. Panel "Riwayat" ikut urutan Tab (`tabIndex={0}`) supaya bisa digulir dengan keyboard. Sesudah bagian berikutnya dimuat, fokus pindah ke kunjungan pertama yang baru. Esc tetap menutup layar detail.
+- Tab panel kanan: panah kiri/kanan berpindah tab; Tab dari tab aktif masuk ke isinya. Panel "Riwayat" ikut urutan Tab (`tabIndex={0}`) supaya bisa digulir dengan keyboard. "Coba lagi" dan "Tampilkan kunjungan sebelumnya" hilang atau nonaktif saat ditekan, jadi fokus pindah ke judul "Riwayat gigi {n}" (tanpa menggulir). Sesudah bagian berikutnya dimuat, fokus pindah ke kunjungan pertama yang baru; bila gagal dan fokus masih di judul, ke "Coba lagi". Membuka Riwayat, pindah gigi, dan ambil ulang sesudah simpan tidak memindah fokus. Esc tetap menutup layar detail.
 - Cincin fokus pada pil hanya muncul untuk interaksi keyboard.
 
 ### 5.6 Gerak

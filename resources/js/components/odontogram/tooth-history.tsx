@@ -1,4 +1,6 @@
 import { CircleAlert } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import type { Ref } from 'react';
 
 import type { ToothConditionOption } from '@/components/odontogram/odontogram-options';
 import { PANEL_BORDER } from '@/components/odontogram/odontogram-style';
@@ -14,15 +16,23 @@ import { cn } from '@/lib/utils';
 function LoadFailure({
     message,
     onRetry,
+    retryRef,
 }: {
     message: string;
     onRetry: () => void;
+    retryRef?: Ref<HTMLButtonElement>;
 }) {
     return (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
-            <CircleAlert aria-hidden className="size-4 text-danger-solid" />
-            <span>{message}</span>
+            <div className="flex min-w-0 items-center gap-2">
+                <CircleAlert
+                    aria-hidden
+                    className="size-4 shrink-0 text-danger-solid"
+                />
+                <span>{message}</span>
+            </div>
             <Button
+                ref={retryRef}
                 type="button"
                 variant="ghost"
                 className="h-11 md:h-8"
@@ -50,11 +60,35 @@ export function ToothHistory({
 }) {
     const history = useToothHistory(visitId, tooth, version);
     const before = history.page?.next_before ?? null;
+    const heading = useRef<HTMLHeadingElement>(null);
+    const olderRetry = useRef<HTMLButtonElement>(null);
+
+    // Tombol yang dilepas atau dinonaktifkan menjatuhkan fokus ke <body>, di luar jangkauan Esc layar detail: parkir di judul.
+    const keepFocus = () => heading.current?.focus({ preventScroll: true });
+    const loadOlder = (cursor: number) => {
+        keepFocus();
+        history.loadOlder(cursor);
+    };
+
+    useEffect(() => {
+        const parked =
+            document.activeElement === heading.current ||
+            document.activeElement === document.body;
+
+        if (history.olderFailed && parked) {
+            olderRetry.current?.focus({ preventScroll: true });
+        }
+    }, [history.olderFailed]);
 
     return (
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
             <header className="min-w-0">
-                <h3 id="tooth-history-title" className={INSPECTOR_TITLE}>
+                <h3
+                    id="tooth-history-title"
+                    ref={heading}
+                    tabIndex={-1}
+                    className={INSPECTOR_TITLE}
+                >
                     Riwayat gigi {tooth}
                 </h3>
                 <p className="text-sm text-muted-foreground">{toothName}</p>
@@ -63,7 +97,10 @@ export function ToothHistory({
             {history.failed && (
                 <LoadFailure
                     message="Gagal memuat riwayat gigi."
-                    onRetry={history.reload}
+                    onRetry={() => {
+                        keepFocus();
+                        history.reload();
+                    }}
                 />
             )}
 
@@ -111,7 +148,8 @@ export function ToothHistory({
             {history.olderFailed && before !== null && (
                 <LoadFailure
                     message="Gagal memuat kunjungan sebelumnya."
-                    onRetry={() => history.loadOlder(before)}
+                    onRetry={() => loadOlder(before)}
+                    retryRef={olderRetry}
                 />
             )}
 
@@ -121,7 +159,7 @@ export function ToothHistory({
                     variant="outline"
                     className="h-auto min-h-11 whitespace-normal md:h-auto md:min-h-10"
                     disabled={history.pending || history.olderPending}
-                    onClick={() => history.loadOlder(before)}
+                    onClick={() => loadOlder(before)}
                 >
                     {history.olderPending && <Spinner />}
                     Tampilkan kunjungan sebelumnya

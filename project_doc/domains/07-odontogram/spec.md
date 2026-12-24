@@ -156,7 +156,7 @@ Akun harus boleh membuka kunjungan yang sedang dibuka (Policy `view`, [06](../06
 | Akun dokter sekaligus asisten, saat membuka kunjungan dokter yang ia bantu | Miliknya sendiri dan di praktik yang ia bantu. |
 
 Isi daftar:
-1. Hanya kunjungan yang odontogramnya tersimpan, yaitu punya paling sedikit satu entri aktif (gigi mana pun). Kunjungan yang belum punya entri aktif, termasuk yang sedang dibuka, dan yang hanya punya data periodontal tidak tampil.
+1. Hanya kunjungan yang odontogramnya tersimpan, yaitu punya paling sedikit satu entri aktif (gigi mana pun). Kunjungan yang belum punya entri aktif, termasuk yang sedang dibuka, yang odontogramnya pernah disimpan lalu dikosongkan seluruhnya, dan yang hanya punya data periodontal tidak tampil.
 2. Titik awal = kunjungan pertama **yang boleh dibaca akun itu** dan mencatat gigi itu, menurut `started_at` lalu `id`. Kunjungan sebelumnya tidak tampil.
 3. Sesudah titik awal, setiap kunjungan tersimpan tampil, juga bila gigi itu tidak dicatat di sana (dikosongkan). Kunjungan sesudah kunjungan yang dibuka ikut tampil, dan kunjungan yang dibuka ditandai.
 4. Terbaru di atas (`started_at`, lalu `id`), 10 kunjungan per bagian.
@@ -315,7 +315,7 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 - D-1047 — Lingkup riwayat satu gigi mengikuti peran pada kunjungan yang dibuka, dan akun dokter sekaligus asisten di praktik yang ia bantu hanya melihat miliknya dan praktik itu, lebih sempit daripada Policy `view` (§4.12); alasan: pembacaan sebagai asisten sengaja tidak dicatat sebagai pembacaan lintas dokter, sehingga kunjungan dokter ketiga yang ikut tampil akan terbaca tanpa jejak.
 - D-1048 — Tiap permintaan riwayat (satu gigi, satu bagian) adalah satu pembukaan dengan paling banyak satu catatan, dan dokter yang dicatat mencakup kunjungan "Tidak berubah" dan tanpa entri (§4.12); alasan: kunjungan seperti itu tetap membuka tanggal dan dokternya.
 - D-1049 — Tab panel layar detail gigi tidak punya URL sendiri, dan riwayat diambil ulang setiap tabnya dibuka serta sesudah simpan (§4.12, [ui.md](ui.md) §3.3); alasan: layar detail gigi juga tidak punya URL, dan data yang dibandingkan harus yang tersimpan saat itu.
-- D-1050 — Di bawah 768 px kotak permukaan baru mengambil tempat setelah cakupannya "Per permukaan" ([ui.md](ui.md) §3.3), tanpa gulir otomatis; alasan: tempat yang disediakan sejak gigi dibuka membuat dokter menggulir layar kosong sebelum mencapai panel, sedangkan panel yang tetap diam saat kelompok kondisi ditekan lebih penting daripada saat kondisi dipilih, karena memilih permukaan memang langkah berikutnya; disetujui user.
+- D-1050 — Di bawah 768 px kotak permukaan baru mengambil tempat setelah cakupannya "Per permukaan" ([ui.md](ui.md) §3.3), tanpa gulir otomatis; alasan: tempat yang disediakan sejak gigi dibuka membuat dokter menggulir layar kosong sebelum mencapai panel, sedangkan panel yang tetap diam saat kelompok kondisi ditekan lebih penting daripada saat kondisi dipilih, karena memilih permukaan memang langkah berikutnya; perbaikannya disetujui user 24 Des 2026, bentuknya dipilih orchestrator.
 - D-446 — Kaitan isian gigi dengan tindakan lewat kunjungan dianggap cukup karena kriteria dapat ditelusuri ke model dan test saat ini.
 - D-443 — Aksi hapus kunci asing ditulis di tiap blok tabel odontogram karena setiap FK menjaga baris klinis dan migrasi berikutnya tidak boleh menyalin aksi berbeda.
 

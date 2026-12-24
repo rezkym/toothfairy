@@ -630,3 +630,93 @@ describe('bagian berikutnya', () => {
         expect(inspector().queryByText('1 Jul 2026')).toBeNull();
     });
 });
+
+// ui.md §5.5: tombol yang hilang atau nonaktif tidak boleh membawa fokus keluar layar detail, agar Esc tetap menutupnya.
+describe('fokus sesudah tombol muat ditekan', () => {
+    const detail = () => document.querySelector('[data-test="tooth-detail"]');
+    const heading = () =>
+        screen.getByRole('heading', { name: 'Riwayat gigi 16' });
+
+    /** Tekan seperti dari keyboard: fokus dulu, lalu aktifkan. */
+    function press(name: string) {
+        const button = screen.getByRole('button', { name });
+        act(() => button.focus());
+        fireEvent.click(button);
+    }
+
+    function expectEscClosesFromFocus() {
+        expect(detail()!.contains(document.activeElement)).toBe(true);
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        expect(detail()).toBeNull();
+    }
+
+    async function openWithMore() {
+        openDetail();
+        selectTab('Riwayat');
+        await requests[0]!.reply({ body: page([visitRow({ id: 9 })], 9) });
+    }
+
+    it('"Coba lagi" bagian pertama: fokus ke judul Riwayat', async () => {
+        openDetail();
+        selectTab('Riwayat');
+        await requests[0]!.reply({ ok: false, status: 500 });
+
+        press('Coba lagi');
+
+        expect(document.activeElement).toBe(heading());
+        expectEscClosesFromFocus();
+    });
+
+    it('"Tampilkan kunjungan sebelumnya": selama memuat fokus di judul, gagal = fokus ke "Coba lagi"', async () => {
+        await openWithMore();
+
+        press('Tampilkan kunjungan sebelumnya');
+        expect(document.activeElement).toBe(heading());
+
+        await requests[1]!.reply({ ok: false, status: 500 });
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Coba lagi' }),
+        );
+        expectEscClosesFromFocus();
+    });
+
+    it('"Coba lagi" bagian berikutnya: selama memuat fokus di judul, gagal lagi = fokus ke "Coba lagi"', async () => {
+        await openWithMore();
+        press('Tampilkan kunjungan sebelumnya');
+        await requests[1]!.reply({ ok: false, status: 500 });
+
+        press('Coba lagi');
+        expect(document.activeElement).toBe(heading());
+
+        await requests[2]!.reply({ ok: false, status: 500 });
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Coba lagi' }),
+        );
+        expectEscClosesFromFocus();
+    });
+
+    it('gagal sesudah pengguna berpindah: fokus tidak ditarik kembali', async () => {
+        await openWithMore();
+        press('Tampilkan kunjungan sebelumnya');
+        act(() => tab('Riwayat').focus());
+
+        await requests[1]!.reply({ ok: false, status: 500 });
+
+        expect(document.activeElement).toBe(tab('Riwayat'));
+    });
+
+    it('ambil ulang sesudah simpan tidak memindah fokus, berhasil maupun gagal', async () => {
+        const view = openDetail();
+        selectTab('Riwayat');
+        await requests[0]!.reply({ body: page(EXAMPLE) });
+        const focused = document.activeElement;
+
+        view.rerender(panel(staffOdontogram({ version: 1 })));
+        await requests[1]!.reply({ ok: false, status: 500 });
+        expect(document.activeElement).toBe(focused);
+
+        view.rerender(panel(staffOdontogram({ version: 2 })));
+        await requests[2]!.reply({ body: page(EXAMPLE) });
+        expect(document.activeElement).toBe(focused);
+    });
+});
