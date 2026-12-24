@@ -119,7 +119,7 @@ it('D-250: jenis di luar daftar tidak pernah diberi baris pasangan', function ()
     $user = $this->docA->user;
     $props = ['doctor_id' => $this->docA->id, 'branch_id' => $this->a->id, 'scope' => ['doctor_id' => $this->docA->id, 'branch_id' => $this->a->id]];
     foreach ([['auth', 'login'], ['auth', 'issue_manual_password_reset'], ['system-settings', 'update_system_setting'], ['whatsapp', 'reset_whatsapp_pairing'], ['reports', 'export_operational_report'],
-        ['patients', 'update_patient_identity'], ['tooth-conditions', 'update_tooth_condition'], ['consents', 'publish_consent_text'], ['branches', 'update_branch'],
+        ['patients', 'update_patient_identity'], ['tooth-conditions', 'update_tooth_condition'], ['treatments', 'update_treatment'], ['consents', 'publish_consent_text'], ['branches', 'update_branch'],
         ['access', 'update_user_access'], ['access', 'update_account_status'], ['access', 'assign_role'], ['access', 'update_doctor_status']] as [$logName, $description]) {
         $log = practiceLogRow($logName, $description, $props, $user);
 

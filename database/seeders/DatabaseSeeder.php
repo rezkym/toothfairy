@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             RoleAndPermissionSeeder::class,
             ClinicSeeder::class,
             ToothConditionSeeder::class,
+            TreatmentSeeder::class,
             ConsentTextSeeder::class,
             BranchSessionQuotaSeeder::class,
         ]);

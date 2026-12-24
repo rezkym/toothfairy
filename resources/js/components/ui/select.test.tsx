@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
     Select,
@@ -9,7 +9,10 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-afterEach(() => cleanup());
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 // D-238 butir 3, design/04-components/01-buttons-forms.md §4 (kolom isian 40px, ponsel 44px): trigger Select default sejajar dengan Input; sm tidak berubah.
 function renderTrigger(size?: 'sm' | 'default') {
@@ -121,5 +124,67 @@ describe('Select nilai panjang (D-334)', () => {
 
         expect(content.className).toContain('max-w-(--radix-select-content-available-width)');
         expect(content.className).not.toMatch(/\[\d+px\]/);
+    });
+});
+
+// D-1007, design/04-components/01-buttons-forms.md §4: Enter yang memilih butir tidak diteruskan ke elemen yang mendapat fokus sesudahnya.
+describe('Select Enter (D-1007)', () => {
+    function renderOpenList(onKeyDown = vi.fn(), onValueChange = vi.fn()) {
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        );
+        // jsdom tidak punya scrollIntoView; Radix memanggilnya saat memindah fokus dengan panah.
+        HTMLElement.prototype.scrollIntoView = vi.fn();
+        render(
+            <Select onValueChange={onValueChange}>
+                <SelectTrigger aria-label="Masa">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent onKeyDown={onKeyDown}>
+                    <SelectItem value="3">3 tahun</SelectItem>
+                    <SelectItem value="5">5 tahun</SelectItem>
+                </SelectContent>
+            </Select>,
+        );
+        fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+
+        return { onKeyDown, onValueChange };
+    }
+
+    it('Enter pada butir memilih nilainya dan aksi bawaannya dicegah', () => {
+        const { onKeyDown, onValueChange } = renderOpenList();
+
+        const notPrevented = fireEvent.keyDown(screen.getByRole('option', { name: '3 tahun' }), { key: 'Enter' });
+
+        expect(onValueChange).toHaveBeenCalledWith('3');
+        expect(notPrevented).toBe(false);
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+    });
+
+    it('tombol selain Enter tidak dicegah dan onKeyDown pemakai SelectContent tetap terpanggil', () => {
+        const { onKeyDown } = renderOpenList();
+        const content = screen.getByRole('listbox');
+        // Panah, Home, End, dan Tab dicegah Radix sendiri, jadi tidak bisa membedakan kode kita; panah dibuktikan di test berikutnya.
+        const keys = [' ', 'a', 'Shift', 'PageDown', 'F2'];
+
+        const notPrevented = keys.map((key) => fireEvent.keyDown(content, { key }));
+
+        expect(notPrevented).toEqual(keys.map(() => true));
+        expect(onKeyDown).toHaveBeenCalledTimes(keys.length);
+    });
+
+    it('panah bawah tetap memindah fokus ke butir berikutnya', async () => {
+        renderOpenList();
+        const first = screen.getByRole('option', { name: '3 tahun' });
+        first.focus();
+
+        fireEvent.keyDown(first, { key: 'ArrowDown' });
+
+        await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: '5 tahun' })));
     });
 });

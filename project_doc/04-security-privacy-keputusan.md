@@ -50,7 +50,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 - D-546 — Admin cabang boleh mengelola cabangnya sendiri (termasuk jam buka) tetapi tidak membaca atau mengubah rekam medis, tidak menambah cabang, dan tidak mengatur akun Admin lain; alasan: akun Admin hanya diatur Superadmin supaya Admin cabang tidak dapat menaikkan haknya sendiri.
 - D-577, D-578, D-579 — Gerbang role Superadmin memeriksa role `superadmin` dan izinnya (tanpa bypass), mencakup pengaturan sistem, kondisi gigi, teks persetujuan, dan WhatsApp, dan izin langsung yang tersisa dilepas satu kali lewat migration berjejak audit; alasan: mengembalikan izin langsung melanggar D-439 dan jejak pelepasan harus bisa diperiksa.
 - D-625, D-627, D-628 — Admin cabang mendapat hak atas cabangnya sendiri: kuota sesi cabang (D-625), akun asisten yang ia buat (D-627), serta undangan asisten dan pengelolaan dokter di cabangnya (D-628); hak itu tidak berlaku di cabang lain (objek di luar lingkup 404); alasan: keputusan user 14 Des 2026 agar Admin cabang dapat mengelola cabangnya tanpa membuka pengaturan milik Superadmin; rincian di [02-access-organization/spec.md](domains/02-access-organization/spec.md) §7 dan, untuk D-625, [11-admin-settings/spec.md](domains/11-admin-settings/spec.md#7-keputusan--alasan) §7.
-- D-444 — Tanpa izin atau peran 403, di luar lingkup 404, mengikuti pola 14 Policy dan praktik OWASP agar keberadaan data tidak bocor.
+- D-444 — Tanpa izin atau peran 403, di luar lingkup 404, mengikuti pola 17 Policy dan praktik OWASP agar keberadaan data tidak bocor.
 - D-481 — Admin cabang mengatur WhatsApp cabangnya (termasuk hapus sesi) tanpa memberi hak di luar WhatsApp; nomor utama hanya Superadmin.
 - D-452 — Ringkasan jadwal umum boleh tanpa login hanya sebagai angka tanpa identitas, hanya membaca, dan dibatasi; semua polling lain wajib login.
 - D-811 — Pengecualian kedua polling tanpa login: hasil kirim Kode OTP `GET polling/password-reset/otp-delivery`, hanya untuk tamu, tanpa parameter, hanya membaca sesi pemulihan pemanggil sendiri, jawaban hanya `state` yang seragam untuk nomor terdaftar dan tidak, tanpa penulisan, dan dibatasi pembatas `polling`; alasan: keputusan user 18 Des 2026; penulisan hasil beku ke sesi pemanggil sendiri diubah D-820 ([12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) §7).
@@ -89,7 +89,7 @@ Format: `D-xx — alasan satu kalimat`. Keputusan di bagian ini jangan "diperbai
 
 **Audit**
 
-- D-451 — Masa simpan audit diatur per kelompok oleh Superadmin; empat kelompok terkunci selamanya, sebelas lainnya bawaan 365 hari dengan pilihan tetap, memperpendek wajib peringatan dan konfirmasi.
+- D-451 — Masa simpan audit diatur per kelompok oleh Superadmin; empat kelompok terkunci selamanya, dua belas lainnya bawaan 365 hari dengan pilihan tetap, memperpendek wajib peringatan dan konfirmasi.
 - D-600 — Lima aksi delegasi edit medis ditulis ke kelompok `medical-edit-rights` (catatan lama dipindah satu kali, hanya `log_name`); `revoke_assignment` tetap di `access`. Rincian dan alasan: [10-reports-audit/spec.md](domains/10-reports-audit/spec.md) §7.
 - D-601 — `update_patient_dentition` ditulis ke `medical-records` (jejak lama dipindah dari `patients`), isi tetap tersembunyi penuh, hak lihat tidak berubah.
 - D-602 — Masa simpan tersimpan di satu kunci `audit_retention` (peta `log_name` → tahun atau Selamanya); tanpa kunci atau kelompok = 1 tahun; `log_name` tak dikenal tetap 365 hari.

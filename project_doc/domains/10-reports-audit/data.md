@@ -40,7 +40,7 @@ Indeks tambahan: `created_at` (migrasi `2026_11_14_210000`), untuk urutan terbar
 
 Aturan hapus:
 - Baris dihapus hanya oleh pembersihan terjadwal atau perintah manual `activitylog:clean` lewat `CleanAuditLogs` (`->delete()`, `app/Actions/Admin/CleanAuditLogs.php`). Tidak ada penghapusan lewat UI.
-- Keadaan kode sekarang: empat kelompok tidak pernah dihapus (`medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`); sebelas kelompok lain dihapus bila lebih tua dari masa simpan kelompoknya (bawaan 365 hari, pilihan 1, 2, 3, 5, 10 tahun atau Selamanya; Selamanya tidak dihapus). Baris `log_name` NULL atau tak dikenal dihapus bila lebih tua dari 365 hari (atau `--days`). Rincian di [spec.md](spec.md) §4.4. Catatan lama lima aksi delegasi edit medis dan `update_patient_dentition` dipindah satu kali (migrasi `2026_12_14_100000_move_audit_log_groups_for_medical_edit_rights_and_dentition`) dengan mengubah `log_name` saja (UPDATE; tidak ada baris yang dihapus, isi `properties` tidak berubah, baris penghubung cabang dan praktik tetap).
+- Keadaan kode sekarang: empat kelompok tidak pernah dihapus (`medical-records`, `medical-files`, `medical-edit-rights`, `system-settings`); dua belas kelompok lain dihapus bila lebih tua dari masa simpan kelompoknya (bawaan 365 hari, pilihan 1, 2, 3, 5, 10 tahun atau Selamanya; Selamanya tidak dihapus). Baris `log_name` NULL atau tak dikenal dihapus bila lebih tua dari 365 hari (atau `--days`). Rincian di [spec.md](spec.md) §4.4. Catatan lama lima aksi delegasi edit medis dan `update_patient_dentition` dipindah satu kali (migrasi `2026_12_14_100000_move_audit_log_groups_for_medical_edit_rights_and_dentition`) dengan mengubah `log_name` saja (UPDATE; tidak ada baris yang dihapus, isi `properties` tidak berubah, baris penghubung cabang dan praktik tetap).
 - Tidak ada penghapusan data medis permanen di domain ini (aturan umum: [03-data-model.md](../../03-data-model.md) §Aturan DB umum).
 
 ### 1.2 `activity_log_branches`
@@ -97,7 +97,7 @@ Satu sumber aturan untuk penulisan dan isi ulang: `ResolveActivityBranchIds::han
 - Khusus `issue_manual_password_reset` (penerbitan kode reset manual) dan `create_temporary_account` yang objeknya pasien murni (role pasien tanpa role admin, superadmin, dokter, asisten): cabang = cabang **pelaku** saat catatan ditulis (`fromPatientTarget`, `:109–138`): Superadmin = tanpa cabang; Admin = `admin_branches`; dokter = pasangan aktif; asisten = penugasan aktif; akun ganda = gabungan. Aksi yang dipetakan: `issue_manual_password_reset` dan `create_temporary_account` (`BranchAuditScope::ADMIN_AUTH_ACTIONS`). Catatan lama tidak diisi ulang.
 - `$verify` menyaring ke cabang yang ada (FK).
 - Baris cabang hanya dibuat untuk jenis catatan di `BranchAuditScope::matches` (`app/Support/Audit/BranchAuditScope.php:43–51`): `access`, `schedules`, `appointments`, `doctor-settings`, `branches`, dan `auth` untuk dua aksi petugas. `medical-records` dan `medical-files` tidak pernah diberi baris cabang (`NEVER_LOG_NAMES`, `:25`) dan disaring lagi saat dibaca Admin.
-- Catatan tanpa cabang (mis. `system-settings`, `patients`, `reports`, `consents`, `whatsapp`, `tooth-conditions`) tidak punya baris cabang dan tidak tampil bagi Admin cabang.
+- Catatan tanpa cabang (mis. `system-settings`, `patients`, `reports`, `consents`, `whatsapp`, `tooth-conditions`, `treatments`) tidak punya baris cabang dan tidak tampil bagi Admin cabang.
 
 ### 2.2 Penentu pasangan praktik (`activity_log_practices`)
 
@@ -131,7 +131,7 @@ Satu sumber aturan untuk penulisan dan isi ulang: `ResolveActivityBranchIds::han
 
 - Properti tidak boleh memuat password, OTP, token, kode reset, hash, IP, nomor HP, QR, atau URL; aksi berobjek klinis tidak memuat isi klinis ([spec.md](spec.md) §4.3). `AuditLogResource` menambah lapisan kedua: kunci yang namanya memuat `password`, `otp`, `token`, `secret`, atau `hash` dibuang saat dibaca.
 - Catatan tidak diubah setelah ditulis; tidak ada route ubah atau hapus ([backend.md](backend.md) §1).
-- Kelompok `log_name` yang ditulis aplikasi: 15 (`lang/id/audit-log.php`, `logs`); tabel kelompok dan masa simpan: [spec.md](spec.md) §6.1.
+- Kelompok `log_name` yang ditulis aplikasi: 16 (`lang/id/audit-log.php`, `logs`); tabel kelompok dan masa simpan: [spec.md](spec.md) §6.1.
 
 ## 3. Transaksi & locking
 
@@ -180,4 +180,4 @@ Hubungan polimorfik `subject` dan `causer` tidak punya FK, sehingga tidak digamb
 
 - Izin `reports.view`, `reports.export`, dan `audit-log.view` dibuat oleh `database/seeders/RoleAndPermissionSeeder.php:32,33,38` dan diberikan ke role `assistant`, `doctor`, `admin`, `superadmin`. Matriks akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - Tidak ada seeder atau factory untuk `activity_log`, `activity_log_branches`, atau `activity_log_practices`. Test membuat catatan lewat `activity(...)->log(...)` atau `Spatie\Activitylog\Models\Activity` ([tests.md](tests.md) §3).
-- Pengaturan masa simpan per kelompok tidak punya seeder: baris `audit_retention` dibuat saat Superadmin pertama kali mengubah satu kelompok; tanpa baris, sebelas kelompok bernilai bawaan 365 hari. Baris "Pengiriman WhatsApp" (kunci peta `whatsapp-deliveries`, bawaan 1 tahun) memakai baris `audit_retention` yang sama; milik [11-admin-settings/data.md](../11-admin-settings/data.md) §5.
+- Pengaturan masa simpan per kelompok tidak punya seeder: baris `audit_retention` dibuat saat Superadmin pertama kali mengubah satu kelompok; tanpa baris, dua belas kelompok bernilai bawaan 365 hari. Baris "Pengiriman WhatsApp" (kunci peta `whatsapp-deliveries`, bawaan 1 tahun) memakai baris `audit_retention` yang sama; milik [11-admin-settings/data.md](../11-admin-settings/data.md) §5.

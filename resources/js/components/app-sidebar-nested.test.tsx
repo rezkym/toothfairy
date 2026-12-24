@@ -278,6 +278,7 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
                 'nav-admin-branches',
                 'nav-admin-doctors',
                 'nav-admin-settings',
+                'nav-admin-treatments',
                 'nav-admin-whatsapp',
                 'nav-admin-audit-log',
             ],
@@ -307,6 +308,7 @@ describe('AppSidebar pohon menu bersarang per peran (D-262)', () => {
                 'nav-admin-doctors',
                 'nav-admin-settings',
                 'nav-admin-tooth-conditions',
+                'nav-admin-treatments',
                 'nav-admin-consent-texts',
                 'nav-admin-whatsapp',
                 'nav-admin-audit-log',
@@ -665,6 +667,7 @@ describe('AppSidebar item aktif di halaman Administrasi (design/03-layout-naviga
         ['/admin/doctors', 'nav-admin-doctors'],
         ['/admin/settings', 'nav-admin-settings'],
         ['/admin/tooth-conditions', 'nav-admin-tooth-conditions'],
+        ['/admin/treatments', 'nav-admin-treatments'],
         ['/admin/consent-texts', 'nav-admin-consent-texts'],
         ['/admin/consent-texts/7', 'nav-admin-consent-texts'],
         ['/admin/whatsapp', 'nav-admin-whatsapp'],
@@ -764,6 +767,21 @@ describe('AppSidebar izin induk dan anak dievaluasi sendiri (D-262)', () => {
         expect(navTest('nav-admin-consent-texts')).toBeNull();
     });
 
+    it.each([
+        ['Admin tanpa cabang', { roles: ['admin'], permissions: [] }],
+        ['Dokter', DOCTOR],
+        ['Asisten', ASSISTANT],
+        ['Pasien', PATIENT],
+    ] as [string, Account][])(
+        'D-1004: %s tidak melihat Bank tindakan',
+        (_label, account) => {
+            renderSidebar(account);
+            openAllParents();
+
+            expect(navTest('nav-admin-treatments')).toBeNull();
+        },
+    );
+
     it('Permintaan perubahan tanpa patients.manage: Pasien menjadi tombol pembuka', () => {
         renderSidebar({
             roles: ['doctor'],
@@ -786,7 +804,7 @@ describe('AppSidebar izin induk dan anak dievaluasi sendiri (D-262)', () => {
         expect(navTest('nav-patients-toggle')).toBeNull();
     });
 
-    it('D-891: Pengaturan sistem Admin cabang hanya memiliki anak WhatsApp', () => {
+    it('D-891, D-1004: Pengaturan sistem Admin cabang memiliki anak Bank tindakan dan WhatsApp', () => {
         renderSidebar(BRANCH_ADMIN);
         expect(navTest('nav-admin-settings')?.tagName).toBe('A');
         expect(navTest('nav-admin-settings')?.getAttribute('href')).toBe(
@@ -801,9 +819,12 @@ describe('AppSidebar izin induk dan anak dievaluasi sendiri (D-262)', () => {
         expect(navTest('nav-admin-whatsapp')?.getAttribute('href')).toBe(
             '/admin/whatsapp',
         );
+        expect(navTest('nav-admin-treatments')?.getAttribute('href')).toBe(
+            '/admin/treatments',
+        );
         expect(navTest('nav-admin-tooth-conditions')).toBeNull();
         expect(navTest('nav-admin-consent-texts')).toBeNull();
-        expect(menuIds()).toHaveLength(12);
+        expect(menuIds()).toHaveLength(13);
     });
 
     it('D-891: admin tanpa branches.manage maupun whatsapp.manage tidak melihat WhatsApp', () => {

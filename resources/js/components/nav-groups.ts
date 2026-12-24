@@ -21,6 +21,7 @@ import {
     settingsNavItem,
     staffPatientsNavItem,
     toothConditionsNavItem,
+    treatmentsNavItem,
     usersNavItem,
     visitsNavItem,
     walkInNavItem,
@@ -188,7 +189,7 @@ function doctorEntries(access: NavAccess): NavEntry[] {
         : [];
 }
 
-// Admin cabang membuka Pengaturan sistem dengan satu anak WhatsApp [D-891].
+// Admin cabang membuka Pengaturan sistem dengan anak Bank tindakan dan WhatsApp [D-891, D-1004].
 const isBranchAdmin = (access: NavAccess) =>
     hasRole(access, 'admin') && can(access, branchesNavItem.permission);
 
@@ -205,10 +206,12 @@ function adminEntries(access: NavAccess): NavEntry[] {
             settingsNavItem,
             can(access, settingsNavItem.permission) || isBranchAdmin(access),
             [
-                ...visibleBy(access, [
-                    toothConditionsNavItem,
-                    consentTextsNavItem,
-                ]),
+                ...visibleBy(access, [toothConditionsNavItem]),
+                ...(can(access, treatmentsNavItem.permission) ||
+                isBranchAdmin(access)
+                    ? [treatmentsNavItem]
+                    : []),
+                ...visibleBy(access, [consentTextsNavItem]),
                 ...(can(access, whatsappNavItem.permission) ||
                 isBranchAdmin(access)
                     ? [whatsappNavItem]

@@ -37,7 +37,7 @@ const FOOTER_PICK_FIRST = '() => { document.querySelector(\'[data-slot="popover-
  */
 const FOOTER_VIEWPORTS = [[390, 844], [390, 667], [390, 900], [768, 1024], [1440, 900]];
 
-/** Jarak kalender ke tepi layar di sisi atas dan bawah (`POPOVER_EDGE_PADDING` di `date-field.tsx`, D-771). */
+/** Jarak kalender ke tepi layar di sisi atas dan bawah (`POPOVER_EDGE_PADDING` di `lib/popover-collision.ts`, D-771). */
 const FOOTER_EDGE_PX = 16;
 
 /** Jarak kalender ke tombol isian (`sideOffset` bawaan `ui/popover.tsx`). */

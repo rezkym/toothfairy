@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: halaman dan komponen rekam medis (kunjungan, permintaan perubahan, delegasi, lampiran, kontrol, riwayat pasien), teks UI khusus domain, keadaan kosong/galat, dan perilaku responsif. |
-| Sumber kebenaran | `resources/js/pages/staff/{visits/show,change-requests/index,delegations/index}.tsx`, `resources/js/pages/patient/{visits/index,visits/show,follow-ups/index}.tsx`, `resources/js/components/{visits,change-requests,delegations,follow-ups,medical-files,visits-history}/`, `resources/js/components/patients/patient-tabs.tsx`, `resources/js/components/form-sheet.tsx` |
+| Sumber kebenaran | `resources/js/pages/staff/{visits/show,change-requests/index,delegations/index}.tsx`, `resources/js/pages/patient/{visits/index,visits/show,follow-ups/index}.tsx`, `resources/js/components/{visits,change-requests,delegations,follow-ups,medical-files,visits-history}/`, `resources/js/components/patients/patient-tabs.tsx`, `resources/js/components/form-sheet.tsx`, `resources/js/pages/admin/treatments.tsx`, `resources/js/components/admin/treatment-{table,sheet,filters,actions-context}.tsx`, `resources/js/components/multi-combobox.tsx` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [data.md](data.md) · [tests.md](tests.md) · [../07-odontogram/ui.md](../07-odontogram/ui.md) · [../08-assistant-calendar/ui.md](../08-assistant-calendar/ui.md) · [../../design/04-components/README.md](../../design/04-components/README.md) · [../../design/05-ux-writing.md](../../design/05-ux-writing.md) |
 
@@ -20,6 +20,7 @@ Token warna, ukuran, bentuk komponen dasar (tombol, kartu, alert, tab pill, Data
 | `patient.visits.show` | `pages/patient/visits/show.tsx` | `Kunjungan {tanggal}` | Pasien |
 | `patient.follow-ups.index` | `pages/patient/follow-ups/index.tsx` | `Jadwal kontrol` | Pasien |
 | `staff.patients.show` (tab klinis) | `pages/staff/patients/show.tsx` dengan `components/patients/patient-tabs.tsx` | milik halaman pasien | Petugas dengan izin klinis |
+| `admin.treatments.index` | `pages/admin/treatments.tsx` | `Bank tindakan` | Superadmin dan Admin cabang; dokter, asisten, pasien, dan Admin tanpa cabang: 403 |
 
 Nama route, gerbang, dan props tiap halaman ada di [backend.md](backend.md). Halaman profil pasien dan layoutnya dimiliki domain pasien; domain ini hanya memiliki isi tab Kunjungan, Lampiran, dan Kontrol (bagian 2.7). Kartu "Kontrol berikutnya" di Beranda pasien memakai komponen `components/follow-ups/next-follow-up-card.tsx` (bagian 3).
 
@@ -197,3 +198,72 @@ Dicek pada lebar 390, 768, dan 1440px.
 | 1440px (desktop) | h1 di dalam halaman (mulai 1024px); header kunjungan satu baris dengan tombol "Cetak PDF" di kanan; isi tab dalam lebar konten maksimum layout aplikasi. |
 
 Kontras dan fokus keyboard mengikuti [design/04-components](../../design/04-components/README.md): cincin fokus 2px `--ring` berjarak 2px pada tab pill dan semua kontrol; urutan tab keyboard mengikuti urutan visual.
+
+## 7. Bank tindakan (`admin/treatments`)
+
+Halaman pengelolaan daftar tindakan. Aturan hak dan nama ada di [spec-bank-tindakan.md](spec-bank-tindakan.md); route dan props di [backend.md §9](backend.md#9-bank-tindakan). Item menunya ada di [design/03-layout-navigation-sidebar.md](../../design/03-layout-navigation-sidebar.md) §2.1.
+
+### 7.1 Susunan
+
+Dari atas ke bawah:
+
+1. **Header:** h1 "Bank tindakan" (mulai 1024px) dan tombol utama "Tambah tindakan" di kanan (ikon `Plus`; penuh lebar dan 44px di ponsel, 40px mulai 768px). Tombol hanya ada bila pengguna boleh menambah (`can_create`).
+2. **Kalimat penjelas** (teks abu, selebar bacaan), menurut role pengguna. Akun dengan role Superadmin dan Admin memakai kalimat Superadmin.
+3. **Saringan "Cabang"** (hanya Superadmin): "Semua cabang" atau satu cabang, ditulis ke URL sebagai `branch_id`, dengan tombol "Reset" bila tersaring. Memilih cabang menampilkan semua tindakan yang berlaku di sana: tindakan semua cabang ditambah tindakan cabang itu. Galat `branch_id` dari server tampil di bawah pilihan.
+4. **Tabel** (Data Table tanpa cari, urut, paginasi, dan pilih baris).
+
+Sesudah menambah atau mengubah, halaman kembali ke daftar tanpa saringan.
+
+Di ponsel, bila paling sedikit satu baris di daftar bisa diubah, kolom tombol berlebar tetap di semua baris sehingga badge status lurus; bila tidak ada, kolom itu tidak memakan ruang.
+
+### 7.2 Kolom
+
+| Kolom | Isi | Ponsel |
+|---|---|---|
+| Nama | nama tindakan; nama panjang membungkus | baris 1 kiri |
+| Asal | "Bawaan", "Tambahan Superadmin", atau "Tambahan cabang" (teks abu, bukan badge) | baris 2 |
+| Berlaku di | "Semua cabang" atau nama cabang | baris 3, didahului "Berlaku di:" |
+| Status | badge success "Aktif" atau neutral "Nonaktif" | baris 1 kanan |
+| Aksi (judul hanya untuk pembaca layar) | tombol "Ubah" bernama "Ubah {nama}" (44px di ponsel, 32px mulai 768px); tidak ada bila baris tidak boleh diubah | kolom kanan, tiga baris |
+
+### 7.3 Panel
+
+`FormSheet` dengan tombol "Simpan" dan "Kembali". Setelah ditutup, fokus kembali ke tombol pembukanya. Setelah simpan gagal, fokus pindah ke isian galat pertama.
+
+| Keadaan panel | Isian |
+|---|---|
+| Tambah tindakan | "Nama tindakan" (paling panjang 100 karakter). "Cabang" hanya bila pengguna memegang lebih dari satu cabang aktif: tanpa pilihan awal, placeholder "Pilih cabang". Dengan satu cabang, server memakainya tanpa isian. Superadmin tidak memilih cabang. Tindakan baru selalu aktif, jadi tidak ada kotak centang. |
+| Ubah tindakan {nama} | "Nama tindakan" dan kotak centang "Tindakan aktif" |
+| Ubah tindakan bawaan | "Nama tindakan" hanya-baca dengan bantuan "Nama tindakan bawaan tidak bisa diganti." (nilainya tidak dikirim) dan kotak centang "Tindakan aktif" |
+
+Menonaktifkan tidak memakai dialog konfirmasi. Tidak ada aksi hapus. Galat nama bentrok tampil di bawah "Nama tindakan"; saat mengaktifkan kembali nama yang sudah dipakai, galatnya tampil di bawah kotak centang.
+
+### 7.4 Teks
+
+| Tempat | Teks |
+|---|---|
+| Judul halaman, judul tab, menu | Bank tindakan |
+| Penjelas, Superadmin | Tindakan yang bisa dipilih dokter. Tindakan yang Anda tambahkan berlaku di semua cabang. |
+| Penjelas, Admin cabang | Tindakan yang bisa dipilih dokter. Tindakan yang Anda tambahkan hanya berlaku di cabang Anda. |
+| Tombol dan judul panel tambah | Tambah tindakan |
+| Judul panel ubah | Ubah tindakan {nama} |
+| Label isian | Nama tindakan; Cabang; Tindakan aktif |
+| Placeholder cabang | Pilih cabang |
+| Bantuan status | Tindakan nonaktif tidak bisa dipilih lagi, tetapi tetap tampil di rekam medis yang sudah memakainya. |
+| Bantuan nama bawaan | Nama tindakan bawaan tidak bisa diganti. |
+| Daftar kosong | Belum ada tindakan. Tambah tindakan agar dokter bisa memilihnya. |
+| Tombol panel | Simpan; Kembali |
+
+Pesan galat dan toast datang dari server ([backend.md §9](backend.md#9-bank-tindakan)).
+
+### 7.5 Keadaan
+
+- **Memuat:** daftar datang bersama halaman; tombol "Simpan" menunjukkan proses saat menyimpan.
+- **Kosong:** tabel dan judul kolom tetap tampil dengan satu baris berisi teks daftar kosong.
+- **Galat validasi:** di bawah isian terkait (`aria-invalid` dan `aria-describedby`).
+- **Tanpa izin:** halaman galat 403 bersama.
+
+### 7.6 Responsif
+
+Dicek pada 390, 768, dan 1440px: tanpa gulir mendatar halaman. Di ponsel tabel menjadi daftar tiga baris, tombol utama penuh lebar, dan panel penuh layar dari bawah; mulai 768px panel dari kanan.
+

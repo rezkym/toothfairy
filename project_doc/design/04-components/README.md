@@ -13,7 +13,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 
 | Berkas | Isi |
 |---|---|
-| [01-buttons-forms.md](01-buttons-forms.md) | Tombol, toggle, isian, pilihan, saklar, kolom cari, isian tanggal formulir, tata letak formulir |
+| [01-buttons-forms.md](01-buttons-forms.md) | Tombol, toggle, isian, pilihan, saklar, kolom cari, isian tanggal formulir, tata letak formulir, kotak pilihan banyak |
 | [02-cards-alerts-badges.md](02-cards-alerts-badges.md) | Kartu, alert, badge dan peta tone status, indikator kesegaran, pil perhatian |
 | [03-tables-lists.md](03-tables-lists.md) | Tabel dasar dan daftar baris |
 | [04-data-table.md](04-data-table.md) | Data Table: bar atas, filter, pemilih tanggal, urutan, paginasi, keadaan kosong |
@@ -33,6 +33,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 | SearchField | [01](01-buttons-forms.md) §8 |
 | DatePickerFilter, DateRangeFilter, Kalender | [04](04-data-table.md) §Pemilih tanggal |
 | DateField, SingleDateCalendar, TimeInput (isian tanggal dan jam formulir) | [01](01-buttons-forms.md) §9 |
+| Command, MultiCombobox | [01](01-buttons-forms.md) §12 |
 | TextLink | [01](01-buttons-forms.md) §10 |
 | RowOpenButton | [03](03-tables-lists.md) §Aksi baris |
 | ExpandableText | [03](03-tables-lists.md) §Tampilkan selengkapnya |
@@ -61,7 +62,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 | Tabs | [../03-layout-navigation-tab.md](../03-layout-navigation-tab.md) §Tab bergaris |
 | Sidebar, menu bersarang, rel sidebar, Breadcrumb, kerangka halaman | [../03-layout-navigation-sidebar.md](../03-layout-navigation-sidebar.md) §2.1 Sidebar (sidebar, menu bersarang, rel sidebar); [../03-layout-navigation.md](../03-layout-navigation.md) (Breadcrumb, kerangka halaman) |
 
-Istilah komponen yang didefinisikan di kelompok ini (Lonceng, Panel notifikasi, Pil perhatian, Kartu info, Kartu angka, Daftar label–nilai, Pemicu Select membungkus) ditunjuk satu baris per istilah di indeks istilah [../../README.md](../../README.md); definisinya hanya ada di berkas kelompok di atas.
+Istilah komponen yang didefinisikan di kelompok ini (Lonceng, Panel notifikasi, Pil perhatian, Kartu info, Kartu angka, Daftar label–nilai, Pemicu Select membungkus, Kotak pilihan banyak) ditunjuk satu baris per istilah di indeks istilah [../../README.md](../../README.md); definisinya hanya ada di berkas kelompok di atas.
 
 ## 3. Komponen milik domain
 
@@ -123,7 +124,7 @@ Setiap butir menyatakan aturan yang disetujui, keadaan kode saat ini, dan bahwa 
 
 - **Primitif paginasi kit.** Aturan, keadaan kode, dan pekerjaan terpisah: [04-data-table.md](04-data-table.md) §Paginasi.
 - **Varian kit tak terpakai.** Aturan: varian dan ekspor kit yang tak terpakai dihapus beserta test khususnya; varian bawaan Badge dipertahankan. Button `secondary` (`ui/button.tsx:18–19`) dipertahankan karena terdaftar di kit dan dipakai penanda pilihan cepat aktif di `date-filter-popover.tsx:98–100` ([01-buttons-forms.md](01-buttons-forms.md) §1 Varian kit yang tak terpakai). Keadaan kode yang masih ada dan dihapus: Badge `secondary`, `destructive`, `outline` (`ui/badge.tsx:14–19`) dan `SidebarRail` (`ui/sidebar.tsx:317–330,763`). Badge varian bawaan dipakai penanda "Baru" di kotak kalender (`assistant-calendar/appointment-card.tsx:155–158`). Rel sidebar milik [../03-layout-navigation-sidebar.md](../03-layout-navigation-sidebar.md). Penerapan di kode belum dilakukan: [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah).
-- **Ukuran arbitrer kit.** Aturan disetujui: ukuran arbitrer di komponen kit diganti padanan skala yang setara, atau token bernama bila pemeriksaan visual menuntut ukuran tetap. Keadaan kode: `ui/tooltip.tsx:49` (`rounded-[2px]`), `ui/checkbox.tsx:15` (`rounded-[4px]`), `ui/select.tsx:68` dan `ui/dropdown-menu.tsx:43,231` (`min-w-[8rem]`). `ui/sidebar.tsx:329` (`w-[2px]`) ada di dalam `SidebarRail` dan dihapus bersama komponen itu, tidak diganti token. Ukuran berikut belum tercakup temuan asal: `ui/dialog.tsx:58` (`max-w-[calc(100%-2rem)]`), lebar dan tinggi berbasis variabel Radix di `ui/select.tsx:85`, dan `ui/sidebar.tsx:240,249,250,253`; apakah masuk lingkup aturan atau dikecualikan karena mengikuti elemen lain belum diputuskan ([OQ-154](../../09-open-items.md#oq-154)). Penerapan di kode belum dilakukan: [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Aturan per komponen: [01-buttons-forms.md](01-buttons-forms.md) §4 dan §6.
+- **Ukuran arbitrer kit.** Aturan disetujui: ukuran arbitrer di komponen kit diganti padanan skala yang setara, atau token bernama bila pemeriksaan visual menuntut ukuran tetap. Keadaan kode: `ui/tooltip.tsx:49` (`rounded-[2px]`), `ui/checkbox.tsx:15` (`rounded-[4px]`), `ui/select.tsx:69` dan `ui/dropdown-menu.tsx:43,231` (`min-w-[8rem]`). `ui/sidebar.tsx:329` (`w-[2px]`) ada di dalam `SidebarRail` dan dihapus bersama komponen itu, tidak diganti token. Ukuran berikut belum tercakup temuan asal: `ui/dialog.tsx:58` (`max-w-[calc(100%-2rem)]`), lebar dan tinggi berbasis variabel Radix di `ui/select.tsx:91`, dan `ui/sidebar.tsx:240,249,250,253`; apakah masuk lingkup aturan atau dikecualikan karena mengikuti elemen lain belum diputuskan ([OQ-154](../../09-open-items.md#oq-154)). Penerapan di kode belum dilakukan: [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Aturan per komponen: [01-buttons-forms.md](01-buttons-forms.md) §4 dan §6.
 - **Notasi token dan kelas tata letak.** Aturan: lihat bagian 4, butir notasi ukuran; bentuk berumus diganti kelas standar bila setara. Keadaan kode: tiga contoh di bagian 4 masih berumus.
 - **Keadaan kosong.** Aturan umum tanpa ilustrasi dengan satu pengecualian animasi Data Table: [05-overlays-feedback.md](05-overlays-feedback.md) §8.
 

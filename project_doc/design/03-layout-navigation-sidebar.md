@@ -72,15 +72,15 @@ Dikunci `app-sidebar-nested.test.tsx` (pohon, buka-tutup, aktif, izin) dan `test
 | Pasien | Beranda, Daftar, Keluarga, Riwayat ▸ Kontrol | 4 | 5 | Pasien |
 | Asisten | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien ▸ Permintaan perubahan, Jadwal ▸ Sesi, Laporan, Delegasi, Audit log | 9 | 11 | Hari ini, Praktik |
 | Dokter (tanpa Daftar walk-in) | Dashboard, Persetujuan, Antrean, Pasien ▸ Permintaan perubahan, Jadwal ▸ Sesi, Laporan, Asisten ▸ Delegasi, Audit log | 8 | 11 | Hari ini, Praktik |
-| Admin cabang | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien, Jadwal ▸ Sesi, Laporan, Pengguna, Cabang ▸ Dokter, Pengaturan sistem ▸ WhatsApp, Audit log | 11 | 14 | Hari ini, Praktik, Administrasi |
-| Superadmin | Dashboard, Laporan, Pengguna, Cabang ▸ Dokter, Pengaturan sistem ▸ (Kondisi gigi, Teks persetujuan, WhatsApp), Audit log | 6 | 10 | Administrasi |
+| Admin cabang | Dashboard, Persetujuan, Antrean, Daftar walk-in, Pasien, Jadwal ▸ Sesi, Laporan, Pengguna, Cabang ▸ Dokter, Pengaturan sistem ▸ (Bank tindakan, WhatsApp), Audit log | 11 | 15 | Hari ini, Praktik, Administrasi |
+| Superadmin | Dashboard, Laporan, Pengguna, Cabang ▸ Dokter, Pengaturan sistem ▸ (Kondisi gigi, Bank tindakan, Teks persetujuan, WhatsApp), Audit log | 6 | 11 | Administrasi |
 | Admin tanpa cabang, akun tanpa role | Dashboard (menuju `/dashboard`, halaman keterangan akun) | 1 | 1 | tanpa judul |
 | Asisten saat onboarding | hanya "Onboarding" | 1 | 1 | tanpa judul |
 
-- Admin cabang membuka kuota cabangnya dari Pengaturan sistem. Satu-satunya anak menu itu adalah WhatsApp. Kondisi gigi, Teks persetujuan, menu klinis, Asisten dan Delegasi tidak tampil.
+- Admin cabang membuka kuota cabangnya dari Pengaturan sistem. Anak menu itu adalah Bank tindakan dan WhatsApp. Kondisi gigi, Teks persetujuan, menu klinis, Asisten dan Delegasi tidak tampil.
 - **Hak Admin cabang untuk WhatsApp.**
   - Admin cabang mengelola nomor cabangnya. Superadmin mengelola semua nomor. Lihat [hak per aksi](../domains/12-whatsapp-service/spec.md) §2.
-  - Item WhatsApp tampil bagi pemegang `whatsapp.manage` atau role `admin` dengan `branches.manage` (`resources/js/components/nav-groups.ts:191–218`). Role Admin tetap tidak memegang `whatsapp.manage`.
+  - Item WhatsApp tampil bagi pemegang `whatsapp.manage` atau role `admin` dengan `branches.manage` (`resources/js/components/nav-groups.ts:193–218`). Role Admin tetap tidak memegang `whatsapp.manage`.
 - Hak Admin cabang di luar WhatsApp (membuat akun dokter dan asisten, menambah dokter dan menghubungkannya ke cabangnya, mengubah zona waktu, status, dan jam buka cabangnya, mengundang asisten) sudah berlaku di kode ([../domains/02-access-organization/spec.md](../domains/02-access-organization/spec.md#43-admin-cabang), D-627, D-628). Hak itu memakai halaman Cabang, Dokter, dan Pengguna yang sudah ada tanpa item menu baru (D-546).
 - Dokter dan asisten memegang `audit-log.view` (lingkup praktik), sehingga "Audit log" tampil bagi mereka sebagai item terakhir. Superadmin tidak punya menu kerja harian (Persetujuan, Antrean dan seterusnya).
 - Akun ganda mendapat satu item per jalur: dokter dan asisten mendapat satu "Permintaan perubahan" dan satu "Delegasi" (jalur dokter); pasien dan petugas mendapat satu grup "Pasien" berurutan: item pasien-akun lalu "Pasien" petugas.
@@ -112,6 +112,7 @@ Dikunci `app-sidebar-nested.test.tsx` (pohon, buka-tutup, aktif, izin) dan `test
 | | ▸ Dokter → `admin/doctors` | `Stethoscope` | `nav-admin-doctors` | `branches.manage` |
 | | Pengaturan sistem → `admin/settings` | `SlidersHorizontal` | `nav-admin-settings` | `settings.manage`, atau role `admin` dengan `branches.manage` |
 | | ▸ Kondisi gigi → `admin/tooth-conditions` | `Smile` (lucide tidak punya ikon gigi) | `nav-admin-tooth-conditions` | `settings.manage` |
+| | ▸ Bank tindakan → `admin/treatments` | `BriefcaseMedical` | `nav-admin-treatments` | `settings.manage`, atau role `admin` dengan `branches.manage` |
 | | ▸ Teks persetujuan → `admin/consent-texts` (aktif juga di `/admin/consent-texts/{id}`) | `ScrollText` | `nav-admin-consent-texts` | `consent-texts.manage` |
 | | ▸ WhatsApp → `admin/whatsapp` (aktif juga di `/admin/whatsapp/…`) | `MessageCircle` | `nav-admin-whatsapp` | `whatsapp.manage` atau role `admin` dengan `branches.manage` |
 | | Audit log → `admin/audit-log` | `FileClock` | `nav-admin-audit-log` | `audit-log.view`, tanpa syarat role |
@@ -174,4 +175,5 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-546 — hak Admin cabang atas cabangnya dimiliki domain 02 dan menu untuknya belum dirancang; alasan: yang disetujui user hanya hak, bukan menu atau layar baru.
 - D-439 — hak berasal dari role dan lingkup, izin langsung per akun dihapus (disepakati user di sesi diskusi hak akses); alasan tidak tertulis. Sudah di kode (§2.1 "Keadaan kode ≠ aturan hak").
 - D-481 — Admin cabang boleh melihat status, memindai QR, menyambung ulang, menghapus sesi dan melihat antrean pemberitahuan WhatsApp cabangnya, sebagai pengecualian atas "WhatsApp hanya Superadmin"; keputusan ini sendiri tidak memberi hak di luar WhatsApp (hak lain: D-546); alasan: user ingin setiap cabang menyiapkan nomor WhatsApp-nya sendiri.
-- D-891 — Admin cabang melihat WhatsApp sebagai satu-satunya anak Pengaturan sistem. User memilih jalur yang sama dengan Superadmin pada 19 Des 2026. Hak halaman kuota tetap.
+- D-891 — Admin cabang melihat WhatsApp sebagai satu-satunya anak Pengaturan sistem. User memilih jalur yang sama dengan Superadmin pada 19 Des 2026. Hak halaman kuota tetap. Diubah D-1004.
+- D-1004 — Bank tindakan menjadi anak Pengaturan sistem sesudah Kondisi gigi, tampil bagi pemegang `settings.manage` atau role `admin` dengan `branches.manage`, karena keduanya mengelola bank tindakan; ikonnya `BriefcaseMedical` karena `ListChecks` sudah dipakai Persetujuan.

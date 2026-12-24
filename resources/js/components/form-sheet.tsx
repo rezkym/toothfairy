@@ -110,7 +110,7 @@ export function FormSheet({
                 }
             >
                 <SheetHeader className="gap-1 p-4 pr-14 md:p-6 md:pr-14">
-                    <SheetTitle className="text-xl font-semibold">
+                    <SheetTitle className="text-xl font-semibold break-words">
                         {title}
                     </SheetTitle>
                     {description && (

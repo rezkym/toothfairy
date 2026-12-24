@@ -126,9 +126,9 @@ it('P7: login, ganti password, dan reset OTP pengguna tidak tampil bagi Admin; a
     expect(viewerLogIds($this->adminA))->toEqualCanonicalizing($shown);
 });
 
-it('P7: log di luar P7 (patients, reports, system-settings, consents, whatsapp) tidak tampil bagi Admin walau ada baris penghubung', function () {
+it('P7: log di luar P7 (patients, reports, system-settings, consents, whatsapp, treatments) tidak tampil bagi Admin walau ada baris penghubung', function () {
     $ids = [];
-    foreach ([['patients', 'move_patient_to_account'], ['reports', 'export_operational_report'], ['system-settings', 'update_system_setting'], ['consents', 'publish_consent_text'], ['whatsapp', 'reset_whatsapp_pairing']] as [$name, $description]) {
+    foreach ([['patients', 'move_patient_to_account'], ['reports', 'export_operational_report'], ['system-settings', 'update_system_setting'], ['consents', 'publish_consent_text'], ['whatsapp', 'reset_whatsapp_pairing'], ['treatments', 'create_treatment']] as [$name, $description]) {
         $ids[] = logRow($name, $description, ['branch_id' => $this->a->id]);
         DB::table('activity_log_branches')->insert(['activity_log_id' => end($ids), 'branch_id' => $this->a->id]);
     }
@@ -174,13 +174,13 @@ it('Q3, D-244 (6): catatan hak akses akun Admin lain di cabang yang sama tampil,
 
 // ---------------------------------------------------------------- filter jenis log
 
-it('P7, D-439, D-555, D-581: opsi filter jenis log Admin hanya jenis P7 tanpa medical-*; Superadmin kini 15 jenis (D-600); pemegang non-Admin 403', function () {
+it('P7, D-439, D-555, D-581: opsi filter jenis log Admin hanya jenis P7 tanpa medical-*; Superadmin kini 16 jenis (D-600, D-1001); pemegang non-Admin 403', function () {
     $holder = User::factory()->withCurrentConsent()->create()->givePermissionTo('audit-log.view');
 
     $admin = collect($this->actingAs($this->adminA)->get('/admin/audit-log')->inertiaProps('options')['log_names'])->pluck('value')->all();
 
     expect($admin)->toEqualCanonicalizing(['access', 'medical-edit-rights', 'schedules', 'appointments', 'doctor-settings', 'branches', 'auth'])
-        ->and(collect($this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(15)
+        ->and(collect($this->actingAs($this->superadmin)->get('/admin/audit-log')->inertiaProps('options')['log_names']))->toHaveCount(16)
         ->and($this->actingAs($holder)->get('/admin/audit-log')->status())->toBe(403);
 });
 

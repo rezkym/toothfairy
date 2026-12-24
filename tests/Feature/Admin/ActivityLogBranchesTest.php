@@ -182,7 +182,8 @@ it('Q1, D-244 (5): log di luar P7 tidak diberi baris walau punya cabang di prope
     'login' => ['auth', 'login'], 'change_password' => ['auth', 'change_password'], 'reset_password' => ['auth', 'reset_password'],
     'patients' => ['patients', 'update_patient_identity'], 'reports' => ['reports', 'export_operational_report'],
     'system-settings' => ['system-settings', 'update_system_setting'], 'consents' => ['consents', 'publish_consent_text'],
-    'tooth-conditions' => ['tooth-conditions', 'create_tooth_condition'], 'whatsapp' => ['whatsapp', 'reset_whatsapp_pairing'],
+    'tooth-conditions' => ['tooth-conditions', 'create_tooth_condition'], 'treatments' => ['treatments', 'create_treatment'],
+    'whatsapp' => ['whatsapp', 'reset_whatsapp_pairing'],
 ]);
 
 it('D-242 3d, D-244 (5): medical-records dan medical-files TIDAK PERNAH diberi baris, walau properti memuat cabang dan sesinya jelas', function (string $logName, string $description) {

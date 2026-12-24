@@ -3,9 +3,9 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: tabel, kolom, indeks, relasi (beserta aksi hapus), invarian, urutan penguncian, dan seeder/factory milik domain rekam medis. |
-| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`, `013011`, `013012`, `013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
+| Sumber kebenaran | `database/migrations/2026_11_11_090000_create_visits_table.php`, `2026_11_12_013010`, `013011`, `013012`, `013015` (rekam medis, visibilitas, permintaan perubahan, tindak lanjut), `2026_11_08_063002_create_medical_edit_delegations_table.php`, `2026_11_12_130000_create_medical_edit_delegation_requests_table.php`, `2026_11_07_112312_create_media_table.php`, `2026_12_24_200000_create_treatments_table.php`, `app/Models/Treatment.php`, `app/Models/{Visit,MedicalRecord,MedicalRecordVisibility,MedicalChangeRequest,MedicalEditDelegation,MedicalEditDelegationRequest,FollowUp}.php`, `database/factories/`, `database/seeders/` |
 | Diselaraskan pada | `52c8d6b` |
-| Baca bersama | [spec.md](spec.md) · [backend.md](backend.md) · [tests.md](tests.md) · [../07-odontogram/data.md](../07-odontogram/data.md) · [../01-auth-account/data.md](../01-auth-account/data.md) · [../05-queue/data.md](../05-queue/data.md) · [../02-access-organization/data.md](../02-access-organization/data.md) · [../../03-data-model.md](../../03-data-model.md) |
+| Baca bersama | [spec.md](spec.md) · [spec-bank-tindakan.md](spec-bank-tindakan.md) · [backend.md](backend.md) · [tests.md](tests.md) · [../07-odontogram/data.md](../07-odontogram/data.md) · [../01-auth-account/data.md](../01-auth-account/data.md) · [../05-queue/data.md](../05-queue/data.md) · [../02-access-organization/data.md](../02-access-organization/data.md) · [../../03-data-model.md](../../03-data-model.md) |
 
 Aturan umum DB (tipe waktu, enum sebagai string, `restrictOnDelete`) ada di [03-data-model](../../03-data-model.md#1-aturan-db-umum). File ini hanya memuat yang khusus domain rekam medis.
 
@@ -310,6 +310,41 @@ Factory (`database/factories/`):
 
 Seeder:
 
-- `DatabaseSeeder` memanggil seeder dasar (peran dan permission, klinik, kondisi gigi, teks persetujuan, pengaturan sistem) dan, hanya di lingkungan `local`, `testing`, `staging`, `DemoDataSeeder` (identitas demo; bukan data klinis). Seeder demo tidak berjalan di production.
+- `DatabaseSeeder` memanggil seeder dasar (peran dan permission, klinik, kondisi gigi, [bank tindakan](#64-seeder-dan-factory), teks persetujuan, pengaturan sistem) dan, hanya di lingkungan `local`, `testing`, `staging`, `DemoDataSeeder` (identitas demo; bukan data klinis). Seeder demo tidak berjalan di production.
 - `NearNowScheduleSeeder` (dijalankan manual, bukan dari `DatabaseSeeder`; hanya `local`, `testing`, `staging`) memuat data uji jadwal dekat sekarang. Bagian klinisnya: `NearNowAppointmentFlow` menyelesaikan pendaftaran hari ini lewat aksi biasa (`SaveMedicalRecord`, `SaveOdontogram`) dengan isi dari `NearNowMedicalCases`, dan `NearNowVisitHistory` membuat riwayat per dokter aktif: sampai 4 kunjungan Selesai (`VISITS_PER_DOCTOR = 4`) dengan catatan medis lengkap dan odontogram, ditambah 1 pendaftaran Tidak Hadir tanpa kunjungan (`NO_SHOWS_PER_DOCTOR = 1`). Pemilik seeder: [03-schedule-sessions](../03-schedule-sessions/data.md) dan [04-booking](../04-booking/data.md); bagian klinis ditautkan dari sini.
 - Pola factory dan fixture umum: [06-testing-konvensi](../../06-testing-konvensi.md#factory-dan-data-uji). Pola uji khusus domain (No. RM paralel): [tests.md §3](tests.md#3-pola-khusus-domain).
+
+## 6. Bank tindakan
+
+Aturan bisnis: [spec-bank-tindakan.md](spec-bank-tindakan.md).
+
+### 6.1 Tabel `treatments`
+
+| Kolom | Tipe | Catatan |
+|---|---|---|
+| `id` | bigint | PK |
+| `code` | `varchar(40)`, boleh kosong | unik; kode tetap tindakan bawaan |
+| `branch_id` | boleh kosong | FK `branches`, `restrictOnDelete`; kosong = berlaku di semua cabang |
+| `name` | `varchar(100)` | collation `utf8mb4_unicode_ci` |
+| `sort_order` | `unsignedSmallInteger` | urutan tampil |
+| `is_active` | boolean | bawaan `true` |
+| `active_scope` | `unsignedBigInteger`, boleh kosong | kolom virtual `case when is_active then coalesce(branch_id, 0) end`; hanya untuk indeks |
+| `created_at`, `updated_at` | timestamp | |
+
+Indeks: unik `code`; unik (`active_scope`, `name`); indeks FK `branch_id`. Model `Treatment`; asal (`TreatmentOrigin`: `built_in` bila `code` terisi, `superadmin` bila `code` dan `branch_id` kosong, `branch` bila `branch_id` terisi) diturunkan dari kolom, tidak disimpan. `active_scope` tidak diisi aplikasi dan tidak dikirim ke halaman atau catatan aktivitas.
+
+### 6.2 Invarian
+
+- Tidak ada dua baris aktif bernama sama (huruf besar dan kecil dianggap sama) pada lingkup yang sama: indeks unik (`active_scope`, `name`). Baris nonaktif bernilai `NULL` pada `active_scope` sehingga boleh bernama sama.
+- Bentrok antar lingkup (tindakan semua cabang terhadap tindakan cabang) tidak terjangkau indeks; dijaga aplikasi di bawah kunci §6.3.
+- `code` dan `branch_id` tidak berubah setelah baris dibuat. `name` baris ber-`code` tidak berubah.
+- Baris tidak pernah dihapus; FK ke `branches` `restrictOnDelete`.
+
+### 6.3 Transaksi & locking
+
+Semua penulisan (`CreateTreatment`, `UpdateTreatment`, `SyncBuiltInTreatments`) berjalan dalam satu `DB::transaction` yang pernyataan pertamanya mengunci satu baris klinik (`clinics` urut `id`, `lockForUpdate`). Kunci ini membuat semua perubahan nama bergiliran; mengunci baris `treatments` saja tidak cukup saat belum ada baris. Sesudahnya `UpdateTreatment` membaca ulang barisnya dengan `lockForUpdate`, lalu pencarian bentrok membaca dengan kunci. Catatan aktivitas ditulis di transaksi yang sama.
+
+### 6.4 Seeder dan factory
+
+- `TreatmentSeeder` membaca `database/seeders/data/treatments.json` dan termasuk data inti `DatabaseSeeder`, setelah `ToothConditionSeeder`. Pada instalasi baru `sort_order` bernilai 0 sampai 24.
+- `TreatmentFactory`: bawaan = tindakan tambahan Superadmin (tanpa `code` dan `branch_id`, aktif); keadaan `builtIn()`, `forBranch()`, `inactive()`.
