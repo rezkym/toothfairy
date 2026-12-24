@@ -33,6 +33,7 @@ export function staffFollowUp(
         status: 'scheduled',
         status_label: 'Terjadwal',
         can_update: true,
+        version: 1,
         ...overrides,
     };
 }

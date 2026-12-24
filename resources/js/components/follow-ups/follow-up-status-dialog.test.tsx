@@ -28,6 +28,7 @@ afterEach(() => {
 function renderDialog(kind: 'complete' | 'cancel') {
     return render(
         <FollowUpStatusDialog
+            visitId={12}
             target={{ followUp: staffFollowUp(), kind }}
             patientName="Siti Aminah"
             open
@@ -58,7 +59,7 @@ describe('FollowUpStatusDialog (D-188, D-190)', () => {
         fireEvent.click(confirm);
         expect(patch).toHaveBeenCalledWith(
             '/staff/follow-ups/4',
-            { status: 'completed' },
+            { status: 'completed', base_version: 1 },
             expect.anything(),
         );
     });
@@ -82,7 +83,7 @@ describe('FollowUpStatusDialog (D-188, D-190)', () => {
         fireEvent.click(confirm);
         expect(patch).toHaveBeenCalledWith(
             '/staff/follow-ups/4',
-            { status: 'cancelled' },
+            { status: 'cancelled', base_version: 1 },
             expect.anything(),
         );
     });
@@ -106,8 +107,61 @@ describe('FollowUpStatusDialog (D-188, D-190)', () => {
         );
 
         act(() => {
-            options.onSuccess();
+            options.onSuccess(savedPage(4));
         });
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+});
+
+const VERSION_CONFLICT =
+    'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.';
+const UNCERTAIN =
+    'Belum pasti tersimpan. Salin isian Anda bila masih diperlukan, lalu muat ulang untuk memeriksanya.';
+
+function savedPage(followUpId: number) {
+    return {
+        flash: {
+            saved_version: {
+                kind: 'follow_up',
+                visit_id: 12,
+                tooth_number: null,
+                follow_up_id: followUpId,
+                version: 4,
+            },
+        },
+    };
+}
+
+const conflict = () =>
+    document.querySelector<HTMLElement>('[data-test="follow-up-status-error"]');
+
+// Harapan: domains/06-clinical-records/spec.md §4.18, ui.md §2.3 (D-985).
+describe('FollowUpStatusDialog: versi yang dipegang (PK-40, D-985)', () => {
+    function complete() {
+        fireEvent.click(screen.getByRole('button', { name: 'Tandai selesai' }));
+    }
+
+    it('tolakan versi tampil dengan "Muat ulang" dan dialog tetap terbuka', () => {
+        renderDialog('complete');
+        complete();
+        act(() => {
+            patch.mock.calls[0][2].onStart();
+            patch.mock.calls[0][2].onError({ base_version: VERSION_CONFLICT });
+            patch.mock.calls[0][2].onFinish();
+        });
+
+        expect(conflict()?.textContent).toBe(`${VERSION_CONFLICT}Muat ulang`);
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('sukses tanpa saved_version yang cocok tidak menutup dialog', () => {
+        renderDialog('complete');
+        complete();
+        act(() => {
+            patch.mock.calls[0][2].onSuccess({ flash: {} });
+        });
+
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(conflict()?.textContent).toBe(`${UNCERTAIN}Muat ulang`);
     });
 });

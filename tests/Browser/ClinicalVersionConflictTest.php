@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\MedicalRecords\SaveFollowUp;
 use App\Actions\MedicalRecords\SaveMedicalRecord;
 use App\Actions\MedicalRecords\SaveOdontogram;
 use App\Actions\Periodontal\SavePeriodontalTooth;
@@ -7,6 +8,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\DoctorBranch;
+use App\Models\FollowUp;
 use App\Models\MedicalRecord;
 use App\Models\OdontogramEntry;
 use App\Models\Patient;
@@ -228,4 +230,75 @@ it('PK-40, domains/06-clinical-records/ui.md §2.1: rekam medis yang sudah disim
         ->assertMissing('@medical-record-conflict')
         ->assertNoJavaScriptErrors();
     expect($record()->only('diagnosis', 'complaint', 'version'))->toBe(['diagnosis' => 'Pulpitis', 'complaint' => 'Gigi ngilu sejak kemarin', 'version' => 3]);
+})->with([390, 768, 1440]);
+
+/** Jadwal kontrol "Kontrol tambalan" 18 Nov 2036 milik dokter kunjungan. */
+function versionFollowUp(Visit $visit, User $doctorUser): FollowUp
+{
+    return app(SaveFollowUp::class)->handle($visit, null, ['due_on' => '2036-11-18', 'note' => 'Kontrol tambalan'], $doctorUser);
+}
+
+it('PK-40, domains/06-clinical-records/ui.md §2.3: ubah jadwal kontrol yang sudah diubah orang lain ditolak di sheet, "Muat ulang" lalu "Simpan" berhasil', function (int $width) {
+    [$doctorUser, $visit] = versionVisitFixture();
+    $followUp = versionFollowUp($visit, $doctorUser);
+    test()->actingAs($doctorUser);
+
+    $page = visit("/staff/visits/{$visit->id}?tab=follow-ups")->resize($width, 900)->refresh()->assertNoJavaScriptErrors()
+        ->click("@follow-up-edit-{$followUp->id}")
+        ->fill('#note', 'Ketikan dokter');
+
+    app(SaveFollowUp::class)->handle($visit, $followUp, ['note' => 'Diubah orang lain', 'base_version' => $followUp->version], $doctorUser);
+
+    $page->press('@save-follow-up-button')
+        ->assertSeeIn('@follow-up-status-error', VERSION_CONFLICT_TEXT)
+        ->assertScript('document.activeElement.dataset.test', 'follow-up-status-error')
+        ->assertValue('#note', 'Ketikan dokter');
+    assertMessageInView($page, 'follow-up-status-error');
+    expect($followUp->fresh()->note)->toBe('Diubah orang lain');
+
+    $page->click('[data-test="follow-up-status-error"] button:has-text("Muat ulang")')
+        ->assertMissing('@follow-up-status-error')
+        ->assertMissing('#note')
+        ->assertScript('window.location.search', '?tab=follow-ups')
+        ->assertSee('Diubah orang lain');
+    assertActiveTabFocused($page);
+
+    $page->click("@follow-up-edit-{$followUp->id}")
+        ->assertValue('#note', 'Diubah orang lain')
+        ->fill('#note', 'Ketikan dokter')
+        ->press('@save-follow-up-button')
+        ->assertMissing('#note')
+        ->assertNoJavaScriptErrors();
+    expect($followUp->fresh()->note)->toBe('Ketikan dokter');
+})->with([390, 768, 1440]);
+
+it('PK-40, domains/06-clinical-records/ui.md §2.3: "Tandai selesai" pada jadwal yang sudah diubah orang lain ditolak di dialog, sesudah "Muat ulang" berhasil', function (int $width) {
+    [$doctorUser, $visit] = versionVisitFixture();
+    $followUp = versionFollowUp($visit, $doctorUser);
+    test()->actingAs($doctorUser);
+    $openDialog = fn (mixed $page): mixed => $page->click("@follow-up-menu-{$followUp->id}")
+        ->click('[role="menuitem"]:has-text("Tandai selesai")')
+        ->assertPresent('@confirm-follow-up-status-button');
+
+    $page = $openDialog(visit("/staff/visits/{$visit->id}?tab=follow-ups")->resize($width, 900)->refresh()->assertNoJavaScriptErrors());
+
+    app(SaveFollowUp::class)->handle($visit, $followUp, ['note' => 'Diubah orang lain', 'base_version' => $followUp->version], $doctorUser);
+
+    $page->press('@confirm-follow-up-status-button')
+        ->assertSeeIn('@follow-up-status-error', VERSION_CONFLICT_TEXT)
+        ->assertScript('document.activeElement.dataset.test', 'follow-up-status-error');
+    assertMessageInView($page, 'follow-up-status-error');
+    expect($followUp->fresh()->status->value)->toBe('scheduled');
+
+    $page->click('[data-test="follow-up-status-error"] button:has-text("Muat ulang")')
+        ->assertMissing('@follow-up-status-error')
+        ->assertMissing('@confirm-follow-up-status-button')
+        ->assertSee('Diubah orang lain');
+    assertActiveTabFocused($page);
+
+    $openDialog($page)->press('@confirm-follow-up-status-button')
+        ->assertMissing('@confirm-follow-up-status-button')
+        ->assertMissing("@follow-up-menu-{$followUp->id}")
+        ->assertNoJavaScriptErrors();
+    expect($followUp->fresh()->status->value)->toBe('completed');
 })->with([390, 768, 1440]);
