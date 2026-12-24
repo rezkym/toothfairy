@@ -72,12 +72,14 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 | Kolom singkatan legenda memuat simbol 4 karakter tanpa meluap dan tidak menempel ke label | `StaffVisitOdontogramTest` | 390 / 768 / 1440 |
 | Admin kondisi gigi: pratinjau warna, tambah, ubah (sheet berisi nilai saat ini + peringatan berlaku surut, kode tetap), kotak centang "Kondisi aktif", sheet mengurung fokus + Esc + fokus kembali ke "Ubah", Enter membuka sheet, tanpa gulir horizontal, satu h1, kotak warna 16 px, daftar di ponsel (judul test "daftar dua baris"; tata letak sekarang empat baris, [ui.md](ui.md) §6), menu "Kondisi gigi" membuka halaman | `ToothConditionManagementFlowTest` | 390 / 768 / 1440 |
 | Halaman pasien: kontrol "Jenis gigi" dan urutan Tab | `PatientVisitsTest` | 390 / 768 / 1440 |
+| Simpan atas catatan yang sudah diubah orang lain (odontogram dan periodontal): pesan terlihat, isian tetap, data orang lain utuh, "Muat ulang" lalu simpan berhasil; pindah halaman saat antrean belum kosong tetap menyimpan kedua gigi | `ClinicalVersionConflictTest` | 390 / 768 / 1440 |
 
 Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test tampilan di atas (acuan: [design/06-accessibility.md](../../design/06-accessibility.md) §Keterbacaan, reflow, dan target sentuh).
 
 ### 2.3 Test komponen (Vitest)
 | Berkas | Yang dikunci |
 |---|---|
+| `odontogram-panel-save.test.tsx` | Satu antrean panel, nilai dan versi saat berangkat, antrean sesudah gagal jaringan dan sesudah panel dilepas, gigi ditolak atau belum pasti berhenti tersimpan, "Muat ulang" menunggu simpanan gigi lain ([spec.md](spec.md) §4.11) |
 | `odontogram-panel.test.tsx` | Pengalih "Jenis gigi", legenda "Keterangan", teks kosong; titik awal + alert info + label asal; entri kunjungan menang atas kondisi terakhir; "Simpan" → PUT set lengkap; galat 422 tampil di baris + alert; kondisi nonaktif |
 | `odontogram-panel-dentition.test.tsx` | Dua kelompok pil; pilihan jenis gigi tersimpan per pasien; "Kembali otomatis"; tanpa hak simpan |
 | `odontogram-panel-periodontal.test.tsx` | Garis gusi pudar tanpa data; pil tampilan dan lapisan; lapisan Perio/Dental; area biru hanya gigi berdata; panel probing dari pil, simpan otomatis; hanya-baca |

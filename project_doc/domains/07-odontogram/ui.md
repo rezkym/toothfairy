@@ -104,7 +104,8 @@ Pil tampilan/lapisan, pengalih rahang, kartu kondisi, kotak permukaan, serta kon
   | Berikutnya (`data-test="probing-next"`) | "Gigi {n}" bila ada gigi berikutnya; "Selesai" bila tidak ada | "Gigi berikutnya: {n}" atau "Gigi berikutnya" | Nonaktif (`disabled`) bila tidak ada gigi berikutnya; pada keadaan itu tombol berlabel "Selesai" dan juga nonaktif (`probing-footer.tsx:47–60`); menutup panel lewat tombol tutup di header |
 
   Urutan = urutan klinis gigi; gigi hilang dilewati (`periodontal-probing-order.ts`). Kata "Sebelumnya" di panel ini adalah label aksi khusus odontogram; larangan "Sebelumnya" untuk paginasi tabel ([design/05-ux-writing.md](../../design/05-ux-writing.md)) tidak berlaku di sini.
-- **Simpan otomatis per gigi** ([spec.md](spec.md) §4.5): status "Tersimpan otomatis saat angka diisi." → "Menyimpan…" → "Tersimpan." atau "Belum tersimpan. Periksa koneksi lalu coba lagi." + tombol "Coba lagi". Berpindah gigi atau menutup panel menyimpan yang tertunda lebih dulu.
+- **Simpan otomatis per gigi** ([spec.md](spec.md) §4.5): status "Tersimpan otomatis saat angka diisi." → "Menyimpan…" → "Tersimpan." atau "Belum tersimpan. Periksa koneksi lalu coba lagi." + tombol "Coba lagi". Berpindah gigi atau menutup panel menyimpan yang tertunda lebih dulu. Permintaan simpan panel berjalan satu per satu ([spec.md](spec.md) §4.11).
+- **Gigi ditolak atau belum pasti** ([spec.md](spec.md) §4.11): baris status memuat "Gigi {n}: {pesan}" dengan tautan "Muat ulang" (pola dan warna "Coba lagi") dan tidak merebut fokus, karena angka sedang diisi. Pesannya tetap tampil walau dokter pindah gigi; beberapa gigi dengan pesan sama ditulis sekali ("Gigi 16 dan 17: …", "Gigi 16, 17, dan 18: …"). Selama panel probing tertutup, pesan yang sama tampil di atas grafik (`data-test="periodontal-conflict"`).
 - **Hanya-baca** ("Hanya-baca."): bila pengguna tidak boleh menyimpan periodontal (tanpa delegasi; belum ada jalur pengajuan, [spec.md](spec.md) §8).
 - Kontrol angka dan penanda memakai radio/checkbox native, min-tinggi 44 px (`probing-entry-controls.tsx`).
 
@@ -172,6 +173,7 @@ Kata baku umum (Simpan, Batal, Ubah, Hapus, Tutup, Coba lagi) mengikuti [design/
 | Panel probing | "Gigi {n}" · tab "Kedalaman poket" / "Resesi" · "Perdarahan" · "Plak" · "Pus" · "Karang gigi" · "Pemeriksaan periodontal" · "Tutup pemeriksaan periodontal" · "Gigi sebelumnya: {n}" · "Sebelumnya" · "Gigi {n}" · "Selesai" · "Hanya-baca." · "Tersimpan otomatis saat angka diisi." · "Menyimpan…" · "Tersimpan." · "Belum tersimpan. Periksa koneksi lalu coba lagi." · "Coba lagi" |
 | Kartu ringkasan periodontal | "Periodontal" · "Buka pemeriksaan periodontal" · "Belum diukur · mulai pemeriksaan" |
 | Tombol tab | "Simpan" · "Ajukan perubahan" · "Ada perubahan yang belum disimpan." · "Tidak ada perubahan odontogram yang diajukan." |
+| Simpan ditolak atau belum pasti | Teks tolakan dari server · "Belum pasti tersimpan. Salin isian Anda bila masih diperlukan, lalu muat ulang untuk memeriksanya." · "Gigi {n}: …" · "Muat ulang" |
 | Admin kondisi gigi | h1 "Kondisi gigi" · "Tambah kondisi" · "Ubah kondisi {label}" · kolom "Kode", "Label", "Simbol", "Warna", "Status" · "Aktif"/"Nonaktif" · "Belum diatur" · "Kondisi aktif" · bantuan simbol "Singkatan di grafik odontogram. Disarankan 3 huruf, maksimal 4." · peringatan "Perubahan label dan simbol juga tampil pada catatan odontogram lama." · kosong "Belum ada kondisi gigi. Tambah kondisi agar dokter bisa mengisi odontogram." |
 
 Teks singkatan grafik: [spec.md](spec.md) §6.7 dan §4.9; nama kondisi dan permukaan berasal dari server, bukan dari berkas bahasa antarmuka.
@@ -194,9 +196,11 @@ Kunjungan tanpa entri aktif tetapi punya kondisi terakhir: draf awal = salinan k
 - Entri dengan kondisi yang dinonaktifkan: tombol gigi dan chip bertepi warning, badge "Tidak tersedia" di baris, alert warning, dan simpan harus didahului penggantian kondisi.
 - Galat 422 dari server: pesan di baris entri + alert danger; fokus pindah ke gigi bergalat (chip danger).
 - Galat umum: alert danger `odontogram-error`.
+- Simpan atas catatan yang sudah berubah, atau belum pasti: pesan dengan tombol "Muat ulang" di tempat yang sama ([design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md) §8); draf tetap ada.
 
 ### 5.4 Simpan, draf, dan toast
-- Draf hidup di layar; `dirty` menyalakan status "Ada perubahan yang belum disimpan."; tombol menunjukkan keadaan memproses saat simpan.
+- Draf hidup di layar; `dirty` menyalakan status "Ada perubahan yang belum disimpan."; tombol menunjukkan keadaan memproses sejak diklik, termasuk selama menunggu antrean.
+- Panel memegang versi yang dibukanya ([spec.md](spec.md) §4.11). "Muat ulang" membuka ulang halaman pada tab yang sama sesudah simpanan yang tertunda terkirim, lalu fokus ke tab aktif; bila salah satunya gagal karena jaringan, halaman tidak dimuat ulang, dan klik berikutnya memuat ulang.
 - Simpan sukses memuat ulang props; toast dari flash server. Pindah halaman dengan draf yang belum disimpan tidak diblokir oleh komponen ini.
 
 ### 5.5 Keyboard dan fokus

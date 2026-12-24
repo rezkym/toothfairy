@@ -132,6 +132,9 @@ Simpanan odontogram dan periodontal memeriksa versi yang dibuka pengguna, agar s
 - Versi periodontal dipegang per gigi, karena sekali simpan hanya satu gigi, sehingga dua orang yang mengisi gigi berbeda tidak saling menolak. Versi naik satu tiap ukuran aktif gigi itu berubah, termasuk saat dikosongkan.
 - Versi 0 berarti belum ada perubahan yang tercatat penanda versi; isian yang sudah ada sebelum penanda ini juga mulai dari 0.
 - Jalur permintaan perubahan asisten tetap memakai snapshot entri pengajuan (§4.3) sebagai dasar konflik; versi di atas dipakai untuk simpanan langsung. Jenis gigi tidak memakai versi.
+- Panel odontogram mengirim satu permintaan simpan pada satu waktu: simpan otomatis periodontal, simpan odontogram, dan simpan jenis gigi berada dalam satu antrean. Isi dan versi dibaca saat permintaan berangkat; beberapa simpanan yang menunggu untuk gigi yang sama berangkat sekali dengan nilai terbaru. Antrean tetap berjalan sesudah kegagalan jaringan dan sesudah panel ditutup, dan simpanan periodontal yang masih menunggu jeda langsung masuk antrean saat panel dilepas.
+- Gigi yang simpanannya ditolak atau belum pasti berhenti disimpan otomatis sampai halaman dimuat ulang; angkanya tetap di layar dan gigi lain tetap tersimpan. "Muat ulang" mengirim lebih dulu simpanan gigi lain yang tertunda. Aturan layar lainnya di [06-clinical-records §4.18](../06-clinical-records/spec.md#418-cek-versi-pada-simpanan-klinis).
+- Batasan: penolakan yang datang sesudah pengguna meninggalkan halaman tidak ditampilkan, dan angka gigi itu yang masih mengantre tidak dikirim. Pindah tab bolak-balik selagi permintaan masih berjalan dapat membuat simpanan pengguna sendiri ditolak.
 
 ## 5. Status & transisi
 
@@ -210,7 +213,7 @@ Situs (probing) = posisi distal, tengah, atau mesial di sisi bukal atau sisi dal
 Catatan: kode memakai `umur < 13` (`app/Support/DentitionSuggestion.php:13,30–32`). Preferensi manual disimpan per pasien dan menggantikan saran; kembali ke otomatis menyimpan `dentition = null`. Saran dan gigi tercatat menjadi dasar tampilan ketika tidak ada pilihan manual ([ui.md](ui.md) §3.1).
 
 ### 6.7 Kondisi gigi bawaan (seed `tooth_conditions`)
-15 kondisi disemai (`database/seeders/ToothConditionSeeder.php:12–28`), urutan `sort_order` 0–14, `symbol` dan `color` kosong. Kolom singkatan = singkatan grafik bawaan per `code` (`resources/js/components/odontogram/odontogram-options.ts:74–90`).
+15 kondisi disemai (`database/seeders/ToothConditionSeeder.php:12–28`), urutan `sort_order` 0–14, `symbol` dan `color` kosong. Kolom singkatan = singkatan grafik bawaan per `code` (`resources/js/components/odontogram/odontogram-options.ts:76–92`).
 
 | `sort_order` | `code` | Label | Singkatan grafik |
 |---|---|---|---|
@@ -230,14 +233,14 @@ Catatan: kode memakai `umur < 13` (`app/Support/DentitionSuggestion.php:13,30–
 | 13 | `mobile` | Goyang | GYG |
 | 14 | `fracture` | Fraktur | FRK |
 
-Aturan singkatan di grafik (`conditionAbbreviation`, `odontogram-options.ts:92–108`): (1) `symbol` klinik bila terisi; (2) singkatan bawaan per `code` di atas; (3) tiga huruf awal label dalam huruf besar (untuk kondisi baru atau entri nonaktif tanpa kode). Klinik mengisi `symbol` (maks 4 karakter) dan `color` (`#RRGGBB`) di halaman admin. Kode dan label hanya kondisi bawaan; kondisi tambahan klinik punya kode otomatis.
+Aturan singkatan di grafik (`conditionAbbreviation`, `odontogram-options.ts:94–110`): (1) `symbol` klinik bila terisi; (2) singkatan bawaan per `code` di atas; (3) tiga huruf awal label dalam huruf besar (untuk kondisi baru atau entri nonaktif tanpa kode). Klinik mengisi `symbol` (maks 4 karakter) dan `color` (`#RRGGBB`) di halaman admin. Kode dan label hanya kondisi bawaan; kondisi tambahan klinik punya kode otomatis.
 
 ### 6.8 Istilah periodontal
 | Istilah | Arti |
 |---|---|
 | Kedalaman poket | Ukuran sonde per situs dalam mm, 0–12; nilai tersimpan 13 berarti pilihan ">12 mm" (`PeriodontalMeasurements::PROBING_DEPTH_OVER`); `null` = belum diukur. |
 | Resesi (`recession_mm`) | Ukuran bertanda −5 sampai 12 mm per situs; `null` = belum diukur. **Definisi klinis belum ditinjau dokter klinik (§8).** |
-| Perdarahan, Plak, Pus, Karang gigi | Penanda ya/tidak per situs; label UI "Perdarahan", "Plak", "Pus", "Karang gigi" (`periodontal-data.ts:70–73`). |
+| Perdarahan, Plak, Pus, Karang gigi | Penanda ya/tidak per situs; label UI "Perdarahan", "Plak", "Pus", "Karang gigi" (`periodontal-data.ts:72–75`). |
 | Batas gusi (garis merah) | Tepi gusi pada layar detail gigi; bergeser bila ada resesi. |
 | Dasar poket (garis biru), area biru "Kedalaman poket" | Batas gusi ditambah kedalaman poket; baru tampil setelah gigi punya data periodontal. |
 | Ukuran aktif | Baris dengan `superseded_at` kosong; hanya ini yang dibaca dan dikirim ke UI. |
@@ -293,6 +296,7 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 **Penguncian versi simpanan**
 - D-495 — Simpanan klinis, termasuk odontogram dan periodontal, memakai penguncian optimistis karena simpanan dari layar lama dapat menimpa perubahan orang lain tanpa terdeteksi (§4.11).
 - D-554 — Versi odontogram dipegang per kunjungan dan versi periodontal per gigi, melengkapi D-495 dan mempersempit dasar "tanpa versi" pada D-178 (keputusan user, 13 Des 2026); alasan: sekali simpan odontogram mengganti seluruh set aktif kunjungan, sedangkan periodontal hanya satu gigi. Aturan: [§4.11](#411-simpanan-yang-tertimpa-penguncian-versi).
+- D-984 — Panel odontogram memakai satu antrean simpan untuk periodontal, odontogram, dan jenis gigi (§4.11); alasan: flash `saved_version` dititipkan di satu sesi, sehingga dua permintaan yang berjalan bersamaan dapat saling mengambil jawaban dan membuat pengguna menolak simpanannya sendiri.
 - Letak penanda versi, kunci `base_version`, flash `saved_version`, dan teks galatnya diputuskan di [06-clinical-records/spec.md §7](../06-clinical-records/spec.md#7-keputusan--alasan).
 
 **Berkas pendukung test**

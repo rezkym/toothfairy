@@ -298,6 +298,9 @@ Setiap simpanan klinis memeriksa bahwa catatan yang dibuka pengguna masih sama d
 - Versi rekam medis: `medical_records.version`, 0 bila catatan belum ada. Versi tindak lanjut: `follow_ups.version`, mulai 1 dan naik satu tiap perubahan isi atau status. Versi odontogram dan periodontal milik [07](../07-odontogram/spec.md#411-simpanan-yang-tertimpa-penguncian-versi).
 - Sesudah simpan berhasil, server mengirim versi terbaru beserta identitas catatan yang disimpan ([backend.md §3.5](backend.md#35-cek-versi-simpanan-klinis)), agar pengguna yang sama dapat menyimpan lagi.
 - Jalur permintaan perubahan memakai pembanding versi sendiri (`base_version` pada permintaan, hasil `conflict`; §4.5); untuk odontogram jalur itu memakai snapshot entri.
+- Layar memegang versi yang dibukanya, bersama isi yang ditampilkan. Sesudah penolakan versi lama itu tetap dipakai, sehingga menekan Simpan lagi tetap ditolak sampai layar dimuat ulang. Versi hanya diganti oleh `saved_version` yang identitasnya cocok dengan catatan yang baru disimpan.
+- Jawaban berhasil tanpa `saved_version` yang cocok diperlakukan sebagai belum pasti: versi lama tetap dipegang, layar tidak menyatakan tersimpan, dan pesan "belum pasti" tampil. Alasannya, flash dan galat dititipkan di sesi dan dapat terambil permintaan lain, sehingga simpanan yang ditolak pun dapat terlihat berhasil.
+- Isian tetap ada di layar sesudah penolakan atau keadaan belum pasti. Muat ulang hanya terjadi dari tombol "Muat ulang".
 
 ## 5. Status & transisi
 
@@ -427,6 +430,7 @@ Data, audit, dan penyimpanan:
 - D-981 — Versi dikirim sebagai `base_version`, dibandingkan setelah izin dan kunci dan sebelum pemeriksaan isi, dan isi yang sama dengan versi lama tetap ditolak; alasan: orang tanpa hak tidak memperoleh informasi dari galat versi, dan pengguna diberi tahu layarnya lama sebelum galat lain yang dihitung dari data yang tidak ia lihat.
 - D-982 — Simpan berhasil mengirim flash `saved_version` berisi jenis, identitas catatan, dan versi hasil simpan, juga pada simpan tanpa perubahan; alasan: flash dititipkan di sesi dan bisa terambil jawaban permintaan lain (mis. pindah cepat dari gigi 16 ke 17), sehingga klien harus bisa memastikan versi itu milik catatan yang mana.
 - D-983 — Teks galat versi: "Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang." dan "Versi catatan tidak ikut terkirim. Muat ulang halaman, lalu simpan lagi."; disetujui user 23 Des 2026, hanya dilihat petugas.
+- D-985 — Layar memegang versi yang dibukanya, menganggap jawaban berhasil tanpa `saved_version` yang cocok sebagai belum pasti, dan memuat ulang hanya dari klik (§4.18); alasan: props ikut dimuat ulang sesudah penolakan sehingga membacanya akan menimpa data orang lain, dan muat ulang otomatis akan membuang ketikan.
 - D-493 — Pencegahan pasien ganda (peringatan pasien mirip dan NIK unik) dimiliki 01-auth-account; bagian No. RM hanya menautkannya agar aturannya tidak ditulis dua kali.
 - D-56 — No. RM memakai tahun menurut zona klinik, dibuat dalam transaksi yang sama dengan pembuatan pasien, dan diuji dengan proses paralel.
 - D-146 — Factory pasien memilih nomor dari rentang 50000–99999 agar tidak bentrok dengan nomor yang dialokasikan generator; diganti D-547.

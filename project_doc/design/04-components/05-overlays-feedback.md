@@ -191,9 +191,11 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Galat memuat blok.** Di dalam blok yang gagal, bukan halaman galat penuh: teks `role="alert"` dan tombol `ghost` "Coba lagi" (contoh panel notifikasi: [../../domains/09-notifications/ui.md](../../domains/09-notifications/ui.md) §5 Keadaan). Untuk blok yang di-poll tidak ada keadaan galat terpisah; data basi ditangani FreshnessIndicator ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §9).
 
-**Aksesibilitas.** Skeleton dan spinner membawa teks atau `role="status"` agar pembaca layar tahu sedang memuat; keadaan kosong dan galat selalu berupa teks.
+**Galat simpan yang meminta muat ulang.** Dipakai saat simpanan klinis ditolak karena catatan sudah berubah atau hasilnya belum pasti (aturan: [../../domains/06-clinical-records/spec.md](../../domains/06-clinical-records/spec.md) §4.18). `ClinicalVersionAlert`: `Alert` `danger` berisi teks lalu satu tombol `outline` "Muat ulang" (`self-start bg-card`), di dekat pekerjaan yang ditolak. Saat pesan baru muncul, fokus pindah ke pesan itu (`tabIndex={-1}`, cincin fokus 2 px `ring` berjarak 2 px) dan bergulir ke dalam pandangan dengan jarak untuk cincinnya; mengetik lagi tidak memindah fokus. Teksnya milik [../05-ux-writing-galat.md](../05-ux-writing-galat.md). Muat ulang tidak pernah terjadi sendiri.
 
-**Path kode.** `components/ui/skeleton.tsx`, `components/ui/spinner.tsx`, `components/ui/empty-table-expectation.ts`. **Test penjaga.** `components/live/freshness-indicator.test.tsx`; harapan kosong tabel dipakai test tabel (`components/ui/table.test.tsx`).
+**Aksesibilitas.** Skeleton dan spinner membawa teks atau `role="status" agar pembaca layar tahu sedang memuat; keadaan kosong dan galat selalu berupa teks.
+
+**Path kode.** `components/ui/skeleton.tsx`, `components/ui/spinner.tsx`, `components/ui/empty-table-expectation.ts`, `components/clinical-version-alert.tsx`. **Test penjaga.** `components/live/freshness-indicator.test.tsx`, `tests/Browser/ClinicalVersionConflictTest.php`; harapan kosong tabel dipakai test tabel (`components/ui/table.test.tsx`).
 
 ## 9. Halaman galat global
 

@@ -8,7 +8,7 @@ const FOCUS_RING =
     'scroll-my-1 outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
- * Pesan simpanan klinis yang ditolak atau belum pasti (design/04-components/05-overlays-feedback.md §7, D-985): teks lalu
+ * Pesan simpanan klinis yang ditolak atau belum pasti (design/04-components/05-overlays-feedback.md §8, D-985): teks lalu
  * "Muat ulang". Saat ada pesan baru, fokus pindah ke sini agar terlihat walau tombol Simpan jauh di bawah.
  */
 export function ClinicalVersionAlert({
