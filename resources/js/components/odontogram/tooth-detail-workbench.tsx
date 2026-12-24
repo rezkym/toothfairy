@@ -18,6 +18,7 @@ import {
     viewCaption,
 } from '@/components/odontogram/tooth-detail-views';
 import type { PeriodontalSites } from '@/components/odontogram/periodontal-path';
+import type { ToothDraftForm } from '@/components/odontogram/tooth-draft-form';
 import { cn } from '@/lib/utils';
 
 type Recorded = ReturnType<typeof toothMarks>;
@@ -117,6 +118,7 @@ function DetailViewFigure({
 export function ToothDetailWorkbench({
     tooth,
     stage,
+    scope,
     editable,
     marks,
     recorded,
@@ -127,6 +129,7 @@ export function ToothDetailWorkbench({
 }: {
     tooth: number;
     stage: string;
+    scope: ToothDraftForm['scope'];
     editable: boolean;
     marks: ToothMark[];
     recorded: Recorded;
@@ -154,6 +157,7 @@ export function ToothDetailWorkbench({
         <div
             data-odo-hero
             data-stage={editable ? stage : 'root'}
+            data-scope={scope}
             className={cn(
                 'odo-workbench relative grid lg:min-h-0 lg:flex-1',
                 !editable && 'odo-workbench-readonly',

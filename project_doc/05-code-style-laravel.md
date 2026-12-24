@@ -34,7 +34,7 @@ Satu tempat: `AppServiceProvider::configureDefaults()` (`app/Providers/AppServic
 
 ### 3.3 Route
 
-Contoh (`routes/staff.php:74`):
+Contoh (`routes/staff.php:76`):
 
 ```php
 Route::post('appointments/{appointment}/approve', [AppointmentApprovalController::class, 'approve'])->name('appointments.approve');
@@ -231,7 +231,7 @@ Contoh: `app/Enums/AppointmentStatus.php` (nilai enum dan label tampilan: [domai
 - Setiap data ke frontend (props Inertia dan JSON polling) melalui `JsonResource`; Resource berbeda per audiens bila isinya berbeda, dan selalu whitelist.
 - Contoh (`app/Http/Resources/PatientVisitResource.php:14–41`): kunjungan untuk pasien, tanpa `internal_note`, hanya kolom dan odontogram yang terlihat.
 - Tanggal dikirim ISO-8601 UTC; frontend memformat ke zona cabang yang ikut dikirim (`branch_timezone`, `PatientVisitResource.php:37–38`).
-- Struktur whitelist output dan privasi: [04-security-privacy.md](04-security-privacy.md) §Privasi. Untuk PDF ringkasan kunjungan, controller membentuk data dari `StaffVisitSummaryResource` dan mengirim header privat (`app/Http/Controllers/Staff/VisitSummaryPdfController.php:19–26`). Route memakai Policy baca (`routes/staff.php:43`) dan Action mencatat audit dalam transaksi (`app/Actions/MedicalRecords/PrintVisitSummary.php:27–33`). Kontrak PDF ada di [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §3 Action dan §5 Resource & props Inertia.
+- Struktur whitelist output dan privasi: [04-security-privacy.md](04-security-privacy.md) §Privasi. Untuk PDF ringkasan kunjungan, controller membentuk data dari `StaffVisitSummaryResource` dan mengirim header privat (`app/Http/Controllers/Staff/VisitSummaryPdfController.php:19–26`). Route memakai Policy baca (`routes/staff.php:44`) dan Action mencatat audit dalam transaksi (`app/Actions/MedicalRecords/PrintVisitSummary.php:27–33`). Kontrak PDF ada di [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §3 Action dan §5 Resource & props Inertia.
 
 ### 3.12 Database dan migration
 

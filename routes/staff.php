@@ -31,6 +31,7 @@ use App\Http\Controllers\Staff\SessionController;
 use App\Http\Controllers\Staff\SessionDelayController;
 use App\Http\Controllers\Staff\SessionDelayWhatsappController;
 use App\Http\Controllers\Staff\SessionWhatsappRecipientController;
+use App\Http\Controllers\Staff\ToothHistoryController;
 use App\Http\Controllers\Staff\VisitController;
 use App\Http\Controllers\Staff\VisitSummaryPdfController;
 use App\Http\Controllers\Staff\WalkInController;
@@ -44,6 +45,7 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
     Route::patch('visits/{visit}/medical-record', [MedicalRecordController::class, 'update'])->can('updateMedicalRecord', 'visit')->name('visits.medical-record.update');
     Route::put('visits/{visit}/medical-record/visibility', [MedicalRecordVisibilityController::class, 'update'])->can('updateVisibility', 'visit')->name('visits.medical-record.visibility.update');
     Route::put('visits/{visit}/odontogram', [OdontogramController::class, 'update'])->can('updateOdontogram', 'visit')->name('visits.odontogram.update');
+    Route::get('visits/{visit}/odontogram/{tooth}/history', [ToothHistoryController::class, 'show'])->whereIn('tooth', FdiTooth::numbers())->can('view', 'visit')->name('visits.odontogram.history');
     Route::put('visits/{visit}/periodontal/{tooth}', [PeriodontalController::class, 'update'])->whereIn('tooth', FdiTooth::numbers())->can('updateOdontogram', 'visit')->name('visits.periodontal.update');
     Route::put('visits/{visit}/dentition', [PatientDentitionController::class, 'update'])->can('updateOdontogram', 'visit')->name('visits.dentition.update');
     Route::post('visits/{visit}/follow-ups', [FollowUpController::class, 'store'])->can('updateFollowUp', 'visit')->name('visits.follow-ups.store');

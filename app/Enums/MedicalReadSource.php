@@ -10,4 +10,5 @@ enum MedicalReadSource: string
     case PatientFollowUps = 'patient_follow_ups';
     case ChangeRequests = 'change_requests';
     case CalendarHistory = 'calendar_history';
+    case ToothHistory = 'tooth_history';
 }

@@ -61,6 +61,8 @@ function renderDetail(
 
     return render(
         <ToothDetail
+            visitId={12}
+            version={0}
             tooth={17}
             teeth={[16, 17, 18]}
             entries={[]}
