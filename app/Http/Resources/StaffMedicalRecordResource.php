@@ -32,10 +32,7 @@ class StaffMedicalRecordResource extends JsonResource
                 'is_visible_to_patient' => $visible[$field->value],
             ];
         }
-        $medicalRecord['treatment_choices'] = array_map(
-            fn (array $choice): array => ['id' => $choice['treatment_id'], 'name' => $choice['treatment_name']],
-            TreatmentChoices::current($record),
-        );
+        $medicalRecord['treatment_choices'] = TreatmentChoices::forScreen($record);
         $medicalRecord['version'] = $record?->version;
 
         $can = [
