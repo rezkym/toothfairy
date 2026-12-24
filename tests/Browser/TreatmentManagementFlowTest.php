@@ -9,6 +9,19 @@ use App\Models\User;
  * Bank tindakan, halaman `admin/treatments` (domains/06-clinical-records/ui.md §7). Hanya yang tidak bisa dibuktikan Feature
  * atau Vitest (06-testing-pola-browser.md §Kapan Browser dipakai): alur ujung ke ujung, keyboard, dan ukuran terhitung.
  */
+/** Teks judul panel muat di kotaknya dan kotak judul tidak bertumpuk dengan kotak tombol tutup. */
+const TITLE_CLEARS_CLOSE_BUTTON = <<<'JS'
+    (() => {
+        const title = document.querySelector('[data-slot="sheet-title"]');
+        const close = [...document.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent.trim() === 'Tutup');
+        const a = title.getBoundingClientRect();
+        const b = close.getBoundingClientRect();
+
+        return title.scrollWidth <= title.clientWidth
+            && (a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+    })()
+    JS;
+
 function treatmentSuperadmin(): void
 {
     // Simpanan tindakan mengunci baris klinik, jadi klinik harus sudah ada.
@@ -83,7 +96,7 @@ it('D-996: Admin dua cabang memilih cabang lalu menyimpan', function () {
     expect(Treatment::query()->sole()->branch_id)->toBe($barat->id);
 });
 
-it('NFR-01: tanpa gulir mendatar, satu h1, dan ukuran target sentuh di tiga lebar dengan nama 100 karakter', function () {
+it('NFR-01: tanpa gulir mendatar, satu h1, dan ukuran target sentuh di tiga lebar, termasuk panel dengan nama 100 karakter', function () {
     treatmentSuperadmin();
     $branch = Branch::factory()->create(['name' => 'Cabang Dengan Nama Yang Cukup Panjang Untuk Menguji Tata Letak']);
     $treatment = Treatment::factory()->forBranch($branch)->create(['name' => str_repeat('a', 100)]);
@@ -100,5 +113,13 @@ it('NFR-01: tanpa gulir mendatar, satu h1, dan ukuran target sentuh di tiga leba
             ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true);
         expect(treatmentHeight($page, 'add-treatment-button'))->toBe($width < 768 ? 44 : 40, "lebar {$width}")
             ->and(treatmentHeight($page, "edit-treatment-{$treatment->id}"))->toBe($width < 768 ? 44 : 32, "lebar {$width}");
+
+        // Judul panel memuat nama 100 karakter tanpa spasi: harus membungkus, tanpa gulir mendatar dan tanpa menimpa tombol tutup.
+        $page->click("@edit-treatment-{$treatment->id}")
+            ->assertPresent('[role="dialog"]')
+            ->assertScript('[...document.querySelectorAll(\'[role="dialog"], [role="dialog"] form > div\')].every((el) => el.scrollWidth <= el.clientWidth)', true)
+            ->assertScript(TITLE_CLEARS_CLOSE_BUTTON, true)
+            ->keys('[role="dialog"]', ['Escape'])
+            ->assertMissing('[role="dialog"]');
     }
 });
