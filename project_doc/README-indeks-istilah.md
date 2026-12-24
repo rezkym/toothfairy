@@ -11,7 +11,7 @@ Berkas tambahan dari [README.md](README.md) (pola pemecahan berkas melewati seki
 
 ## Daftar istilah
 
-Jumlah baris: 319.
+Jumlah baris: 320.
 
 | Istilah | Jenis | Definisi di |
 |---|---|---|
@@ -144,6 +144,7 @@ Jumlah baris: 319.
 | Konvensi nama | penamaan | [05-code-style 2.2 Konvensi nama](05-code-style.md#22-konvensi-nama) |
 | Kotak janji temu | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
 | Kotak menunggu | istilah | [08-assistant-calendar/spec 6. Istilah & enum](domains/08-assistant-calendar/spec.md#6-istilah--enum) |
+| Kotak pilihan banyak (MultiCombobox) | istilah komponen | [design/04/01-buttons-forms 12. Kotak pilihan banyak](design/04-components/01-buttons-forms.md#12-kotak-pilihan-banyak-multicombobox) |
 | Kunjungan | istilah | [06-clinical-records/spec 6. Istilah & enum](domains/06-clinical-records/spec.md#6-istilah--enum) |
 | Kunjungan terakhir | istilah | [01-auth-account/spec 6. Istilah & enum](domains/01-auth-account/spec.md#6-istilah--enum) |
 | Kuota / kapasitas | istilah | [03-schedule-sessions/spec 6. Istilah & enum](domains/03-schedule-sessions/spec.md#6-istilah--enum) |

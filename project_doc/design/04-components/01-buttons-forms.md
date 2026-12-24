@@ -2,8 +2,8 @@
 
 | Kunci | Isi |
 |---|---|
-| Tujuan | Menjawab: bagaimana tombol, isian, pilihan, saklar, kolom cari, dan isian tanggal formulir dibangun dan berperilaku di semua halaman; apa ukuran, keadaan, teks bawaan, dan aksesibilitasnya; dan komponen kit mana yang tidak dipakai. |
-| Sumber kebenaran | `resources/js/components/ui/` (`button`, `toggle`, `toggle-group`, `input`, `textarea`, `label`, `select`, `checkbox`, `switch`), `resources/js/components/form-sheet.tsx`, `input-error.tsx`, `password-input.tsx`, `search-field.tsx`, `list-search.ts`, `text-link.tsx`, `resources/js/hooks/use-debounced-search.ts`, `resources/js/components/schedules/practice-fields.tsx`, `resources/js/components/{date-field,single-date-calendar,time-input}.tsx`, `resources/js/lib/time-input-text.ts` |
+| Tujuan | Menjawab: bagaimana tombol, isian, pilihan, saklar, kolom cari, isian tanggal formulir, dan kotak pilihan banyak dibangun dan berperilaku di semua halaman; apa ukuran, keadaan, teks bawaan, dan aksesibilitasnya; dan komponen kit mana yang tidak dipakai. |
+| Sumber kebenaran | `resources/js/components/ui/` (`button`, `toggle`, `toggle-group`, `input`, `textarea`, `label`, `select`, `checkbox`, `switch`), `resources/js/components/form-sheet.tsx`, `input-error.tsx`, `password-input.tsx`, `search-field.tsx`, `list-search.ts`, `text-link.tsx`, `resources/js/hooks/use-debounced-search.ts`, `resources/js/components/schedules/practice-fields.tsx`, `resources/js/components/{date-field,single-date-calendar,time-input,multi-combobox}.tsx`, `resources/js/components/ui/command.tsx`, `resources/js/lib/time-input-text.ts` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [README.md](README.md), [02-cards-alerts-badges.md](02-cards-alerts-badges.md), [03-tables-lists.md](03-tables-lists.md), [04-data-table.md](04-data-table.md), [05-overlays-feedback.md](05-overlays-feedback.md), [../02-design-tokens.md](../02-design-tokens.md), [../05-ux-writing.md](../05-ux-writing.md), [../06-accessibility.md](../06-accessibility.md), [../../06-testing.md](../../06-testing.md) |
 
@@ -323,6 +323,48 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 - Formulir di Sheet memakai `FormSheet`, `SheetActions`, dan `FocusFirstError` ([05-overlays-feedback.md](05-overlays-feedback.md) §2). Tombol aksi utama berada di footer; di ponsel penuh lebar dan bertumpuk dengan aksi utama di atas.
 - Formulir halaman penuh (login, daftar, ubah sandi) dimiliki domain `01-auth-account`.
 
+## 12. Kotak pilihan banyak (MultiCombobox)
+
+**Kotak pilihan banyak** (`MultiCombobox`) adalah isian untuk memilih lebih dari satu butir dari daftar panjang dengan cara mengetik beberapa huruf.
+
+**Kapan dipakai / tidak.** Dipakai bila pemakai boleh memilih beberapa butir dan daftarnya terlalu panjang untuk dibaca sekilas, misalnya tindakan dari bank tindakan. Untuk satu pilihan, atau daftar pendek, tetap pakai Select (§4). Untuk dua sampai empat pilihan yang perlu terlihat semuanya, pakai ToggleGroup (§2) atau Checkbox (§6).
+
+**Anatomi.**
+
+- Label kit (`id` `{id}-label`, `htmlFor` = `id`), lalu satu `Button` `outline` selebar wadah sebagai pemicu (`id` = kunci galat formulir, `type="button"`): teks ajakan (`id` `{id}-value`) dan ikon `ChevronsUpDown`.
+- Popover selebar pemicu berisi kotak cari (`CommandInput`: Input kit dengan ikon `Search` di kiri, seperti SearchField) yang selalu terlihat dan daftar butir (`CommandList`, `CommandItem`) yang bergulir sendiri. Tiap butir punya tanda centang di kanan bila terpilih; ruang tanda itu selalu ada sehingga teks tidak bergeser.
+- **Label terpilih:** daftar di bawah pemicu, satu baris per butir terpilih berlatar `muted`, teks `text-sm`, nama panjang membungkus, dan tombol ikon `X` yang terpisah dari teksnya sehingga menyentuh teks tidak melepas pilihan. Tidak dirender bila belum ada pilihan.
+- Komponen tidak merender galat atau bantuan. Pemanggil membungkus komponen, teks bantuan, dan `InputError` dalam satu `grid gap-2` (§5).
+
+**Varian dan keadaan.**
+
+- Terkontrol saja: `value` berisi butir terpilih lengkap dengan namanya dan `onChange` menerima daftar baru. Tidak ada input tersembunyi; formulir pemakai yang mengirim datanya, termasuk daftar kosong.
+- Memilih butir menambahkannya di akhir `value`; memilih butir terpilih melepasnya. Daftar tetap terbuka. Kata cari dikosongkan sesudah memilih; bila kotak cari sudah kosong, sorotan tetap di butir itu.
+- Kata cari menyaring nama menurut potongan kata, tanpa membedakan huruf besar dan kecil, dengan spasi di ujung diabaikan. Urutan `options` dipertahankan. Kata cari kosong lagi setiap daftar dibuka.
+- Tidak ada yang cocok, atau `options` kosong: teks `emptyText` tampil di bawah kotak cari.
+- Butir terpilih yang tidak ada di `options` (misalnya sudah dinonaktifkan) tetap tampil di bawah pemicu dan bisa dilepas, tetapi tidak ada di daftar.
+- Sesudah sebuah label dilepas, fokus pindah ke tombol lepas berikutnya, bila tidak ada ke yang sebelumnya, bila habis ke pemicu.
+- Popover: rata kiri, jarak tabrakan 16 di semua sisi, tinggi paling banyak sebesar ruang yang tersedia. Di dalam sheet atau dialog batas bawahnya tepi atas footer tombol, dihitung ulang saat ukuran layar berubah (`lib/popover-collision.ts`, sama dengan kalender isian tanggal §9), dan popover dibuka `modal` supaya daftarnya bisa digulir dengan roda dan sentuhan.
+- Galat: pemanggil memberi `aria-invalid` dan `aria-describedby` (`errorProps`, §5) yang diteruskan ke pemicu. Nonaktif: pemicu dan tombol lepas `disabled`; label terpilih tetap terbaca.
+
+**Token.** `popover`, `popover-foreground`, `accent`, `accent-foreground` (butir yang disorot), `muted`, `foreground` (label terpilih), `muted-foreground` (teks ajakan, ikon, teks tidak ditemukan), `ring`, `destructive`, `--shadow-float`. Butir: tinggi 44 px di ponsel dan 40 px mulai 768 px, teks 16 px. Pemicu dan kotak cari 44/40 px. Tombol lepas 44 px di ponsel dan 32 px mulai 768 px.
+
+**Teks.** Pemanggil memberi teks ajakan (`placeholder`), nama dan teks bantu kotak cari (`searchLabel`), teks tidak ditemukan (`emptyText`), serta `name` untuk pembaca layar. Komponen hanya membawa "Lepas {label}", "{name} terpilih", "{label} dipilih.", dan "{label} dilepas.".
+
+**Aksesibilitas.**
+
+- Nama pemicu = teks Label + teks ajakan. Enter atau Spasi membuka daftar dan fokus ke kotak cari. Panah, Home, dan End memindah sorotan, Enter memilih atau melepas, Esc menutup dan fokus kembali ke pemicu; di dalam Dialog atau Sheet Esc pertama hanya menutup daftar.
+- Enter di kotak cari tidak pernah mengirim formulir, juga saat tidak ada hasil.
+- Klik atau sentuhan pada butir tidak memindahkan fokus dari kotak cari.
+- `aria-selected` pada butir berarti sedang disorot. Status terpilih dibaca dari `aria-checked` (`true` atau `false`) pada setiap butir.
+- Nama kotak cari = `searchLabel`; nama daftar dan popover = `name`; daftar label terpilih bernama "{name} terpilih"; tombol lepas bernama "Lepas {label}".
+- Teks tidak ditemukan ada di wadah `role="status"` yang sudah ada sejak daftar dibuka. Memilih dan melepas diumumkan lewat wadah `aria-live="polite"` khusus pembaca layar.
+- Tidak ada pintasan Ctrl+N, Ctrl+J, Ctrl+P, atau Ctrl+K, sehingga tombol sunting bawaan sistem tetap berfungsi.
+
+**Path kode.** `components/multi-combobox.tsx`, `components/ui/command.tsx` (pembungkus `cmdk`: `Command`, `CommandInput`, `CommandList`, `CommandItem`), `lib/popover-collision.ts`.
+
+**Test penjaga.** `components/multi-combobox.test.tsx`, `components/ui/command.test.tsx`.
+
 ## Komponen terkait
 
 - Alert untuk galat dan peringatan tingkat formulir: [02-cards-alerts-badges.md](02-cards-alerts-badges.md) §3.
@@ -359,3 +401,4 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 - D-532 — Varian Button `secondary` dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal, warna token `--secondary`).
 - D-423 — Ukuran arbitrer kit diganti padanan skala (atau token bernama bila tampilan menuntut ukuran tetap) karena ukuran yang ditulis langsung menjadi sumber ganda yang bisa berbeda ketika skala desain berubah.
 - D-437 — Pola umum cari otomatis di tabel dan cari manual dijelaskan di satu tempat; cakupan dan batas per daftar tetap milik domain.
+- D-1006 — Kotak pilihan banyak memakai `Popover` dan `cmdk` (izin user 23 Des 2026), status terpilih ditandai `aria-checked`, pencarian memakai potongan kata buatan sendiri, dan komponennya terkontrol tanpa input tersembunyi (§12); alasan: `cmdk` memakai `aria-selected` untuk sorotan dan tidak bisa ditimpa, pencarian bawaannya menebak huruf dan memindah urutan butir, dan melepas semua pilihan harus dikirim secara jelas oleh formulir pemakainya.

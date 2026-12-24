@@ -13,7 +13,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 
 | Berkas | Isi |
 |---|---|
-| [01-buttons-forms.md](01-buttons-forms.md) | Tombol, toggle, isian, pilihan, saklar, kolom cari, isian tanggal formulir, tata letak formulir |
+| [01-buttons-forms.md](01-buttons-forms.md) | Tombol, toggle, isian, pilihan, saklar, kolom cari, isian tanggal formulir, tata letak formulir, kotak pilihan banyak |
 | [02-cards-alerts-badges.md](02-cards-alerts-badges.md) | Kartu, alert, badge dan peta tone status, indikator kesegaran, pil perhatian |
 | [03-tables-lists.md](03-tables-lists.md) | Tabel dasar dan daftar baris |
 | [04-data-table.md](04-data-table.md) | Data Table: bar atas, filter, pemilih tanggal, urutan, paginasi, keadaan kosong |
@@ -33,6 +33,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 | SearchField | [01](01-buttons-forms.md) §8 |
 | DatePickerFilter, DateRangeFilter, Kalender | [04](04-data-table.md) §Pemilih tanggal |
 | DateField, SingleDateCalendar, TimeInput (isian tanggal dan jam formulir) | [01](01-buttons-forms.md) §9 |
+| Command, MultiCombobox | [01](01-buttons-forms.md) §12 |
 | TextLink | [01](01-buttons-forms.md) §10 |
 | RowOpenButton | [03](03-tables-lists.md) §Aksi baris |
 | ExpandableText | [03](03-tables-lists.md) §Tampilkan selengkapnya |
@@ -61,7 +62,7 @@ Berkas ini hanya indeks dan aturan lintas-komponen. Definisi, anatomi, varian, t
 | Tabs | [../03-layout-navigation-tab.md](../03-layout-navigation-tab.md) §Tab bergaris |
 | Sidebar, menu bersarang, rel sidebar, Breadcrumb, kerangka halaman | [../03-layout-navigation-sidebar.md](../03-layout-navigation-sidebar.md) §2.1 Sidebar (sidebar, menu bersarang, rel sidebar); [../03-layout-navigation.md](../03-layout-navigation.md) (Breadcrumb, kerangka halaman) |
 
-Istilah komponen yang didefinisikan di kelompok ini (Lonceng, Panel notifikasi, Pil perhatian, Kartu info, Kartu angka, Daftar label–nilai, Pemicu Select membungkus) ditunjuk satu baris per istilah di indeks istilah [../../README.md](../../README.md); definisinya hanya ada di berkas kelompok di atas.
+Istilah komponen yang didefinisikan di kelompok ini (Lonceng, Panel notifikasi, Pil perhatian, Kartu info, Kartu angka, Daftar label–nilai, Pemicu Select membungkus, Kotak pilihan banyak) ditunjuk satu baris per istilah di indeks istilah [../../README.md](../../README.md); definisinya hanya ada di berkas kelompok di atas.
 
 ## 3. Komponen milik domain
 
