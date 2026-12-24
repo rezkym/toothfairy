@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Support\ListPagination;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 /**
  * D-265 (urut kolom di server, whitelist per halaman, bawaan = kunci terakhir) pada `/staff/patients`; D-128/D-132
@@ -81,6 +82,7 @@ it('D-128, D-132: urutan tidak membocorkan tanggal kunjungan klinis; petugas tan
     patientVisit($beta, $this->session, '2026-11-10 02:00:00');
     patientVisit($gamma, $this->session, '2026-11-01 02:00:00');
     $superadmin = User::factory()->withCurrentConsent()->create()->assignRole('superadmin');
+    Role::findByName('superadmin', 'web')->revokePermissionTo('medical-records.view');
 
     $response = $this->actingAs($superadmin)->get(route('staff.patients.index', ['sort' => 'name', 'direction' => 'asc']))->assertOk();
 
