@@ -184,7 +184,8 @@ it('TC-27, D-165: Action mengunci visit sebelum membaca record dan memakai versi
     }
     expect(strtolower($queries[0]))->toContain('from `visits`', 'for update');
     $recordQuery = $queries->first(fn (string $query): bool => str_contains($query, 'from `medical_records`'));
-    expect(strtolower($recordQuery))->toContain('for update')
+    // D-986 (domains/06-clinical-records/data.md §3): simpan langsung membaca catatan tanpa kunci baris; kunci kunjungan yang melindunginya.
+    expect(strtolower($recordQuery))->not->toContain('for update')
         ->and($updated->version)->toBe(9)->and($record->refresh()->version)->toBe(9)
         ->and(Activity::query()->sole()->properties->all())->toEqual([
             'old' => ['diagnosis' => 'Nilai DB terbaru'], 'new' => ['diagnosis' => 'Tersimpan'], 'version' => 9, 'method' => 'direct',
