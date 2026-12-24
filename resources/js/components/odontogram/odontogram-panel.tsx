@@ -66,6 +66,7 @@ export function OdontogramPanel({
     const autosave = usePeriodontalAutosave(
         visitId,
         detail?.periodontal.measurements ?? [],
+        detail?.periodontal.versions ?? [],
     );
     const choice = useDentitionChoice({
         visitId,

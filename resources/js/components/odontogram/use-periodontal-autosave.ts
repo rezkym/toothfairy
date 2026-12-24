@@ -5,6 +5,7 @@ import PeriodontalController from '@/actions/App/Http/Controllers/Staff/Periodon
 import { hasValue } from '@/components/odontogram/periodontal-data';
 import type { PeriodontalMeasurement } from '@/components/odontogram/periodontal-data';
 import type { ProbingSaveState } from '@/components/odontogram/probing-save-state';
+import { savedVersion } from '@/lib/clinical-version';
 
 /** Jeda simpan otomatis setelah angka terakhir dipilih (ms). */
 const AUTOSAVE_MS = 700;
@@ -31,8 +32,13 @@ function toSites(rows: PeriodontalMeasurement[], tooth: number) {
 export function usePeriodontalAutosave(
     visitId: number,
     initial: PeriodontalMeasurement[],
+    initialVersions: { tooth_number: number; version: number }[],
 ) {
     const [measurements, setMeasurements] = useState(initial);
+    // Versi yang dipegang layar (domains/06-clinical-records/spec.md §4.18): tidak pernah dibaca ulang dari props.
+    const versions = useRef(
+        new Map(initialVersions.map((row) => [row.tooth_number, row.version])),
+    );
     const [saveState, setSaveState] = useState<ProbingSaveState>('idle');
     const latest = useRef(measurements);
     const timer = useRef<number | undefined>(undefined);
@@ -44,14 +50,30 @@ export function usePeriodontalAutosave(
 
         router.put(
             PeriodontalController.update.url({ visit: visitId, tooth }),
-            { sites: toSites(latest.current, tooth) },
+            {
+                base_version: versions.current.get(tooth) ?? 0,
+                sites: toSites(latest.current, tooth),
+            },
             {
                 preserveScroll: true,
                 preserveState: true,
                 async: true,
                 only: ['odontogram_detail'],
                 onStart: () => setSaveState('saving'),
-                onSuccess: () => setSaveState('saved'),
+                onSuccess: (page) => {
+                    const version = savedVersion(page, {
+                        kind: 'periodontal',
+                        visit_id: visitId,
+                        tooth_number: tooth,
+                        follow_up_id: null,
+                    });
+
+                    if (version !== null) {
+                        versions.current.set(tooth, version);
+                    }
+
+                    setSaveState('saved');
+                },
                 onError: () => setSaveState('error'),
                 onNetworkError: () => setSaveState('error'),
             },

@@ -17,6 +17,15 @@ export type FlashToast = {
     description?: string;
 };
 
+/** Flash `saved_version` (domains/06-clinical-records/backend.md §3.5): versi sesudah simpan beserta identitas barisnya. */
+export type SavedVersion = {
+    kind: 'medical_record' | 'odontogram' | 'periodontal' | 'follow_up';
+    visit_id: number;
+    tooth_number: number | null;
+    follow_up_id: number | null;
+    version: number;
+};
+
 export type AuthLayoutProps = {
     children?: ReactNode;
     title?: string;

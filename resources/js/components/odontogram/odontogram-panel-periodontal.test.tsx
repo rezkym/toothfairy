@@ -343,6 +343,7 @@ describe('panel pemeriksaan periodontal', () => {
         expect(put).toHaveBeenCalledTimes(1);
         expect(put.mock.calls[0][0]).toBe('/staff/visits/12/periodontal/18');
         expect(put.mock.calls[0][1]).toEqual({
+            base_version: 0,
             sites: [
                 {
                     site: 'disto_lingual',
