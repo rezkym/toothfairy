@@ -146,3 +146,23 @@ it('D-1005: di ponsel badge status baris dengan dan tanpa tombol Ubah lurus, dan
             })()
             JS, true);
 });
+
+it('D-1005: di ponsel, tanpa baris yang bisa diubah, kolom tombol tidak memakan ruang', function () {
+    Clinic::factory()->create();
+    $branch = Branch::factory()->create(['name' => 'Cabang Timur']);
+    $builtIn = Treatment::factory()->builtIn()->create(['code' => 'scaling', 'name' => 'Scaling']);
+    $this->actingAs(User::factory()->adminOf($branch)->withCurrentConsent()->create());
+
+    // Jarak antar-kolom grid tetap ada di depan kolom tombol yang kosong; yang diperiksa lebar kolom itu sendiri.
+    visit('/admin/treatments')->resize(390, 844)->refresh()->assertNoJavaScriptErrors()
+        ->assertMissing("@edit-treatment-{$builtIn->id}")
+        ->assertScript(<<<JS
+            (() => {
+                const row = document.querySelector('[data-test="treatment-{$builtIn->id}"]');
+                const style = getComputedStyle(row);
+                const contentRight = row.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.columnGap);
+
+                return Math.round(contentRight - row.querySelector('[data-slot="badge"]').getBoundingClientRect().right);
+            })()
+            JS, 0);
+});

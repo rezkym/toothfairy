@@ -131,23 +131,6 @@ describe('TreatmentTable', () => {
         expect(row(4).querySelector('button')).toBeNull();
     });
 
-    // ui.md §7.1: lebar kolom tombol di ponsel tetap hanya bila ada baris yang bisa diubah.
-    it.each([
-        [true, 'grid-cols-[minmax(0,1fr)_auto_--spacing(16)]'],
-        [false, 'grid-cols-[minmax(0,1fr)_auto_auto]'],
-    ])(
-        'ada baris yang bisa diubah = %s: kolom tombol %s di semua baris',
-        (editable, columns) => {
-            renderTable([
-                treatment({ can_update: false }),
-                treatment({ id: 4, name: 'Veneer', can_update: editable }),
-            ]);
-
-            expect(row(3).className).toContain(columns);
-            expect(row(4).className).toContain(columns);
-        },
-    );
-
     it('nama 100 karakter tanpa spasi membungkus', () => {
         const name = 'a'.repeat(100);
         renderTable([treatment({ name })]);
