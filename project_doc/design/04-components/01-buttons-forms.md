@@ -333,7 +333,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 
 - Label kit (`id` `{id}-label`, `htmlFor` = `id`), lalu satu `Button` `outline` selebar wadah sebagai pemicu (`id` = kunci galat formulir, `type="button"`): teks ajakan (`id` `{id}-value`) dan ikon `ChevronsUpDown`.
 - Popover selebar pemicu berisi kotak cari (`CommandInput`: Input kit dengan ikon `Search` di kiri, seperti SearchField) yang selalu terlihat dan daftar butir (`CommandList`, `CommandItem`) yang bergulir sendiri. Tiap butir punya tanda centang di kanan bila terpilih; ruang tanda itu selalu ada sehingga teks tidak bergeser.
-- **Label terpilih:** daftar di bawah pemicu, satu baris per butir terpilih berlatar `muted`, teks `text-sm`, nama panjang membungkus, dan tombol ikon `X` yang terpisah dari teksnya sehingga menyentuh teks tidak melepas pilihan. Tidak dirender bila belum ada pilihan.
+- **Label terpilih:** daftar di bawah pemicu, satu label per butir terpilih, berjejer dan pindah baris bila tidak muat, berlatar `muted`, teks `text-sm`, nama panjang membungkus, dan tombol ikon `X` yang terpisah dari teksnya sehingga menyentuh teks tidak melepas pilihan. Tidak dirender bila belum ada pilihan.
 - Komponen tidak merender galat atau bantuan. Pemanggil membungkus komponen, teks bantuan, dan `InputError` dalam satu `grid gap-2` (§5).
 
 **Varian dan keadaan.**
@@ -344,7 +344,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 - Tidak ada yang cocok, atau `options` kosong: teks `emptyText` tampil di bawah kotak cari.
 - Butir terpilih yang tidak ada di `options` (misalnya sudah dinonaktifkan) tetap tampil di bawah pemicu dan bisa dilepas, tetapi tidak ada di daftar.
 - Sesudah sebuah label dilepas, fokus pindah ke tombol lepas berikutnya, bila tidak ada ke yang sebelumnya, bila habis ke pemicu.
-- Popover: rata kiri, jarak tabrakan 16 di semua sisi, tinggi paling banyak sebesar ruang yang tersedia. Di dalam sheet atau dialog batas bawahnya tepi atas footer tombol, dihitung ulang saat ukuran layar berubah (`lib/popover-collision.ts`, sama dengan kalender isian tanggal §9), dan popover dibuka `modal` supaya daftarnya bisa digulir dengan roda dan sentuhan.
+- Popover: rata kiri, jarak tabrakan 16 di semua sisi, tinggi paling banyak sebesar ruang yang tersedia. Di dalam sheet atau dialog batas bawahnya tepi atas footer tombol, dihitung ulang saat ukuran layar berubah (`lib/popover-collision.ts`, sama dengan kalender isian tanggal §9). Daftar bergulir dengan roda dan sentuhan juga di dalam sheet atau dialog.
 - Galat: pemanggil memberi `aria-invalid` dan `aria-describedby` (`errorProps`, §5) yang diteruskan ke pemicu. Nonaktif: pemicu dan tombol lepas `disabled`; label terpilih tetap terbaca.
 
 **Token.** `popover`, `popover-foreground`, `accent`, `accent-foreground` (butir yang disorot), `muted`, `foreground` (label terpilih), `muted-foreground` (teks ajakan, ikon, teks tidak ditemukan), `ring`, `destructive`, `--shadow-float`. Butir: tinggi 44 px di ponsel dan 40 px mulai 768 px, teks 16 px. Pemicu dan kotak cari 44/40 px. Tombol lepas 44 px di ponsel dan 32 px mulai 768 px.
@@ -355,7 +355,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 
 - Nama pemicu = teks Label + teks ajakan. Enter atau Spasi membuka daftar dan fokus ke kotak cari. Panah, Home, dan End memindah sorotan, Enter memilih atau melepas, Esc menutup dan fokus kembali ke pemicu; di dalam Dialog atau Sheet Esc pertama hanya menutup daftar.
 - Enter di kotak cari tidak pernah mengirim formulir, juga saat tidak ada hasil.
-- Klik atau sentuhan pada butir tidak memindahkan fokus dari kotak cari.
+- Klik atau sentuhan pada butir tidak memindahkan fokus dari kotak cari. Sesudah memilih atau melepas butir di daftar, fokus ada di kotak cari.
 - `aria-selected` pada butir berarti sedang disorot. Status terpilih dibaca dari `aria-checked` (`true` atau `false`) pada setiap butir.
 - Nama kotak cari = `searchLabel`; nama daftar dan popover = `name`; daftar label terpilih bernama "{name} terpilih"; tombol lepas bernama "Lepas {label}".
 - Teks tidak ditemukan ada di wadah `role="status"` yang sudah ada sejak daftar dibuka. Memilih dan melepas diumumkan lewat wadah `aria-live="polite"` khusus pembaca layar.
