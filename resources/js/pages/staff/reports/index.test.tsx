@@ -94,6 +94,7 @@ const FILLED: Props['report'] = {
         { treatment: 'Tambal gigi', visit_count: 3 },
         { treatment: 'Scaling', visit_count: 1 },
     ],
+    free_text_treatment_visits: 0,
     can_view_treatments: true,
 };
 
@@ -113,6 +114,7 @@ const EMPTY: Props['report'] = {
     visits_by_doctor: [],
     visits_by_branch: [],
     top_treatments: [],
+    free_text_treatment_visits: 0,
 };
 
 function renderPage(report: Props['report'] = FILLED) {
@@ -342,6 +344,31 @@ describe('staff/reports/index (domains/10-reports-audit/ui.md §2.1, D-210)', ()
         expect(
             document.querySelectorAll('[data-test="report-doctors"] tbody tr'),
         ).toHaveLength(1);
+    });
+
+    it('REPORT-07, D-1031: kunjungan bertulisan bebas jadi baris paling akhir dengan teks baku, sesudah semua tindakan', () => {
+        renderPage({ ...FILLED, free_text_treatment_visits: 2 });
+
+        expect(rows('report-treatments')).toEqual([
+            ['Tambal gigi', '3'],
+            ['Scaling', '1'],
+            ['Ditulis bebas (dari teks bebas, belum sah)', '2'],
+        ]);
+    });
+
+    it('REPORT-07, D-1031: tanpa kunjungan bertulisan bebas baris itu tidak ada', () => {
+        renderPage();
+
+        expect(screen.queryByText(/Ditulis bebas/)).toBeNull();
+    });
+
+    it('REPORT-07, D-1031: hanya tulisan bebas menampilkan satu baris itu saja tanpa "Tidak ada data"', () => {
+        renderPage({ ...EMPTY, free_text_treatment_visits: 1 });
+
+        expect(rows('report-treatments')).toEqual([
+            ['Ditulis bebas (dari teks bebas, belum sah)', '1'],
+        ]);
+        expect(screen.queryByText('Tidak ada data')).toBeNull();
     });
 
     it('REPORT-08, D-208: tanpa can_view_treatments (Admin) bagian tindakan tidak dirender sama sekali', () => {
