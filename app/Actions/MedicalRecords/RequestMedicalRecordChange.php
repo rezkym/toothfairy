@@ -31,7 +31,7 @@ class RequestMedicalRecordChange
             $proposed = Arr::only($attributes['proposed_values'], SaveMedicalRecord::FIELDS);
             $changes = array_filter($proposed, fn (?string $value, string $field): bool => $record->getAttribute($field) !== $value, ARRAY_FILTER_USE_BOTH);
             $before = $record->only(array_keys($changes));
-            // D-178: daftar entri pengganti; snapshot kunjungan saat ini menjadi dasar konflik karena odontogram tanpa version.
+            // D-178: daftar entri pengganti. D-554: dasar konfliknya snapshot entri saat diajukan; versi odontogram untuk simpanan langsung.
             if (array_key_exists(SaveOdontogram::FIELD, $attributes['proposed_values'])) {
                 $proposedOdontogram = OdontogramEntries::canonical($attributes['proposed_values'][SaveOdontogram::FIELD]);
                 $currentOdontogram = OdontogramEntries::forVisit($currentVisit->id);

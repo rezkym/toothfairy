@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
+import { ClinicalVersionAlert } from '@/components/clinical-version-alert';
+import { isFollowUpSaved } from '@/components/follow-ups/follow-up';
 import type { StaffFollowUp } from '@/components/follow-ups/follow-up';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -13,6 +15,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { reloadVisitPage, UNCERTAIN_SAVE_TEXT } from '@/lib/clinical-version';
 import { update } from '@/routes/staff/follow-ups';
 
 /** Aksi status final (D-188): selesai = `completed`, batal = `cancelled`. */
@@ -42,11 +45,13 @@ const TEXT = {
 
 /** Isi dialog; Radix membuang isi saat tertutup, jadi membuka lagi selalu tanpa galat lama (pola D-87). */
 function FollowUpStatusBody({
+    visitId,
     target,
     patientName,
     onOpenChange,
     cancelRef,
 }: {
+    visitId: number;
     target: FollowUpStatusTarget;
     patientName: string;
     onOpenChange: (open: boolean) => void;
@@ -54,22 +59,37 @@ function FollowUpStatusBody({
 }) {
     const [processing, setProcessing] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [versionProblem, setVersionProblem] = useState<string | null>(null);
     const text = TEXT[target.kind];
 
     function confirm() {
         router.patch(
             update.url(target.followUp.id),
-            { status: text.status },
+            // `target` adalah salinan baris saat dialog dibuka, jadi versinya tidak ikut props baru (D-985).
+            { status: text.status, base_version: target.followUp.version },
             {
                 preserveScroll: true,
                 onStart: () => {
                     setProcessing(true);
                     setError(null);
+                    setVersionProblem(null);
                 },
                 // Toast sukses datang dari flash server (`page.flash.toast`, D-188).
-                onSuccess: () => onOpenChange(false),
+                onSuccess: (page) => {
+                    if (isFollowUpSaved(page, visitId, target.followUp.id)) {
+                        onOpenChange(false);
+                    } else {
+                        setVersionProblem(UNCERTAIN_SAVE_TEXT);
+                    }
+                },
                 // 422 key `status`: "Tindak lanjut yang sudah selesai atau dibatalkan tidak dapat diubah." (D-188).
-                onError: (errors) => setError(Object.values(errors)[0] ?? null),
+                onError: (errors) => {
+                    if (errors.base_version) {
+                        setVersionProblem(errors.base_version);
+                    } else {
+                        setError(Object.values(errors)[0] ?? null);
+                    }
+                },
                 onFinish: () => setProcessing(false),
             },
         );
@@ -82,6 +102,13 @@ function FollowUpStatusBody({
                 <DialogDescription>{text.description}</DialogDescription>
             </DialogHeader>
 
+            {versionProblem !== null && (
+                <ClinicalVersionAlert
+                    data-test="follow-up-status-error"
+                    messages={[versionProblem]}
+                    onReload={reloadVisitPage}
+                />
+            )}
             {error !== null && (
                 <Alert variant="danger" data-test="follow-up-status-error">
                     <AlertDescription>{error}</AlertDescription>
@@ -116,16 +143,19 @@ function FollowUpStatusBody({
 /**
  * Dialog konfirmasi "Tandai selesai" / "Batalkan jadwal kontrol" (design/04-components/05-overlays-feedback.md §1, D-188 final, D-190 b/d): judul menyebut
  * pasien, satu kalimat akibat, "Kembali" (outline, fokus awal — kedua aksi tidak dapat diurungkan) + aksi (default /
- * destructive) → PATCH `staff.follow-ups.update` {status}; 422 = alert di dalam dialog. Fokus kembali ke pemicu diurus
+ * destructive) → PATCH `staff.follow-ups.update` {status, base_version}; 422 = alert di dalam dialog, versi lama atau
+ * belum pasti disertai "Muat ulang" (D-985). Fokus kembali ke pemicu diurus
  * `onCloseAutoFocus` milik panel.
  */
 export function FollowUpStatusDialog({
+    visitId,
     target,
     patientName,
     open,
     onOpenChange,
     onCloseAutoFocus,
 }: {
+    visitId: number;
     target: FollowUpStatusTarget | null;
     patientName: string;
     open: boolean;
@@ -145,6 +175,7 @@ export function FollowUpStatusDialog({
             >
                 {target !== null && (
                     <FollowUpStatusBody
+                        visitId={visitId}
                         target={target}
                         patientName={patientName}
                         onOpenChange={onOpenChange}

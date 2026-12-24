@@ -4,6 +4,7 @@ namespace App\Http\Requests\Staff;
 
 use App\Enums\PeriodontalSite;
 use App\Models\Visit;
+use App\Support\ClinicalVersion;
 use App\Support\PeriodontalMeasurements;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
@@ -32,12 +33,13 @@ class SavePeriodontalToothRequest extends FormRequest
             'sites.*.plaque' => ['sometimes', 'boolean'],
             'sites.*.pus' => ['sometimes', 'boolean'],
             'sites.*.tartar' => ['sometimes', 'boolean'],
+            ...ClinicalVersion::rules(),
         ];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['sites.*.site.distinct' => trans('medical-records.periodontal_duplicate_site')];
+        return ['sites.*.site.distinct' => trans('medical-records.periodontal_duplicate_site'), ...ClinicalVersion::messages()];
     }
 }

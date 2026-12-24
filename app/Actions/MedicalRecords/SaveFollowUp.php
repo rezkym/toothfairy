@@ -7,6 +7,7 @@ use App\Models\FollowUp;
 use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\FollowUpScheduled;
+use App\Support\ClinicalVersion;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -22,7 +23,8 @@ class SaveFollowUp
      * `medical-records` (MED-10, D-28); perubahan yang tidak nyata sukses tanpa tulis, audit, dan notifikasi.
      * Mengembalikan FollowUp dengan relasi `patient` untuk toast.
      *
-     * @param  array<string, mixed>  $attributes  key `due_on` (Y-m-d|null), `note`, `status` (hanya saat mengubah); key absen = tidak diubah
+     * @param  array<string, mixed>  $attributes  key `due_on` (Y-m-d|null), `note`, `status` (hanya saat mengubah); key absen = tidak diubah.
+     *                                            Saat mengubah wajib memuat `base_version`, yaitu versi baris yang dibaca layar pengirim.
      */
     public function handle(Visit $visit, ?FollowUp $followUp, array $attributes, User $actor): FollowUp
     {
@@ -34,6 +36,9 @@ class SaveFollowUp
                 ? new FollowUp
                 : FollowUp::query()->where('visit_id', $currentVisit->id)->lockForUpdate()->findOrFail($followUp->id);
             $isNew = ! $record->exists;
+            if (! $isNew) {
+                ClinicalVersion::ensureCurrent($record->version, (int) $attributes['base_version']);
+            }
             $old = $isNew
                 ? ['due_on' => null, 'note' => null, 'status' => FollowUpStatus::Scheduled->value]
                 : ['due_on' => $record->due_on?->toDateString(), 'note' => $record->note, 'status' => $record->status->value];
@@ -52,6 +57,8 @@ class SaveFollowUp
                     'visit_id' => $currentVisit->id, 'patient_id' => $currentVisit->patient_id,
                     'doctor_id' => $currentVisit->doctor_id, 'created_by_user_id' => $actor->id,
                 ]);
+            } else {
+                $record->version++;
             }
             $record->save();
             activity('medical-records')->causedBy($actor)->performedOn($record)->withProperties([

@@ -81,6 +81,7 @@ class StaffFollowUpResource extends JsonResource
         return [
             'id' => $this->id, 'due_on' => $this->due_on?->toDateString(), 'note' => $this->note,
             'status' => $this->status->value, 'status_label' => $this->status->label(), 'can_update' => $this->canUpdate,
+            'version' => $this->version,
             ...($this->withVisit ? [
                 'visit_id' => $this->visit_id, 'visit_started_at' => $this->visit->started_at->toISOString(), 'doctor_name' => $this->doctor->display_name,
             ] : []),

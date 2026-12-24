@@ -343,6 +343,7 @@ describe('panel pemeriksaan periodontal', () => {
         expect(put).toHaveBeenCalledTimes(1);
         expect(put.mock.calls[0][0]).toBe('/staff/visits/12/periodontal/18');
         expect(put.mock.calls[0][1]).toEqual({
+            base_version: 0,
             sites: [
                 {
                     site: 'disto_lingual',
@@ -405,6 +406,28 @@ describe('panel pemeriksaan periodontal', () => {
         expect(within(panel).getByRole('status').textContent).toBe(
             'Hanya-baca.',
         );
+    });
+
+    it('simpan gagal: "Coba lagi" di baris status berarea sentuh diperluas di ponsel saja', () => {
+        vi.useFakeTimers();
+        renderPanel();
+        fireEvent.click(
+            screen.getByRole('radio', { name: 'Pemeriksaan Periodontal' }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: '3' }));
+        act(() => {
+            vi.advanceTimersByTime(800);
+        });
+        act(() => {
+            put.mock.calls[0][2].onNetworkError();
+        });
+
+        const link = screen.getByRole('button', { name: 'Coba lagi' });
+
+        expect(link.className).toContain('relative');
+        expect(link.className).toContain('after:absolute');
+        expect(link.className).toContain('after:-inset-y-3.5');
+        expect(link.className).toContain('md:after:hidden');
     });
 
     it('tutup mengembalikan tampilan Ringkasan', () => {

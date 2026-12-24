@@ -47,6 +47,8 @@ Breadcrumb: `Beranda › Kunjungan`. Dari atas ke bawah:
 
 "Ajukan perubahan" membuka dialog "Ajukan perubahan catatan medis {nama}?" berisi daftar "Field yang diubah" (hanya field yang berubah), kolom "Alasan perubahan", tombol "Kembali" dan "Ajukan perubahan". Bila tidak ada field yang berubah, dialog tidak dibuka; yang tampil alert bahaya "Tidak ada perubahan catatan medis yang diajukan." Setelah berhasil, form kembali menampilkan catatan aktif (perubahan berlaku setelah dokter menyetujui). Galat 422 tampil di bawah field dan fokus pindah ke field galat pertama.
 
+**Simpan atas catatan yang sudah berubah** ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)). Bila "Simpan" ditolak karena versinya lama, atau jawabannya berhasil tetapi belum pasti, pesan dengan tombol "Muat ulang" tampil di atas tombol form (`data-test="medical-record-conflict"`, komponen di [design/04-components/05-overlays-feedback.md](../../design/04-components/05-overlays-feedback.md) §8) dan fokus pindah ke pesan itu. Isian yang sudah diketik tetap ada dan dapat disalin; isian yang tidak disentuh mengikuti isi terbaru yang ikut dimuat, dan "Simpan" tetap ditolak sampai dimuat ulang. "Muat ulang" membuka ulang halaman pada tab yang sama, lalu fokus ke tab aktif. Sesudah "Ajukan perubahan" berhasil, form dipasang ulang sehingga isi dan versinya sama-sama terbaru.
+
 Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan dari dokter lain" (`StaffVisitHistoryList`, `data-test="visit-history"`): tabel kunjungan pasien yang sama dari dokter lain, hanya untuk dokter yang berhak (aturan di [spec.md](spec.md)). Tidak tampil bila kosong.
 
 **Tab Odontogram.** `OdontogramPanel`; susunan dan teksnya milik [../07-odontogram/ui.md](../07-odontogram/ui.md). Domain ini hanya meneruskan `visitId`, `patientName`, `branchTimezone`, odontogram, detail, jenis gigi, dan `canRequestChange`.
@@ -69,6 +71,7 @@ Di bawah isi Pemeriksaan, bila `history` berisi, tampil kartu "Riwayat kunjungan
 - Daftar (`StaffFollowUpList`, Data Table): kolom Tanggal kontrol, Status, Saran kontrol, Aksi. Jadwal tanpa tanggal menampilkan "Tanpa tanggal kontrol". Status memakai `FollowUpStatusBadge` (nilai, label, dan tone di [spec.md §6](spec.md#6-istilah--enum)).
 - Menu aksi per baris (hanya bila `can_update_follow_ups` dan status masih `scheduled`): "Ubah", "Tandai selesai", "Batalkan jadwal kontrol".
 - **Sheet tambah/ubah** (`FollowUpSheet`, judul "Tambah jadwal kontrol {nama}" atau "Ubah jadwal kontrol {nama}"): field "Tanggal kontrol (opsional)" (isian tanggal berkalender `DateField`, [design/04-components/01-buttons-forms.md](../../design/04-components/01-buttons-forms.md) §9; "hari ini" mengikuti zona cabang; "Hapus tanggal" mengosongkannya; tanpa batas di browser, tanggal yang sudah lewat ditolak server) dan "Saran kontrol (opsional)", keterangan "Isi tanggal kontrol, saran kontrol, atau keduanya. Tanggal mengikuti waktu setempat cabang ({singkatan zona})." Tombol "Simpan".
+- **Versi baris** ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)): sheet ubah dan dialog status memegang versi baris yang disalin saat dibuka; menambah jadwal tidak memakai versi. Penolakan atau jawaban yang belum pasti tampil dengan "Muat ulang" (`data-test="follow-up-status-error"`), dan sheet atau dialog tetap terbuka.
 - **Dialog status** (`FollowUpStatusDialog`): "Tandai jadwal kontrol {nama} selesai?" dengan isi "Jadwal yang sudah selesai tidak dapat diubah lagi."; "Batalkan jadwal kontrol {nama}?" dengan isi "Pasien akan menerima notifikasi. Jadwal yang dibatalkan tidak dapat diubah lagi."
 
 ### 2.4 Visibilitas
@@ -168,7 +171,7 @@ Teks umum (tombol "Simpan", "Batal", "Kembali", label kolom bersama) ada di [des
 | Batas kontrol dokter | Hanya dokter kunjungan yang dapat menambah atau mengubah |
 | Info medis lengkap (pasien) | Untuk informasi medis lengkap, silakan minta ke petugas klinik. |
 | Tanpa izin visibilitas | Anda belum punya izin mengatur apa yang dilihat |
-| Simpanan klinis tertimpa (aturan yang diputuskan, belum ada di aplikasi; [spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) | Catatan sudah diubah orang lain, muat ulang (teks final ikut [design/05-ux-writing](../../design/05-ux-writing.md)) |
+| Simpanan klinis ditolak atau belum pasti ([spec.md §4.18](spec.md#418-cek-versi-pada-simpanan-klinis)) | Teks tolakan dari server ([design/05-ux-writing-galat.md](../../design/05-ux-writing-galat.md) §10) · "Belum pasti tersimpan. Salin isian Anda bila masih diperlukan, lalu muat ulang untuk memeriksanya." · tombol "Muat ulang" |
 | Permintaan izin edit ganda ([spec.md §4.8](spec.md#48-permintaan-delegasi-asisten)) | Permintaan Anda masih menunggu jawaban dokter. |
 | Masa berlaku izin edit lebih dari 30 hari ([spec.md §4.7](spec.md#47-delegasi-edit-medis)) | Berlaku sampai paling lama 30 hari dari sekarang. |
 | Tanpa catatan untuk visibilitas | Catatan medis kunjungan ini belum tersedia. Simpan catatan medis di tab Pemeriksaan terlebih dahulu agar pengaturan tampilan dapat disimpan. |

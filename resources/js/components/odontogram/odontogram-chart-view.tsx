@@ -16,6 +16,7 @@ import type {
     OdontogramDetail,
     PeriodontalMeasurement,
 } from '@/components/odontogram/periodontal-data';
+import { blockedToothLines } from '@/components/odontogram/probing-save-state';
 import type { ProbingSaveState } from '@/components/odontogram/probing-save-state';
 import type { useProbingSession } from '@/components/odontogram/use-probing-session';
 
@@ -34,8 +35,11 @@ export type DentitionView = {
 export type ProbingAutosave = {
     measurements: PeriodontalMeasurement[];
     saveState: ProbingSaveState;
+    /** Gigi yang berhenti disimpan sampai halaman dimuat ulang, beserta pesannya. */
+    blocked: ReadonlyMap<number, string>;
     change: (tooth: number, rows: PeriodontalMeasurement[]) => void;
-    save: (tooth: number) => void;
+    /** Kirim ulang semua gigi yang gagal terkirim. */
+    retry: () => void;
 };
 
 /**
@@ -58,6 +62,7 @@ export function OdontogramChartView({
     probing,
     probingOrder,
     autosave,
+    onReload,
     onOpenTooth,
 }: {
     editable: boolean;
@@ -76,6 +81,7 @@ export function OdontogramChartView({
     /** Urutan klinis gigi probing (gigi hilang dilewati). */
     probingOrder: number[];
     autosave: ProbingAutosave;
+    onReload: () => void;
     onOpenTooth: (tooth: number, element: HTMLElement) => void;
 }) {
     const index =
@@ -134,13 +140,16 @@ export function OdontogramChartView({
                               closing: probing.closing,
                               editable: detail?.periodontal.can.update === true,
                               saveState: autosave.saveState,
+                              toothLines: blockedToothLines(autosave.blocked),
+                              isBlocked: autosave.blocked.has(current),
+                              onReload,
                               previousTooth: probingOrder[index - 1] ?? null,
                               nextTooth: probingOrder[index + 1] ?? null,
                               onChange: (rows) =>
                                   autosave.change(current, rows),
                               onNext: () => probing.move(1),
                               onPrevious: () => probing.move(-1),
-                              onRetry: () => autosave.save(current),
+                              onRetry: autosave.retry,
                               onClose: probing.close,
                           }
                 }

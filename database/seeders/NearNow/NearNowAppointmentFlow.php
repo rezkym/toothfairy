@@ -81,8 +81,9 @@ class NearNowAppointmentFlow
     {
         $visit = $appointment->visit()->firstOrFail();
         $medicalCase = $this->medicalCases->forVisit($visit);
-        $this->saveMedicalRecord->handle($visit, $medicalCase['record'], $actor);
-        $this->saveOdontogram->handle($visit, $medicalCase['odontogram'], $actor);
+        // Kunjungan baru dibuat alur ini: rekam medis dan odontogram belum ada, jadi versi dasarnya nol.
+        $this->saveMedicalRecord->handle($visit, $medicalCase['record'], $actor, 0);
+        $this->saveOdontogram->handle($visit, $medicalCase['odontogram'], $actor, 0);
 
         return $this->completeAppointment->handle($appointment, $actor);
     }

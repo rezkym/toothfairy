@@ -24,6 +24,7 @@ it('MED-07: kolom follow_ups persis domains/06-clinical-records/data.md §1.7 da
         'note' => ['text', true, null, false],
         'status' => ['varchar(20)', false, 'scheduled', false],
         'created_by_user_id' => ['bigint unsigned', false, null, false],
+        'version' => ['int unsigned', false, '1', false],
         'created_at' => ['timestamp', true, null, false],
         'updated_at' => ['timestamp', true, null, false],
     ]);

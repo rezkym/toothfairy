@@ -87,7 +87,6 @@ Atribut `lang` pada HTML berasal dari locale aplikasi dengan bawaan Indonesia (`
 - **Tabel dan navigasi.** Pembacaan nilai filter oleh pembaca layar [OQ-64](../09-open-items.md#oq-64), cakupan tes target nama baris [OQ-57](../09-open-items.md#oq-57), ukuran tombol daftar ringkas pada tablet [OQ-80](../09-open-items.md#oq-80), lebar tabel pada tablet 768px [OQ-51](../09-open-items.md#oq-51), kepala tabel yang menempel [OQ-122](../09-open-items.md#oq-122), dan pil odontogram di layar lebar [OQ-121](../09-open-items.md#oq-121). Penanda Akun pada halaman Keamanan (bottom nav pasien): [OQ-146](../09-open-items.md#oq-146). Label dan ukuran tombol tutup toast bawaan Sonner: [OQ-150](../09-open-items.md#oq-150).
 - [OQ-157](../09-open-items.md#oq-157) Penanda aktif aksesibel sidebar.
 - [OQ-158](../09-open-items.md#oq-158) Tinggi sel kalender pemilih tanggal filter mulai 768px.
-- **Cakupan Spasi pada kartu tanpa izin seret.** Perilaku ada di `resources/js/components/assistant-calendar/appointment-card.tsx:88–103`. Tes Browser tambahan untuk membuktikan panel terbuka tanpa hantu seret merupakan pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 - **[OQ-152](../09-open-items.md#oq-152) — urutan visual dan Tab pada footer dialog konfirmasi ponsel.** `resources/js/components/ui/dialog.tsx:88` memakai `flex-col-reverse` di bawah breakpoint `sm`. Periksa urutan fokus dan tampilan dialog batal atau tarik pendaftaran. Tombol “Jadwal mundur” dan “Panggil berikutnya” di header antrean ponsel ([05-queue/ui.md §2](../domains/05-queue/ui.md#2-susunan), D-715) memakai pola yang sama di bawah `md`; urutan Tab-nya diperiksa bersama.
 
 ## Keputusan & alasan
@@ -120,4 +119,4 @@ Atribut `lang` pada HTML berasal dari locale aplikasi dengan bawaan Indonesia (`
 - D-334 — pemicu Select yang panjang diperbaiki sekali di kit `ui/select.tsx`.
 - D-378 — status kotak kalender yang sempit tetap disampaikan melalui bentuk ikon dan teks aksesibel.
 - D-390 — lebar minimum chip +N di ponsel dipakai pada target klik dan perhitungan muat.
-- D-487 — satu tes Browser tambahan memeriksa bahwa Spasi membuka panel pada kartu tanpa izin seret.
+- D-487 — satu tes Browser memeriksa bahwa Spasi membuka panel pada kartu tanpa izin seret (`tests/Browser/AssistantCalendarV2Test.php`).

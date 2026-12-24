@@ -46,7 +46,7 @@ export function FollowUpStatusBadge({
 }
 ```
 
-Tone per status dipegang `Record<Status, BadgeTone>` sehingga TypeScript memastikan semua status terisi (`resources/js/components/follow-ups/follow-up.ts:39–44`).
+Tone per status dipegang `Record<Status, BadgeTone>` sehingga TypeScript memastikan semua status terisi (`resources/js/components/follow-ups/follow-up.ts:44–49`).
 
 - Satu komponen utama per berkas; nama berkas kebab-case = nama komponen.
 - Props didestrukturisasi dengan tipe eksplisit.

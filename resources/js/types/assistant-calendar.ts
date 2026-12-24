@@ -316,6 +316,8 @@ export type CalendarWizard = {
     /** Catatan ada dan minimal satu field teks berisi; dasar tombol hijau "Edit catatan pemeriksaan" (D-312 U3 (2)). */
     has_content: boolean;
     record: CalendarMedicalRecord | null;
+    /** Versi catatan, 0 bila belum ada; dikirim balik sebagai `base_version` pada `PATCH`. */
+    record_version: number;
     fields: CalendarRecordFieldVisibility[];
     /** Hanya bila `can_manage_files`. */
     files: StaffMedicalFile[];

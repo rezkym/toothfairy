@@ -60,6 +60,7 @@ class CalendarWizardResource extends JsonResource
             'has_record' => $record !== null,
             'has_content' => $record !== null && array_filter($texts, fn (?string $value): bool => $value !== null && $value !== '') !== [],
             'record' => $texts,
+            'record_version' => $record->version ?? 0,
             'fields' => $this->fields($record),
             'files' => $canManageFiles ? StaffMedicalFileResource::listFor(Visit::query()->whereKey($visit->id), $request) : [],
         ];
@@ -108,7 +109,7 @@ class CalendarWizardResource extends JsonResource
         return [
             'active' => false, 'reason' => Lang::string("queue.calendar.wizard_reason.{$reason}"), 'mode' => null,
             'direct_fields' => [], 'request_fields' => [], 'can_manage_visibility' => false, 'can_manage_files' => false,
-            'has_record' => false, 'has_content' => false, 'record' => null, 'fields' => [], 'files' => [],
+            'has_record' => false, 'has_content' => false, 'record' => null, 'record_version' => 0, 'fields' => [], 'files' => [],
         ];
     }
 }

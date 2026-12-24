@@ -79,6 +79,9 @@ export function PeriodontalProbingPanel({
     measurements,
     editable,
     saveState,
+    toothLines,
+    isBlocked,
+    onReload,
     previousTooth,
     nextTooth,
     closing = false,
@@ -94,6 +97,11 @@ export function PeriodontalProbingPanel({
     measurements: PeriodontalMeasurement[];
     editable: boolean;
     saveState: ProbingSaveState;
+    /** Pesan semua gigi yang berhenti disimpan. */
+    toothLines: string[];
+    /** Gigi yang tampil termasuk yang berhenti disimpan. */
+    isBlocked: boolean;
+    onReload: () => void;
     /** Gigi tujuan tombol footer (urutan klinis, gigi hilang dilewati); null = tidak ada. */
     previousTooth: number | null;
     nextTooth: number | null;
@@ -164,6 +172,9 @@ export function PeriodontalProbingPanel({
                     tooth={tooth}
                     editable={editable}
                     saveState={saveState}
+                    toothLines={toothLines}
+                    isBlocked={isBlocked}
+                    onReload={onReload}
                     headingRef={heading}
                     onRetry={onRetry}
                     onClose={onClose}

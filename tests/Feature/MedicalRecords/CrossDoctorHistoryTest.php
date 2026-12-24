@@ -232,7 +232,7 @@ it('D-191 (d)3, D-186: lampiran kunjungan dokter lain tetap tidak dikirim; tinda
     ($this->open)($this->reader, $theirs)->assertOk()->assertDontSee('Lampiran dokter lain')->assertInertia(fn (Assert $page) => $page
         ->where('files', [])->where('can_manage_files', false)->where('can_update_follow_ups', false)
         ->where('follow_ups', [[
-            'id' => $followUp->id, 'due_on' => null, 'note' => 'Kontrol dokter lain', 'status' => 'scheduled', 'status_label' => 'Terjadwal', 'can_update' => false,
+            'id' => $followUp->id, 'due_on' => null, 'note' => 'Kontrol dokter lain', 'status' => 'scheduled', 'status_label' => 'Terjadwal', 'can_update' => false, 'version' => 1,
         ]]));
 });
 

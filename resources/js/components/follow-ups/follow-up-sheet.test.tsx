@@ -144,7 +144,7 @@ describe('FollowUpSheet (D-188, D-190 b/d)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
         expect(patch).toHaveBeenCalledWith(
             '/staff/follow-ups/4',
-            { due_on: '2036-11-18', note: null },
+            { due_on: '2036-11-18', note: null, base_version: 1 },
             expect.anything(),
         );
         expect(post).not.toHaveBeenCalled();
@@ -265,7 +265,11 @@ describe('FollowUpSheet isian tanggal (PK-65b)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
         expect(patch).toHaveBeenCalledWith(
             '/staff/follow-ups/4',
-            { due_on: null, note: 'Kontrol tambalan gigi geraham kiri.' },
+            {
+                due_on: null,
+                note: 'Kontrol tambalan gigi geraham kiri.',
+                base_version: 1,
+            },
             expect.anything(),
         );
     });
@@ -296,5 +300,73 @@ describe('FollowUpSheet isian tanggal (PK-65b)', () => {
         expect(document.querySelector('[role="dialog"]')).not.toBeNull();
         expect(onOpenChange).not.toHaveBeenCalled();
         await waitFor(() => expect(document.activeElement).toBe(dateButton()));
+    });
+});
+
+const VERSION_CONFLICT =
+    'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.';
+const UNCERTAIN =
+    'Belum pasti tersimpan. Salin isian Anda bila masih diperlukan, lalu muat ulang untuk memeriksanya.';
+
+function savedPage(followUpId: number) {
+    return {
+        flash: {
+            saved_version: {
+                kind: 'follow_up',
+                visit_id: 12,
+                tooth_number: null,
+                follow_up_id: followUpId,
+                version: 4,
+            },
+        },
+    };
+}
+
+const conflict = () =>
+    document.querySelector<HTMLElement>('[data-test="follow-up-status-error"]');
+
+// Harapan: domains/06-clinical-records/spec.md §4.18, backend.md §3.5, ui.md §2.3 (D-985): ubah mengirim versi baris yang
+// disalin saat sheet dibuka; tambah tidak; ditolak atau belum pasti → sheet tetap terbuka dengan "Muat ulang".
+describe('FollowUpSheet: versi yang dipegang (PK-40, D-985)', () => {
+    function save() {
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    }
+
+    it('ubah mengirim versi baris; tolakan tampil, isian tetap, sheet tetap terbuka', () => {
+        renderSheet(staffFollowUp({ version: 3 }));
+        fireEvent.change(field('note'), {
+            target: { value: 'Ketikan dokter.' },
+        });
+        save();
+
+        expect(patch.mock.calls[0][1]).toMatchObject({ base_version: 3 });
+        act(() => {
+            patch.mock.calls[0][2].onStart();
+            patch.mock.calls[0][2].onError({ base_version: VERSION_CONFLICT });
+            patch.mock.calls[0][2].onFinish();
+        });
+        expect(conflict()?.textContent).toBe(`${VERSION_CONFLICT}Muat ulang`);
+        expect(document.activeElement).toBe(conflict());
+        expect(field('note').value).toBe('Ketikan dokter.');
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('sukses tanpa saved_version yang cocok tidak menutup sheet; yang cocok menutupnya', () => {
+        renderSheet(staffFollowUp());
+        save();
+        act(() => {
+            patch.mock.calls[0][2].onSuccess(savedPage(99));
+        });
+
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(conflict()?.textContent).toBe(`${UNCERTAIN}Muat ulang`);
+
+        save();
+        act(() => {
+            patch.mock.calls[1][2].onStart();
+            patch.mock.calls[1][2].onSuccess(savedPage(4));
+        });
+        expect(patch.mock.calls[1][1]).toMatchObject({ base_version: 1 });
+        expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 });
