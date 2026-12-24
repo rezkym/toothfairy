@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\Admin\CreateTreatment;
+use App\Actions\Admin\UpdateTreatment;
+use App\Models\Treatment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
@@ -29,16 +31,18 @@ if ($database !== 'toothfairy_poli_gigi_testing') {
     throw new RuntimeException('Treatment name process connected to an unexpected database.');
 }
 
-[, $now, $actorId, $branchId, $name, $ownMarker, $otherMarker] = $argv;
+// `create` menambah nama baru (`$target` = id cabang, kosong = semua cabang); `activate` mengaktifkan tindakan ber-id `$target`.
+[, $now, $actorId, $mode, $target, $name, $ownMarker, $otherMarker, $start] = $argv;
 Date::setTestNow(CarbonImmutable::parse($now));
 
 /*
-| Berhenti tepat setelah pencarian bentrok (kueri pertama ke `treatments`) lalu menunggu proses lain paling lama dua detik.
-| Tanpa penguncian keduanya bertemu di titik ini; dengan kunci klinik proses kedua tertahan sebelum titik ini sehingga
-| proses pertama lanjut setelah batas waktu.
+| Berhenti sekali lalu menunggu proses lain paling lama dua detik. `create` berhenti tepat setelah pencarian bentrok (kueri
+| `treatments` yang menyaring `is_active`); `activate` berhenti lebih awal, setelah baris yang diubah terkunci (alasannya di
+| test). Tanpa kunci klinik proses lain berjalan selama jeda ini; dengan kunci ia tertahan sehingga jeda habis.
 */
-DB::listen(function (QueryExecuted $query) use ($ownMarker, $otherMarker): void {
-    if (! str_contains($query->sql, 'from `treatments`') || is_file($ownMarker)) {
+$stopsAfter = $mode === 'activate' ? 'for update' : '`is_active` = ?';
+DB::listen(function (QueryExecuted $query) use ($stopsAfter, $ownMarker, $otherMarker): void {
+    if (! str_contains($query->sql, 'from `treatments`') || ! str_contains($query->sql, $stopsAfter) || is_file($ownMarker)) {
         return;
     }
     touch($ownMarker);
@@ -49,11 +53,25 @@ DB::listen(function (QueryExecuted $query) use ($ownMarker, $otherMarker): void 
     }
 });
 
+$actor = User::query()->findOrFail((int) $actorId);
+
+// `after-other`: baru mulai sesudah proses lain sampai di titik hentinya, supaya urutannya pasti.
+if ($start === 'after-other') {
+    $deadline = microtime(true) + 10;
+    while (! is_file($otherMarker)) {
+        if (microtime(true) > $deadline) {
+            throw new RuntimeException('The other treatment name process never reached its stop point.');
+        }
+        usleep(5_000);
+        clearstatcache();
+    }
+}
+
 try {
-    $app->make(CreateTreatment::class)->handle(
-        ['name' => $name, ...($branchId === '' ? [] : ['branch_id' => (int) $branchId])],
-        User::query()->findOrFail((int) $actorId),
-    );
+    match ($mode) {
+        'create' => $app->make(CreateTreatment::class)->handle(['name' => $name, ...($target === '' ? [] : ['branch_id' => (int) $target])], $actor),
+        'activate' => $app->make(UpdateTreatment::class)->handle(Treatment::query()->findOrFail((int) $target), ['is_active' => true], $actor),
+    };
     $errors = [];
 } catch (ValidationException $exception) {
     $errors = $exception->errors();
