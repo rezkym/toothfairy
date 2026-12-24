@@ -105,7 +105,7 @@ Aturan peran:
 - Panel Detail memakai memo Policy per kelompok sehingga setiap kelompok diperiksa sekali (`CalendarAppointmentDetailResource`).
 - Wizard: mode `direct` bila `VisitPolicy::updateMedicalRecord` mengizinkan; dokter pemilik mendapat semua field; asisten mendapat irisan `allowed_fields` delegasi berlaku (`MedicalEditDelegation::effectiveFor`) dengan `DELEGABLE_FIELDS`; mode `request_change` bila `MedicalChangeRequest` boleh dibuat; selain itu `unavailable` (`CalendarWizardResource::toArray`).
 - Hak sunting rekam medis akun yang memegang peran dokter dan asisten sekaligus berjalan lewat izin edit dokter pemberi (jalur asisten) pada kunjungan di praktik penugasannya; aturannya di [06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.4. Pilihan halaman kalender untuk akun ganda tetap [OQ-68](../../09-open-items.md#oq-68).
-- Pembuatan catatan pertama oleh asisten tanpa delegasi: [OQ-67](../../09-open-items.md#oq-67) di [09-open-items.md](../../09-open-items.md), terbuka. Sekarang wizard berstatus `unavailable` bila catatan belum ada (`CalendarWizardResource.php:45–51`).
+- Pembuatan catatan pertama oleh asisten tanpa delegasi: [OQ-67](../../09-open-items.md#oq-67) di [09-open-items.md](../../09-open-items.md), terbuka. Sekarang wizard berstatus `unavailable` bila catatan belum ada (`CalendarWizardResource.php:46–52`).
 
 ## 5. Resource & props Inertia
 
@@ -171,11 +171,11 @@ Bagian keterlambatan menurut kode sekarang: `actions.check_in` dan `actions.rest
 
 ### JSON wizard (`CalendarWizardResource`)
 
-`active`, `reason`, `mode` (`direct | request_change | unavailable`), `direct_fields`, `request_fields`, `can_manage_visibility`, `can_manage_files`, `has_record`, `has_content`, `record` (tujuh field teks: keluhan, hasil pemeriksaan, diagnosis, tindakan, obat/resep, ringkasan, rekomendasi), `record_version` (versi catatan untuk `base_version`; 0 bila catatan belum ada atau wizard tidak aktif), `fields[]` (`key, label, is_visible_to_patient`), `files[]` (hanya bila boleh mengelola lampiran). Tanpa `internal_note` dan `odontogram`. Tidak aktif (`active=false`) bila belum ada kunjungan (`no_visit`) atau Policy `VisitPolicy::view` menolak (`forbidden`).
+`active`, `reason`, `mode` (`direct | request_change | unavailable`), `direct_fields`, `request_fields`, `can_manage_visibility`, `can_manage_files`, `has_record`, `has_content` (benar bila salah satu field teks berisi atau ada pilihan tindakan yang berlaku), `record` (tujuh field teks: keluhan, hasil pemeriksaan, diagnosis, tindakan, obat/resep, ringkasan, rekomendasi; dan `treatment_choices`, daftar `{id, name}` pilihan yang berlaku dengan salinan nama, urut dipilih), `record_version` (versi catatan untuk `base_version`; 0 bila catatan belum ada atau wizard tidak aktif), `treatment_options` (daftar `{id, name}` yang boleh dipilih di cabang kunjungan, dari `TreatmentChoices::options`; hanya bila `treatment` ada di `direct_fields` atau `request_fields`, selain itu `[]` tanpa query), `fields[]` (`key, label, is_visible_to_patient`), `files[]` (hanya bila boleh mengelola lampiran). Tanpa `internal_note` dan `odontogram`. Tidak aktif (`active=false`) bila belum ada kunjungan (`no_visit`) atau Policy `VisitPolicy::view` menolak (`forbidden`).
 
 ### JSON riwayat (`CalendarVisitHistoryResource`)
 
-`visits[]` (maksimal 10, terbaru dulu menurut `started_at` lalu `id`, tanpa kunjungan pendaftaran yang dibuka, hanya kunjungan yang `clinicallyViewableBy` pengguna) dengan `id, started_at, doctor_name, branch_name, branch_timezone, visit_url, record` (tujuh field) dan `total` (jumlah seluruhnya). Tanpa `internal_note`.
+`visits[]` (maksimal 10, terbaru dulu menurut `started_at` lalu `id`, tanpa kunjungan pendaftaran yang dibuka, hanya kunjungan yang `clinicallyViewableBy` pengguna) dengan `id, started_at, doctor_name, branch_name, branch_timezone, visit_url, record` (tujuh field dan `treatment_choices` `[{id, name}]`; pilihan seluruh daftar dimuat satu query) dan `total` (jumlah seluruhnya). Tanpa `internal_note`.
 
 ## 6. Job/Command/Notification/Scheduler
 
