@@ -2,7 +2,9 @@
 
 use App\Actions\Admin\CreateTreatment;
 use App\Actions\Admin\UpdateTreatment;
+use App\Actions\MedicalRecords\ApproveMedicalChangeRequest;
 use App\Actions\MedicalRecords\SaveMedicalRecord;
+use App\Models\MedicalChangeRequest;
 use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
@@ -39,6 +41,7 @@ if (! $app->environment('testing') || config('database.default') !== 'mysql'
 /*
 | `save` = dokter menyimpan pilihan (`$target` = id kunjungan, `$value` = id tindakan dipisah koma).
 | `save-deadlock-once` = sama, tetapi percobaan pertama digagalkan saat menulis pilihan, lalu menunggu simpanan lain selesai.
+| `approve` = dokter menyetujui permintaan perubahan (`$target` = id permintaan; `$value` tidak dipakai).
 | `rename` = pengelola mengganti nama (`$target` = id tindakan, `$value` = nama baru); berhenti setelah barisnya terkunci.
 | `create` = pengelola menambah tindakan bernama `$value`; ditahan oleh kunci baris milik proses test.
 */
@@ -56,7 +59,7 @@ $wait = function (string $marker, int $seconds): bool {
     return true;
 };
 
-$isDoctor = str_starts_with($mode, 'save');
+$isDoctor = $mode === 'approve' || str_starts_with($mode, 'save');
 
 // Berapa kali transaksi Action dijalankan: lebih dari satu berarti diulang.
 $attempts = 0;
@@ -109,6 +112,7 @@ $errorFields = [];
 try {
     match ($mode) {
         'save', 'save-deadlock-once' => $app->make(SaveMedicalRecord::class)->handle(Visit::query()->findOrFail((int) $target), ['treatment_ids' => array_map(intval(...), explode(',', $value))], $actor, 0),
+        'approve' => $app->make(ApproveMedicalChangeRequest::class)->handle(MedicalChangeRequest::query()->findOrFail((int) $target), $actor),
         'rename' => $app->make(UpdateTreatment::class)->handle(Treatment::query()->findOrFail((int) $target), ['name' => $value], $actor),
         'create' => $app->make(CreateTreatment::class)->handle(['name' => $value], $actor),
     };

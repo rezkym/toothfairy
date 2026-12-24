@@ -14,6 +14,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class TreatmentChoices
 {
+    /** Kunci pilihan pada catatan aktivitas dan permintaan perubahan. */
+    public const FIELD = 'treatment_choices';
+
     /** @return list<array{treatment_id: int, treatment_name: string}> pilihan berlaku, urut dipilih */
     public static function current(?MedicalRecord $record): array
     {
@@ -49,11 +52,12 @@ final class TreatmentChoices
      *
      * @param  list<array{treatment_id: int, treatment_name: string}>  $current
      * @param  array<int, int|string>  $treatmentIds
+     * @param  string  $errorKey  kunci galat validasi menurut bentuk kiriman pemanggil
      * @return list<array{treatment_id: int, treatment_name: string}>
      *
      * @throws ValidationException
      */
-    public static function choose(array $current, array $treatmentIds, int $branchId): array
+    public static function choose(array $current, array $treatmentIds, int $branchId, string $errorKey = 'treatment_ids'): array
     {
         $treatmentIds = array_map(intval(...), $treatmentIds);
         $kept = array_values(array_filter($current, fn (array $choice): bool => in_array($choice['treatment_id'], $treatmentIds, true)));
@@ -69,7 +73,7 @@ final class TreatmentChoices
             $treatment = $bank->get($id);
             // Didahulukan dan tanpa nama, supaya nama tindakan cabang lain tidak bocor.
             if ($treatment === null || ($treatment->branch_id !== null && $treatment->branch_id !== $branchId)) {
-                throw ValidationException::withMessages(['treatment_ids' => trans('medical-records.treatment_unavailable')]);
+                throw ValidationException::withMessages([$errorKey => trans('medical-records.treatment_unavailable')]);
             }
             if (! $treatment->is_active) {
                 $inactiveNames[] = $treatment->name;
@@ -77,7 +81,7 @@ final class TreatmentChoices
             $added[] = ['treatment_id' => $id, 'treatment_name' => $treatment->name];
         }
         if ($inactiveNames !== []) {
-            throw ValidationException::withMessages(['treatment_ids' => trans('medical-records.treatment_inactive', ['names' => implode(', ', $inactiveNames)])]);
+            throw ValidationException::withMessages([$errorKey => trans('medical-records.treatment_inactive', ['names' => implode(', ', $inactiveNames)])]);
         }
 
         return [...$kept, ...$added];

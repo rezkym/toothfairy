@@ -63,8 +63,8 @@ class SaveMedicalRecord
                     $this->saveTreatmentChoices->handle($record, $chosen, $actor);
                 }
                 activity('medical-records')->causedBy($actor)->performedOn($record)->withProperties([
-                    'old' => $before === null ? null : [...Arr::only($before, array_keys($changes)), ...($choicesChanged ? ['treatment_choices' => $chosenBefore] : [])],
-                    'new' => [...$changes, ...($choicesChanged ? ['treatment_choices' => $chosen] : [])],
+                    'old' => $before === null ? null : [...Arr::only($before, array_keys($changes)), ...($choicesChanged ? [TreatmentChoices::FIELD => $chosenBefore] : [])],
+                    'new' => [...$changes, ...($choicesChanged ? [TreatmentChoices::FIELD => $chosen] : [])],
                     'version' => $record->version, ...$method,
                 ])->log('save_medical_record');
             }

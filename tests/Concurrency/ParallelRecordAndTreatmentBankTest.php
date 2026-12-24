@@ -1,8 +1,10 @@
 <?php
 
 use App\Actions\MedicalRecords\SaveMedicalRecord;
+use App\Enums\ChangeRequestStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\Treatment;
 use App\Models\User;
@@ -18,14 +20,14 @@ use Spatie\Activitylog\Models\Activity;
 /*
 | Dokter menyimpan pilihan tindakan saat pengelola mengubah bank tindakan (domains/06-clinical-records/data.md §3).
 | Pemeriksaan FK dokter mengunci tindakan menurut urutan pilihan, sedangkan pengelola memindai menurut id, sehingga keduanya
-| bisa saling menunggu. MySQL membatalkan transaksi yang paling ringan: pengelola pada bank kecil, dokter pada bank besar
-| (pemindaian memegang lebih banyak kunci). Yang dibatalkan diulang, jadi keduanya berhasil (D-1035).
+| bisa saling menunggu. MySQL membatalkan salah satu, menurut bobot kuncinya, sehingga test dijalankan pada bank kecil dan
+| bank besar. Siapa korbannya dipilih MySQL dan tidak diuji; yang dibatalkan diulang, jadi keduanya berhasil (D-1035).
 */
 
-// Isi bank sebelum tiga tindakan uji, dengan percobaan yang diharapkan dari tiap pihak: korban deadlock mencoba dua kali.
+// Isi bank sebelum tiga tindakan uji.
 dataset('ukuran bank', [
-    'bank kecil, pengelola yang diulang' => [0, 1, 2],
-    'bank besar, dokter yang diulang' => [2000, 2, 1],
+    'bank kecil' => [0],
+    'bank besar' => [2000],
 ]);
 
 beforeEach(function () {
@@ -76,13 +78,13 @@ beforeEach(function () {
         return json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR);
     };
 
-    // Keduanya berhasil, dan simpanan dokter utuh: satu catatan versi satu, pilihan lengkap tanpa ganda, tepat satu audit.
-    $this->expectSaved = function (array $doctor, array $manager, array $treatmentIds, int $doctorAttempts, int $managerAttempts): void {
+    // Keduanya berhasil, dan simpanan dokter utuh: satu catatan, pilihan lengkap tanpa ganda, tepat satu audit.
+    $this->expectSaved = function (array $doctor, array $manager, array $treatmentIds, int $version): void {
         expect(['dokter' => $doctor['error'], 'pengelola' => $manager['error']])->toBe(['dokter' => null, 'pengelola' => null])
-            // Jumlah percobaan membuktikan deadlock-nya terjadi dan siapa korbannya; satu dan satu berarti titik temunya meleset.
-            ->and(['dokter' => $doctor['attempts'], 'pengelola' => $manager['attempts']])->toBe(['dokter' => $doctorAttempts, 'pengelola' => $managerAttempts]);
+            // Lebih dari dua percobaan membuktikan deadlock-nya terjadi; satu dan satu berarti titik temunya meleset.
+            ->and($doctor['attempts'] + $manager['attempts'])->toBeGreaterThan(2);
         $record = MedicalRecord::query()->sole();
-        expect($record->version)->toBe(1)
+        expect($record->version)->toBe($version)
             ->and(DB::table('medical_record_treatments')->where('medical_record_id', $record->id)->whereNull('superseded_at')
                 ->orderBy('id')->pluck('treatment_id')->all())->toBe($treatmentIds)
             ->and(DB::table('medical_record_treatments')->count())->toBe(count($treatmentIds))
@@ -94,19 +96,19 @@ afterEach(function () {
     File::deleteDirectory($this->markers);
 });
 
-it('D-1035: pengelola mengganti nama tindakan saat dokter memilihnya, keduanya berhasil', function (int $filler, int $doctorAttempts, int $managerAttempts) {
+it('D-1035: pengelola mengganti nama tindakan saat dokter memilihnya, keduanya berhasil', function (int $filler) {
     ($this->seedBank)($filler);
     $manager = ($this->start)('rename', $this->superadmin, $this->large->id, 'Tambal gigi komposit');
     ($this->waitFor)('manager-holding', $manager);
     $doctor = ($this->start)('save', $this->doctorUser, $this->visit->id, $this->small->id.','.$this->large->id);
 
-    ($this->expectSaved)(($this->outcome)($doctor), ($this->outcome)($manager), [$this->small->id, $this->large->id], $doctorAttempts, $managerAttempts);
+    ($this->expectSaved)(($this->outcome)($doctor), ($this->outcome)($manager), [$this->small->id, $this->large->id], 1);
 
     expect($this->large->refresh()->name)->toBe('Tambal gigi komposit')
         ->and(Activity::query()->where('description', 'update_treatment')->count())->toBe(1);
 })->with('ukuran bank');
 
-it('D-1035: pengelola menambah tindakan saat dokter memilih, keduanya berhasil', function (int $filler, int $doctorAttempts, int $managerAttempts) {
+it('D-1035: pengelola menambah tindakan saat dokter memilih, keduanya berhasil', function (int $filler) {
     ($this->seedBank)($filler);
     $manager = null;
     $doctor = DB::transaction(function () use (&$manager): InvokedProcess {
@@ -122,10 +124,35 @@ it('D-1035: pengelola menambah tindakan saat dokter memilih, keduanya berhasil',
         return $doctor;
     });
 
-    ($this->expectSaved)(($this->outcome)($doctor), ($this->outcome)($manager), [$this->large->id, $this->small->id], $doctorAttempts, $managerAttempts);
+    ($this->expectSaved)(($this->outcome)($doctor), ($this->outcome)($manager), [$this->large->id, $this->small->id], 1);
 
     expect(Treatment::query()->where('name', 'Paket scaling anak')->count())->toBe(1)
         ->and(Activity::query()->where('description', 'create_treatment')->count())->toBe(1);
+})->with('ukuran bank');
+
+it('D-1035: pengelola mengganti nama tindakan saat dokter menyetujui permintaan berisi dua tindakan, keduanya berhasil', function (int $filler) {
+    ($this->seedBank)($filler);
+    $record = MedicalRecord::factory()->create(['visit_id' => $this->visit->id, 'version' => 1]);
+    $assistant = User::factory()->create();
+    $request = MedicalChangeRequest::factory()->create([
+        'medical_record_id' => $record->id, 'requested_by_user_id' => $assistant->id,
+        'before_values' => ['treatment_choices' => []],
+        'proposed_values' => ['treatment_choices' => [
+            ['treatment_id' => $this->small->id, 'treatment_name' => 'Scaling'],
+            ['treatment_id' => $this->large->id, 'treatment_name' => 'Tambal gigi'],
+        ]],
+    ]);
+    $manager = ($this->start)('rename', $this->superadmin, $this->large->id, 'Tambal gigi komposit');
+    ($this->waitFor)('manager-holding', $manager);
+    $doctor = ($this->start)('approve', $this->doctorUser, $request->id, '');
+
+    ($this->expectSaved)(($this->outcome)($doctor), ($this->outcome)($manager), [$this->small->id, $this->large->id], 2);
+
+    expect($request->refresh()->status)->toBe(ChangeRequestStatus::Approved)
+        ->and($assistant->notifications()->count())->toBe(1)
+        ->and($this->large->refresh()->name)->toBe('Tambal gigi komposit')
+        ->and(DB::table('medical_record_treatments')->where('treatment_id', $this->large->id)->value('treatment_name'))->toBe('Tambal gigi')
+        ->and(Activity::query()->where('description', 'update_treatment')->count())->toBe(1);
 })->with('ukuran bank');
 
 it('D-1035: dokter yang mengulang sesudah simpanan lain masuk lebih dulu ditolak pada base_version, simpanan itu utuh', function () {

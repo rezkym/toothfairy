@@ -3,6 +3,7 @@
 namespace App\Actions\MedicalRecords;
 
 use App\Enums\ChangeRequestStatus;
+use App\Enums\MedicalRecordField;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalEditDelegation;
 use App\Models\MedicalRecord;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\MedicalChangeRequestSubmitted;
 use App\Support\OdontogramEntries;
+use App\Support\TreatmentChoices;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -40,7 +42,15 @@ class RequestMedicalRecordChange
                     $before[SaveOdontogram::FIELD] = $currentOdontogram;
                 }
             }
-            $this->ensureApprovalRequired($currentVisit, $actor, array_keys($changes));
+            // D-1028: pilihan diusulkan hanya bila himpunannya berbeda, dan dihitung sebagai bagian `treatment`.
+            $chosenBefore = TreatmentChoices::current($record);
+            $treatmentIds = $attributes['proposed_values']['treatment_ids'] ?? null;
+            $choicesChanged = $treatmentIds !== null && TreatmentChoices::differs($chosenBefore, $treatmentIds);
+            $this->ensureApprovalRequired($currentVisit, $actor, [...array_keys($changes), ...($choicesChanged ? [MedicalRecordField::Treatment->value] : [])]);
+            if ($choicesChanged) {
+                $changes[TreatmentChoices::FIELD] = TreatmentChoices::choose($chosenBefore, $treatmentIds, $currentVisit->branch_id, 'proposed_values.treatment_ids');
+                $before[TreatmentChoices::FIELD] = $chosenBefore;
+            }
             $request = MedicalChangeRequest::query()->create([
                 'medical_record_id' => $record->id, 'requested_by_user_id' => $actor->id, 'base_version' => $record->version,
                 'before_values' => $before, 'proposed_values' => $changes,

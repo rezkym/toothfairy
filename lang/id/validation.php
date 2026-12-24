@@ -224,6 +224,8 @@ return [
         'proposed_values.findings' => 'Hasil pemeriksaan',
         'proposed_values.diagnosis' => 'Diagnosis',
         'proposed_values.treatment' => 'Tindakan',
+        'proposed_values.treatment_ids' => 'Pilihan tindakan',
+        'proposed_values.treatment_ids.*' => 'Tindakan',
         'proposed_values.medication' => 'Obat/resep',
         'proposed_values.summary' => 'Ringkasan pemeriksaan',
         'proposed_values.recommendation' => 'Rekomendasi perawatan',

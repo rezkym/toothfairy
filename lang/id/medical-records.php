@@ -15,6 +15,7 @@ return [
     'version_conflict' => 'Catatan sudah diubah orang lain. Salin isian Anda bila masih diperlukan, lalu muat ulang.',
     'version_missing' => 'Versi catatan tidak ikut terkirim. Muat ulang halaman, lalu simpan lagi.',
     'change_request_condition_unavailable' => 'Kondisi gigi pada permintaan ini sudah tidak tersedia. Minta asisten mengajukan ulang.',
+    'change_request_treatment_unavailable' => 'Tindakan pada permintaan ini sudah tidak tersedia. Minta asisten mengajukan ulang.',
     'field_not_delegated' => 'Anda tidak memiliki izin delegasi untuk mengubah :field.',
     'treatment_inactive' => 'Tindakan :names sudah tidak aktif. Lepas pilihan itu, lalu simpan lagi.',
     'treatment_unavailable' => 'Tindakan yang dipilih tidak tersedia.',

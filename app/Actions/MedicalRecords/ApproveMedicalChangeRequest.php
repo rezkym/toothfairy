@@ -6,10 +6,13 @@ use App\Enums\ChangeRequestStatus;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\ToothCondition;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use App\Notifications\MedicalChangeRequestReviewed;
+use App\Support\DeadlockRetry;
 use App\Support\OdontogramEntries;
+use App\Support\TreatmentChoices;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,7 +20,10 @@ use Illuminate\Validation\ValidationException;
 
 class ApproveMedicalChangeRequest
 {
-    public function __construct(private readonly SaveOdontogram $saveOdontogram) {}
+    public function __construct(
+        private readonly SaveOdontogram $saveOdontogram,
+        private readonly SaveTreatmentChoices $saveTreatmentChoices,
+    ) {}
 
     public function handle(MedicalChangeRequest $request, User $actor): MedicalChangeRequest
     {
@@ -54,7 +60,7 @@ class ApproveMedicalChangeRequest
             DB::afterCommit(fn () => $recipient->notify($notification));
 
             return $current;
-        });
+        }, DeadlockRetry::ATTEMPTS);
     }
 
     private function applyChanges(MedicalChangeRequest $request, MedicalRecord $record, Visit $visit, User $actor): void
@@ -63,21 +69,45 @@ class ApproveMedicalChangeRequest
         if ($odontogram !== null) {
             $this->ensureConditionsAvailable($odontogram);
         }
+        $chosen = $request->proposed_values[TreatmentChoices::FIELD] ?? null;
+        if ($chosen !== null) {
+            $this->ensureTreatmentsAvailable($request->before_values[TreatmentChoices::FIELD], $chosen);
+        }
 
-        $textChanges = Arr::only($request->proposed_values, SaveMedicalRecord::FIELDS);
-        if ($textChanges !== []) {
-            $record->fill($textChanges);
+        // Catatan dan pilihan tindakan satu bagian catatan medis: satu kenaikan versi dan satu catatan aktivitas (D-1028).
+        $recordKeys = [...SaveMedicalRecord::FIELDS, TreatmentChoices::FIELD];
+        $recordChanges = Arr::only($request->proposed_values, $recordKeys);
+        if ($recordChanges !== []) {
+            $record->fill(Arr::only($recordChanges, SaveMedicalRecord::FIELDS));
             $record->version++;
             $record->updatedByUser()->associate($actor);
             $record->save();
+            if ($chosen !== null) {
+                $this->saveTreatmentChoices->handle($record, $chosen, $actor);
+            }
             activity('medical-records')->causedBy($actor)->performedOn($record)->withProperties([
-                'old' => Arr::only($request->before_values, SaveMedicalRecord::FIELDS), 'new' => $textChanges,
+                'old' => Arr::only($request->before_values, $recordKeys), 'new' => $recordChanges,
                 'version' => $record->version, 'method' => 'approval', 'change_request_id' => $request->id,
             ])->log('save_medical_record');
         }
 
         if ($odontogram !== null) {
             $this->saveOdontogram->replace($visit, $odontogram, $actor, ['method' => 'approval', 'change_request_id' => $request->id]);
+        }
+    }
+
+    /**
+     * D-1028: hanya tindakan yang ditambahkan yang harus masih aktif; yang sudah terpilih dan yang dilepas tidak diperiksa.
+     * Nama yang ditulis tetap nama di permintaan.
+     *
+     * @param  list<array{treatment_id: int, treatment_name: string}>  $before
+     * @param  list<array{treatment_id: int, treatment_name: string}>  $proposed
+     */
+    private function ensureTreatmentsAvailable(array $before, array $proposed): void
+    {
+        $addedIds = array_diff(array_column($proposed, 'treatment_id'), array_column($before, 'treatment_id'));
+        if (Treatment::query()->whereKey($addedIds)->where('is_active', true)->count() !== count($addedIds)) {
+            throw ValidationException::withMessages(['change_request' => trans('medical-records.change_request_treatment_unavailable')]);
         }
     }
 
