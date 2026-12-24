@@ -42,7 +42,7 @@ Izin dari `database/seeders/RoleAndPermissionSeeder.php:32–38`: `reports.view`
 
 | Peran | Laporan (`reports.view`) | Ekspor (`reports.export`) | Tindakan terbanyak | Audit log (`audit-log.view`) | Atur masa simpan |
 |---|---|---|---|---|---|
-| Superadmin | Seluruh klinik | Ya | Tidak pernah (bukan pemegang akses rekam medis) | Semua kelompok, semua catatan; isi medis tetap metadata | Ya (rute, prop, dan layar ada, §4.4) |
+| Superadmin | Seluruh klinik | Ya | Ya (seluruh klinik; hak baca klinis) | Semua kelompok, semua catatan; isi medis tetap metadata | Ya (rute, prop, dan layar ada, §4.4) |
 | Admin cabang | Praktik di cabang yang ditugaskan | Ya | Tidak | Hanya kelompok operasional cabangnya (§4.2) | Tidak |
 | Dokter | Praktik sendiri di cabang praktiknya | Ya | Ya (lingkup klinis sendiri) | Praktik sendiri + log medis kunjungan sendiri (metadata) | Tidak |
 | Asisten | Praktik dokter yang dibantu (penugasan aktif) | Ya | Ya (lingkup klinis yang boleh dilihatnya) | Operasional praktik dokter yang dibantu; tidak pernah log medis | Tidak |
@@ -50,7 +50,7 @@ Izin dari `database/seeders/RoleAndPermissionSeeder.php:32–38`: `reports.view`
 
 Aturan peran:
 - Tanpa izin atau peran: 403. Di luar lingkup (dokter atau cabang yang tidak berhak diketahui keberadaannya): 404. Aturan umum seluruh aplikasi, lihat [04-security-privacy.md](../../04-security-privacy.md) §Otorisasi berlapis.
-- Superadmin tanpa akses rekam medis: `User::mayViewClinicalRecords()` mensyaratkan bukan Superadmin, punya role dokter atau asisten, dan `medical-records.view` (`app/Models/User.php:111–124`).
+- Superadmin hanya membaca rekam medis: `User::mayViewClinicalRecords()` benar bagi Superadmin yang role-nya memegang `medical-records.view`, dan bagi role dokter atau asisten dengan izin itu (`app/Models/User.php:111–124`). Setiap pembukaan data medis oleh Superadmin dicatat `view_medical_records` ([06](../06-clinical-records/spec.md)).
 - Admin tanpa cabang ditolak untuk semua kemampuan oleh `Gate::before` (`app/Providers/AppServiceProvider.php:89–94`), termasuk laporan dan audit log.
 - Hak hanya dari role (plus cabang Admin, profil dokter, penugasan asisten); izin langsung per akun tidak ada (D-439). `AuditLogViewerScope::for()` memberi lingkup `all` hanya kepada Superadmin; akun tanpa role admin, dokter, asisten, atau Superadmin mendapat 403 di halaman audit dan lingkupnya gagal-tertutup sebagai lapis kedua (D-581). `Appointment::scopeOperableBy()` dan `DoctorBranch::scopeOperableBy()` memakai `$user->can($permission)`; karena izin langsung tidak ada, hasilnya hanya dari paket role (`app/Models/Appointment.php:122–139`, `app/Models/DoctorBranch.php:21–51`). Aturan akses lengkap: [02-access-organization/spec.md](../02-access-organization/spec.md).
 - Hak Admin cabang atas cabangnya dimiliki [02-access-organization](../02-access-organization/spec.md#43-admin-cabang); di domain ini Admin cabang hanya melihat laporan dan audit cabangnya dan tidak melihat log medis (matriks [§4.2](../02-access-organization/spec.md#42-matriks-hak-akses)).
@@ -190,7 +190,7 @@ Sumber: `app/Http/Controllers/Admin/AuditLogController.php`, `app/Actions/Admin/
 | `reports` | `filters`, `format`, `includes_treatments` | tidak ada |
 | `appointments` | `source`, `appointment_session_id`, `method`, `cancellation_reason`, `before`, `after` | tidak ada |
 | `patients` | `update_patient_identity`: nama field berubah dan penanda `phone_changed`; aksi lain: `reason`, `before`, `after` | nilai identitas (NIK, alamat, tanggal lahir, jenis kelamin) tersimpan di `before` dan `after` tetapi tidak ditampilkan; nomor HP anggota tidak disimpan di catatan |
-| `medical-records` | Per aksi: `version`, `method`, `delegation_ids`, `giver_user_id`, `change_request_id`, `tooth_number`, `field`, `old`/`new` (status atau boolean pada visibilitas dan permintaan perubahan), `patient_id`, `doctor_ids`, `sources`; nama field berubah untuk `save_medical_record` dan `save_follow_up`; `update_patient_dentition`: seluruh isi disembunyikan | seluruh nilai catatan, tindak lanjut, odontogram, ukuran periodontal, nilai jenis gigi |
+| `medical-records` | Per aksi: `version`, `method`, `delegation_ids`, `giver_user_id`, `change_request_id`, `tooth_number`, `field`, `old`/`new` (status atau boolean pada visibilitas dan permintaan perubahan), `patient_id`, `doctor_ids`, `sources`, `source`, `visit_ids`; nama field berubah untuk `save_medical_record` dan `save_follow_up`; `update_patient_dentition`: seluruh isi disembunyikan | seluruh nilai catatan, tindak lanjut, odontogram, ukuran periodontal, nilai jenis gigi |
 | `medical-files` | `visit_id`, `size`, `mime_type`, `old`/`new` (boolean) | nama berkas asli |
 
 - Risiko yang diterima: teks alasan bebas yang ditampilkan (`cancellation_reason`, `reason`, `verification_method`) diisi petugas dan dapat memuat identitas atau situasi pasien; nama field yang berubah terlihat walau nilainya tidak; nilai klinis dan identitas tetap tersimpan di `activity_log` dan akses langsung ke database di luar aplikasi tidak dilindungi halaman ini. Ringkasan risiko: [04-security-privacy.md](../../04-security-privacy.md) §Ancaman.
@@ -271,7 +271,7 @@ Satu katalog, domain pemilik aksi menautkan. Label dari `lang/id/audit-log.php` 
 
 | `log_name` | Label | Aksi (ringkas, lihat §4.3) | A | D | S | Masa simpan |
 |---|---|---|---|---|---|---|
-| `medical-records` | Rekam medis | `save_medical_record`, `save_follow_up`, `save_odontogram`, `save_periodontal`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `view_cross_doctor_history`, `print_visit_summary`, `update_patient_dentition` | tidak | kunjungan sendiri (jenis gigi: tidak) | tidak | Selamanya, terkunci |
+| `medical-records` | Rekam medis | `save_medical_record`, `save_follow_up`, `save_odontogram`, `save_periodontal`, `update_medical_record_visibility`, `reject_medical_change_request`, `conflict_medical_change_request`, `view_cross_doctor_history`, `view_medical_records`, `print_visit_summary`, `update_patient_dentition` | tidak | kunjungan sendiri (jenis gigi: tidak) | tidak | Selamanya, terkunci |
 | `medical-files` | Berkas medis | `upload_medical_file`, `download_medical_file`, `update_medical_file_visibility` | tidak | kunjungan sendiri | tidak | Selamanya, terkunci |
 | `medical-edit-rights` | Hak ubah rekam medis | Lima aksi delegasi edit medis (§4.4) | cabangnya | praktiknya | praktik dokter yang dibantu | Selamanya, terkunci |
 | `system-settings` | Pengaturan sistem | `update_system_setting`, `update_audit_retention`, `update_branch_session_quota` (kuota awal dan batas maksimal satu cabang; ditulis juga saat Admin cabang mengubah kuota cabangnya, tetapi tidak tampil bagi Admin cabang karena kelompok ini tidak ada di lingkup `branches`, D-625) | tidak | tidak | tidak | Selamanya, terkunci |
@@ -337,7 +337,8 @@ Indeks istilah: [README.md](../../README.md) §Indeks istilah menautkan ke bagia
 - D-473 (12.20) — Ukuran dan bentuk komponen belum diputuskan, dicatat sebagai hal terbuka (§8).
 - D-475 — Tempat pasien Tidak Hadir dikembalikan ke kuota (diterapkan D-639); metrik `registered` tidak berubah karena memakai `approvedValues()` (D-641, §8).
 - D-444 — Tanpa izin atau peran 403, di luar lingkup 404, supaya keberadaan data yang tidak berhak diketahui tidak bocor.
-- D-439 — Hak hanya dari role dan lingkup, izin langsung dihapus, Superadmin tanpa akses rekam medis.
+- D-439 — Hak hanya dari role dan lingkup, izin langsung dihapus. Bagian "Superadmin tanpa akses rekam medis" pada keputusan itu digantikan D-1010.
+- D-1010, D-1011 — Superadmin membaca semua data medis tanpa mengubahnya, dan setiap pembukaannya dicatat; alasan di [06](../06-clinical-records/spec.md).
 - D-584 — gerbang halaman audit adalah ability `view-audit-log` di `AuditLogPolicy` (izin `audit-log.view` dan role petugas, D-581) yang dipanggil `IndexAuditLogRequest` lewat Gate, karena 05-code-style-laravel §3.6 melarang logika izin ditulis di FormRequest; perilaku tidak berubah.
 - D-581 — akun tanpa role petugas yang memegang izin lihat audit mendapat 403, dan lingkup lihatnya gagal-tertutup sebagai lapis kedua; alasan: hak hanya dari role (D-439) dan tanpa peran berarti 403 (D-444).
 - D-441 — Riwayat jenis gigi disimpan di jejak medis permanen karena jenis gigi adalah bagian rekam medis.

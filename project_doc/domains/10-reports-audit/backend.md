@@ -126,7 +126,7 @@ Domain ini **tidak punya Policy**. Otorisasi memakai izin Spatie (Gate) dan ling
 | Action | `Gate::forUser($actor)->authorize(...)` ulang di `BuildOperationalReport:39` dan `ExportOperationalReport:37` | §3 |
 | Lingkup data laporan | `Appointment::operableBy($actor, 'reports.view')` dan `DoctorBranch::operableBy` | `app/Models/Appointment.php:122–139`, `app/Models/DoctorBranch.php:21–51` |
 | Lingkup audit | `AuditLogViewerScope` (menentukan peran), `BranchAuditScope`, `PracticeAuditScope` | §4.2 |
-| Hak baca klinis | `User::mayViewClinicalRecords()` (bukan Superadmin, role dokter atau asisten, dan `medical-records.view`) | `app/Models/User.php:111–124` |
+| Hak baca klinis | `User::mayViewClinicalRecords()` (Superadmin, atau role dokter atau asisten, dengan `medical-records.view`) | `app/Models/User.php:111–124` |
 
 ### 4.1 Lingkup laporan
 
@@ -165,7 +165,7 @@ Kelompok `medical-edit-rights` (lima aksi delegasi edit; D-600): hak lihat sama 
 
 ### 4.3 Superadmin dan rekam medis
 
-Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa, ID objek); ia tidak memegang akses rekam medis (`User::mayViewClinicalRecords()`). Pembatasan isi ada di `AuditLogResource` (§5.3) dan berlaku sama untuk semua pemegang izin.
+Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa, ID objek), walau ia membaca rekam medis di halaman klinis (`User::readsAllClinicalRecords()`). Catatan `view_medical_records` bersubjek kunjungan juga tampil bagi dokter kunjungan itu; yang bersubjek pasien atau tanpa subjek hanya tampil bagi lingkup `all`. Pembatasan isi ada di `AuditLogResource` (§5.3) dan berlaku sama untuk semua pemegang izin.
 
 ## 5. Resource & props Inertia
 
@@ -213,7 +213,7 @@ Superadmin melihat catatan `medical-*` hanya sebagai metadata (siapa, kapan, apa
 
 Aturan `detail` (whitelist, tolak secara bawaan):
 - `RULES` per `log_name` dan per `description` (kunci `*` = aksi lain di kelompok itu); entri: `restricted`, `info` (kunci properti tingkat atas yang boleh tampil), `diff` (boleh menampilkan `before`/`after`), `fields` (kunci properti yang **nama**-nya, bukan nilainya, tampil sebagai `changed_fields`).
-- `medical-records` memuat aturan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil) dan `update_branch_session_quota` (`info` `branch_id`, `diff` tampil; `AuditLogResource::RULES`; kelompok `system-settings` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES`, jadi hanya Superadmin yang melihatnya, D-625); `medical-edit-rights` memakai aturan yang sama dengan `access`; `info` `keys` (`system-settings`, selain `update_audit_retention`) dan `contact_phone_changed` (`branches`) tampil tanpa nomor telepon (D-617, D-612).
+- `medical-records` memuat aturan `view_medical_records` (terbatas, `info` `source`, `patient_id`, `visit_ids`) dan `update_patient_dentition` (terbatas, `info` kosong: isi tersembunyi penuh, D-601); `system-settings` memuat aturan `update_audit_retention` (`info` `key` dan `log_name`, `diff` tampil) dan `update_branch_session_quota` (`info` `branch_id`, `diff` tampil; `AuditLogResource::RULES`; kelompok `system-settings` tidak ada di `BranchAuditScope::ADMIN_LOG_NAMES`, jadi hanya Superadmin yang melihatnya, D-625); `medical-edit-rights` memakai aturan yang sama dengan `access`; `info` `keys` (`system-settings`, selain `update_audit_retention`) dan `contact_phone_changed` (`branches`) tampil tanpa nomor telepon (D-617, D-612).
 - Kelompok atau aksi tak terdaftar: `DENY_ALL` (`:26`): `restricted = true`, tanpa properti.
 - Kunci yang namanya memuat `password`, `otp`, `token`, `secret`, atau `hash` (tanpa membedakan huruf) dibuang di kedalaman berapa pun (`SECRET_KEY_PATTERN`, `:23`; `sweep`, `:188–199`).
 - `before`/`after` hanya bila `diff` benar, selain itu `null`. Nama field diurutkan agar hasil stabil (`sortedNames`, `:171–177`).
