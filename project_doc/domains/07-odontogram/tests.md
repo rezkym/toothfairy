@@ -51,7 +51,7 @@ TC lain yang menyentuh odontogram dimiliki domain lain: TC-25/TC-26 (permintaan 
 |---|---|
 | Admin, Superadmin, role lain ditolak 403 pada tiga jalur tulis; dokter bukan pemilik 404 | `SaveOdontogramTest`; `Access/SuperadminMedicalAccessTest.php` dan `Access/IdorTest.php` (route `staff.visits.odontogram.update`); `SavePeriodontalToothTest`; `PatientDentitionTest` |
 | Katalog kondisi: tamu diarahkan login, role selain Superadmin ditolak, gerbang password sementara dan persetujuan | `ToothConditionManagementTest` |
-| Katalog kondisi — aturan hanya-Superadmin | **Keadaan test sekarang** mengharapkan: pemegang `settings.manage` eksplisit non-Admin boleh mengelola, dan Superadmin tanpa `settings.manage` tidak mendapat bypass. Menyesuaikan test dengan aturan yang disetujui (hanya Superadmin) adalah pekerjaan kode terpisah, bersama perubahan Policy ([spec.md](spec.md) §4.7, [backend.md](backend.md) §4.2; [09-open-items.md](../../09-open-items.md)). |
+| Katalog kondisi — aturan hanya-Superadmin: pemegang `settings.manage` selain Superadmin ditolak 403, dan Superadmin tanpa izin itu tidak mendapat bypass | `ToothConditionManagementTest` |
 | Props staf dan pasien tidak membocorkan ID kunjungan, dokter, atau pasien; tanpa tulis saat halaman dibuka | `LatestOdontogramTest`; `VisitHistoryPrivacyTest` (kunci portal hanya `id`, `patient_name`, `doctor_name`, `branch_name`, `branch_timezone`, `started_at`, `fields`, `odontogram`) |
 | Audit: ubah odontogram menyembunyikan seluruh entri (tanpa nama field), pembacaan lintas dokter tercantum | `Feature/Admin/AuditLogTest.php` (tampilan terbatas `save_odontogram` dan sumber `odontogram_latest`) |
 | TC-30 (bagian odontogram): odontogram tersembunyi secara bawaan, tampil di portal hanya bila ditandai terlihat; data periodontal portal mewarisi visibilitas | `VisitHistoryPrivacyTest`; `OdontogramDetailPropsTest` (rincian: §1.1) |
@@ -127,6 +127,5 @@ Test props staf dan portal mengunci jumlah query yang tidak bertambah menurut ju
 
 | Celah | Keterangan |
 |---|---|
-| Hak kelola kondisi gigi hanya Superadmin | Test sekarang mengharapkan pemegang `settings.manage` non-Admin boleh mengelola; disesuaikan bersama perubahan kode (§2.1). |
 | Pengajuan perubahan periodontal oleh asisten | Belum ada jalur dan test ([spec.md](spec.md) §8). |
 | Collation per lingkungan | Pemeriksaan per lingkungan dimiliki [07-environments.md](../../07-environments.md); test keunikan label tanpa beda huruf besar/kecil ada di `ToothConditionManagementTest`. |
