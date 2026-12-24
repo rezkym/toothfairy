@@ -8,6 +8,7 @@ use App\Models\OdontogramEntry;
 use App\Models\Visit;
 use App\Support\ClinicClock;
 use App\Support\OdontogramEntries;
+use App\Support\TreatmentChoices;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -36,7 +37,13 @@ class StaffVisitSummaryResource extends JsonResource
             if ($field === MedicalRecordField::Odontogram || ($hideInternalNote && $field === MedicalRecordField::InternalNote)) {
                 continue;
             }
-            $fields[] = ['label' => $field->label(), 'value' => $record?->{$field->value}];
+            $value = $record?->{$field->value};
+            // Nama pilihan tindakan satu per baris, lalu catatannya; Blade mempertahankan baris barunya.
+            if ($field === MedicalRecordField::Treatment) {
+                $lines = array_filter([...array_column(TreatmentChoices::forScreen($record), 'name'), $value], filled(...));
+                $value = $lines === [] ? null : implode("\n", $lines);
+            }
+            $fields[] = ['label' => $field->label(), 'value' => $value];
         }
 
         $entries = $this->resource->odontogramEntries()->with('toothCondition')->get()

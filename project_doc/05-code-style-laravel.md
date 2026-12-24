@@ -229,8 +229,8 @@ Contoh: `app/Enums/AppointmentStatus.php` (nilai enum dan label tampilan: [domai
 ### 3.11 API Resource
 
 - Setiap data ke frontend (props Inertia dan JSON polling) melalui `JsonResource`; Resource berbeda per audiens bila isinya berbeda, dan selalu whitelist.
-- Contoh (`app/Http/Resources/PatientVisitResource.php:14–41`): kunjungan untuk pasien, tanpa `internal_note`, hanya kolom dan odontogram yang terlihat.
-- Tanggal dikirim ISO-8601 UTC; frontend memformat ke zona cabang yang ikut dikirim (`branch_timezone`, `PatientVisitResource.php:37–38`).
+- Contoh (`app/Http/Resources/PatientVisitResource.php:15–47`): kunjungan untuk pasien, tanpa `internal_note`, hanya kolom dan odontogram yang terlihat.
+- Tanggal dikirim ISO-8601 UTC; frontend memformat ke zona cabang yang ikut dikirim (`branch_timezone`, `PatientVisitResource.php:43–44`).
 - Struktur whitelist output dan privasi: [04-security-privacy.md](04-security-privacy.md) §Privasi. Untuk PDF ringkasan kunjungan, controller membentuk data dari `StaffVisitSummaryResource` dan mengirim header privat (`app/Http/Controllers/Staff/VisitSummaryPdfController.php:19–26`). Route memakai Policy baca (`routes/staff.php:43`) dan Action mencatat audit dalam transaksi (`app/Actions/MedicalRecords/PrintVisitSummary.php:27–33`). Kontrak PDF ada di [domains/06-clinical-records/backend.md](domains/06-clinical-records/backend.md) §3 Action dan §5 Resource & props Inertia.
 
 ### 3.12 Database dan migration

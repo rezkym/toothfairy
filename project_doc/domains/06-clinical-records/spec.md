@@ -175,7 +175,7 @@ Keputusan (dokter pemilik, `medical-records.edit`; kunjungan dokter lain 404; Su
 
 ### 4.6 Visibilitas catatan ke pasien
 
-- Bagian yang dapat diatur: tujuh field teks selain `internal_note`, ditambah `odontogram`. Bawaan terlihat hanya `summary` dan `recommendation`; lainnya, termasuk odontogram, tersembunyi. `internal_note` tidak pernah terlihat pasien dan menolak diatur (422 `visibility_internal_note`).
+- Bagian yang dapat diatur: tujuh field teks selain `internal_note`, ditambah `odontogram`. Bawaan terlihat hanya `summary` dan `recommendation`; lainnya, termasuk odontogram, tersembunyi. `internal_note` tidak pernah terlihat pasien dan menolak diatur (422 `visibility_internal_note`). Bagian `treatment` mencakup catatan tindakan dan pilihan tindakannya dari bank.
 - Pengaturan satu field per permintaan. Nilai disimpan sebagai baris `medical_record_visibilities` yang menimpa bawaan; baris tidak pernah dihapus. Bila nilai efektif sudah sama: tanpa tulis dan tanpa audit.
 - Syarat: catatan medis kunjungan sudah ada (selain itu 422 `visibility_record_unavailable`).
 - Siapa: dokter pemilik, atau asisten dalam lingkup dengan delegasi berlaku yang `can_manage_visibility = true`. Superadmin 403.
@@ -243,7 +243,7 @@ Lampiran kunjungan dokter lain belum dibuka bagi dokter: pada kunjungan dokter l
 
 ### 4.11 Riwayat kunjungan
 
-- Portal pasien (`patient.visits.index` dan `patient.visits.show`): kunjungan seluruh anggota akun, terbaru lebih dulu, dapat dicari (nama anggota, dokter, cabang) dan disaring `?patient={id}` untuk satu anggota (ID di luar akun atau bukan angka: 404). Detail kunjungan memuat hanya field catatan yang terlihat, odontogram bila terlihat, lampiran yang terlihat, dan tindak lanjut kunjungan itu. Kunjungan pasien di luar akun: 404.
+- Portal pasien (`patient.visits.index` dan `patient.visits.show`): kunjungan seluruh anggota akun, terbaru lebih dulu, dapat dicari (nama anggota, dokter, cabang) dan disaring `?patient={id}` untuk satu anggota (ID di luar akun atau bukan angka: 404). Detail kunjungan memuat hanya field catatan yang terlihat (bagian Tindakan beserta nama pilihan tindakannya), odontogram bila terlihat, lampiran yang terlihat, dan tindak lanjut kunjungan itu. Kunjungan pasien di luar akun: 404.
 - Detail kunjungan pasien menampilkan arahan MED-12 (teks di [ui.md §4](ui.md#4-teks-ui-khusus-domain)).
 - Petugas: tab Kunjungan di profil pasien berisi kunjungan pasien dalam lingkup baca klinis petugas (tanpa lintas dokter; Superadmin: semua kunjungan); kartu riwayat dokter lain di halaman kunjungan (§4.2); panel riwayat di kalender asisten hanya menautkan data ini (milik [08-assistant-calendar](../08-assistant-calendar/spec.md)).
 - Tab klinis di profil pasien (Kunjungan, Lampiran, Kontrol) hanya muncul bagi pengguna yang boleh membaca rekam medis (Superadmin, atau role dokter atau asisten, dengan `medical-records.view`). Admin tidak melihatnya dan datanya tidak dimuat.
@@ -251,7 +251,7 @@ Lampiran kunjungan dokter lain belum dibuka bagi dokter: pada kunjungan dokter l
 ### 4.12 PDF ringkasan kunjungan
 
 - Pengguna yang boleh membuka kunjungan (§4.2) dapat mencetak PDF ringkasan; izinnya sama dengan halaman kunjungan.
-- Isi: judul "Ringkasan Kunjungan", "Dokumen internal klinik", pasien dan No. RM, dokter, cabang, tanggal kunjungan, field catatan medis (tanpa odontogram dan, untuk dokter lain, tanpa catatan internal), tabel kondisi odontogram kunjungan itu, dan baris "Dicetak oleh … pada …". Tanggal berformat Indonesia di zona cabang. Tidak memuat nama klinik.
+- Isi: judul "Ringkasan Kunjungan", "Dokumen internal klinik", pasien dan No. RM, dokter, cabang, tanggal kunjungan, field catatan medis (tanpa odontogram dan, untuk dokter lain, tanpa catatan internal), tabel kondisi odontogram kunjungan itu, dan baris "Dicetak oleh … pada …". Bagian "Tindakan" memuat nama pilihan tindakan yang berlaku, satu per baris, lalu catatannya tanpa label tambahan; teks kosong tampil hanya bila keduanya kosong. Tanggal berformat Indonesia di zona cabang. Tidak memuat nama klinik.
 - Nama berkas: `ringkasan-kunjungan-{No. RM}-{tanggal}.pdf` tanpa nama pasien. Disajikan inline dengan `nosniff` dan `Cache-Control: private, no-store`.
 - Audit `print_visit_summary` (hanya `patient_id`, tanpa isi klinis, tanpa deduplikasi) ditulis bersama log pembacaan lintas dokter (bila pencetak dokter lain) dalam satu transaksi setelah PDF berhasil dibuat. Gagal log berarti tidak ada PDF yang keluar; gagal render berarti tidak ada log.
 - Format PDF: A4 potret, monokrom, font DejaVu Sans.
@@ -291,6 +291,7 @@ Aturan isi dan jejak:
 
 - Semua keluaran lewat Resource dengan whitelist field; model mentah tidak pernah dikirim ke halaman. `internal_note` tidak pernah masuk resource pasien dan tidak pernah terlihat pasien walau ada baris visibilitas.
 - Resource tab Lampiran dan Visibilitas tidak memuat path disk, `file_name` acak, ID teknis, atau `custom_properties`.
+- Pasien menerima pilihan tindakan hanya sebagai nama, di bagian Tindakan yang terlihat; bila bagian itu tersembunyi, nama tindakan tidak dikirim di mana pun, dan daftar tindakan bank tidak pernah dikirim ke pasien. Nama yang tampil selalu salinan yang tersimpan di catatan.
 - Notifikasi (pengajuan, keputusan, kontrol) tidak memuat nilai klinis.
 - Portal pasien hanya menampilkan data pasien dalam akunnya; pasien hanya mengakses lampiran yang terlihat.
 

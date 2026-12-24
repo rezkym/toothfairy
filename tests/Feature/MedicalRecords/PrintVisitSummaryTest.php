@@ -3,9 +3,11 @@
 use App\Models\Branch;
 use App\Models\DoctorBranch;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\OdontogramEntry;
 use App\Models\Patient;
 use App\Models\ToothCondition;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Carbon;
@@ -249,4 +251,37 @@ it('ODONTO-09, 04-security-privacy.md §Otorisasi berlapis: dokter tanpa permiss
     app()->make(PermissionRegistrar::class)->forgetCachedPermissions();
     ($this->print)($this->owner)->assertForbidden();
     $this->assertDatabaseCount('activity_log', 0);
+});
+
+it('D-1026, domains/06-clinical-records/spec.md §4.12: bagian Tindakan mencetak nama pilihan satu per baris lalu catatannya, kosong hanya bila keduanya kosong', function (array $names, ?string $note, ?string $value) {
+    $this->record->update(['treatment' => $note]);
+    foreach ($names as $name) {
+        $treatment = Treatment::factory()->create(['name' => $name]);
+        MedicalRecordTreatment::factory()->create(['medical_record_id' => $this->record->id, 'treatment_id' => $treatment->id]);
+        $treatment->update(['name' => $name.' versi baru']);
+    }
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $this->record->id, 'treatment_id' => Treatment::factory()->create(['name' => 'Cabut gigi'])->id, 'superseded_at' => now()]);
+
+    ($this->print)($this->owner)->assertOk();
+
+    expect($this->captured['fields'][3])->toBe(['label' => 'Tindakan', 'value' => $value]);
+    $this->view('pdf.visit-summary', ['summary' => $this->captured])
+        ->assertSeeInOrder(['<h3>Tindakan</h3>', '<p>'.($value ?? '—').'</p>', '<h3>Obat/resep</h3>'], false)
+        ->assertDontSee('Cabut gigi')->assertDontSee('versi baru');
+})->with([
+    'pilihan dan catatan' => [['Tambal gigi', 'Scaling'], 'gigi 16, komposit', "Tambal gigi\nScaling\ngigi 16, komposit"],
+    'hanya pilihan' => [['Tambal gigi', 'Scaling'], null, "Tambal gigi\nScaling"],
+    'hanya catatan' => [[], 'gigi 16, komposit', 'gigi 16, komposit'],
+    'keduanya kosong' => [[], null, null],
+]);
+
+it('D-193 (b): nama tindakan dan catatan di cetakan di-escape', function () {
+    $this->record->update(['treatment' => '<i>catatan</i>']);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $this->record->id, 'treatment_id' => Treatment::factory()->create(['name' => '<b>Tambal</b>'])->id]);
+
+    ($this->print)($this->owner)->assertOk();
+
+    $this->view('pdf.visit-summary', ['summary' => $this->captured])
+        ->assertSee("&lt;b&gt;Tambal&lt;/b&gt;\n&lt;i&gt;catatan&lt;/i&gt;", false)
+        ->assertDontSee('<b>Tambal</b>', false)->assertDontSee('<i>catatan</i>', false);
 });

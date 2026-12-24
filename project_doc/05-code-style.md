@@ -138,7 +138,7 @@ Singkatan yang boleh: `id`, `url`, `otp`, `fdi`, `nik`, `pdf`, `csv`, `xlsx`, `u
 | Controller | `<Resource><Aksi>Controller` di `app/Http/Controllers/<Area>/` | `app/Http/Controllers/Staff/AppointmentApprovalController.php:31` |
 | FormRequest | `<Aksi><Resource>Request` | `app/Http/Requests/Staff/ApproveAppointmentRequest.php:9` |
 | Policy | `<Model>Policy` | `app/Policies/AppointmentPolicy.php:11` |
-| Resource | `<Audiens/Isi>Resource` | `app/Http/Resources/PatientVisitResource.php:20` |
+| Resource | `<Audiens/Isi>Resource` | `app/Http/Resources/PatientVisitResource.php:21` |
 | Command | `<Aksi>Command`; signature `app:<kata-kerja>-<objek>` | `GenerateSessionsCommand`, `app:generate-sessions` (`app/Console/Commands/GenerateSessionsCommand.php:8–10`) |
 | Notifikasi | Kata kerja lampau + objek | `AppointmentApproved` (`app/Notifications/AppointmentApproved.php:8`) |
 | Test Pest | Deskripsi `it('...')` bahasa Indonesia, kode Inggris, ID kebutuhan di awal deskripsi bila relevan | `tests/Feature/Appointments/CreateOnlineAppointmentTest.php:64`. Aturan penulisan ada di [06-testing-konvensi.md](06-testing-konvensi.md) §Penulisan test PHP (Pest) |

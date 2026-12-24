@@ -8,10 +8,12 @@ use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\FollowUp;
 use App\Models\MedicalRecord;
+use App\Models\MedicalRecordTreatment;
 use App\Models\MedicalRecordVisibility;
 use App\Models\OdontogramEntry;
 use App\Models\Patient;
 use App\Models\ToothCondition;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Carbon;
@@ -365,3 +367,62 @@ it('MED-12, TC-30, D-194: detail hanya mengirim visit, files, follow_ups; arahan
     // Tidak ada route permintaan data medis (prosedur formal menunggu OQ-10).
     expect(collect(app('router')->getRoutes()->getRoutes())->map->uri()->filter(fn (string $uri): bool => str_contains($uri, 'data-request') || str_contains($uri, 'information-request')))->toBeEmpty();
 });
+
+/*
+| Pilihan tindakan dari bank di portal pasien (domains/06-clinical-records/spec.md §4.15, §4.17 D-1026, D-1029): hanya nama salinan,
+| hanya bila bagian Tindakan terlihat, dan daftar bank tidak pernah dikirim.
+*/
+
+/** Dua pilihan berlaku, satu yang sudah dilepas, dan satu tindakan bank yang tidak dipilih. */
+function chooseTreatmentsFor(MedicalRecord $record): void
+{
+    $filling = Treatment::factory()->create(['name' => 'Tambal gigi']);
+    $scaling = Treatment::factory()->create(['name' => 'Scaling']);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $filling->id]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => $scaling->id]);
+    MedicalRecordTreatment::factory()->create(['medical_record_id' => $record->id, 'treatment_id' => Treatment::factory()->create(['name' => 'Cabut gigi'])->id, 'superseded_at' => now()]);
+    Treatment::factory()->create(['name' => 'Konsultasi bank']);
+    $filling->update(['name' => 'Tambal gigi komposit', 'is_active' => false]);
+}
+
+it('D-1026: butir Tindakan yang terlihat membawa nama salinan pilihan berlaku, tanpa id; butir lain tidak berubah', function () {
+    chooseTreatmentsFor($this->record);
+    ($this->show)('treatment', true);
+
+    $fields = ($this->serialize)()['fields'];
+
+    expect($fields)->toBe([
+        ['key' => 'treatment', 'label' => 'Tindakan', 'value' => 'Tindakan fiktif', 'treatment_choices' => ['Tambal gigi', 'Scaling']],
+        ['key' => 'summary', 'label' => 'Ringkasan pemeriksaan', 'value' => 'Ringkasan fiktif'],
+        ['key' => 'recommendation', 'label' => 'Rekomendasi perawatan', 'value' => 'Rekomendasi fiktif'],
+    ]);
+});
+
+it('D-1026: butir Tindakan terlihat tanpa pilihan membawa daftar kosong', function () {
+    ($this->show)('treatment', true);
+
+    expect(($this->serialize)()['fields'][0])->toBe(['key' => 'treatment', 'label' => 'Tindakan', 'value' => 'Tindakan fiktif', 'treatment_choices' => []]);
+});
+
+it('MED-09, D-1029: pilihan tindakan mengikuti visibilitas bagian Tindakan di halaman pasien, dan daftar bank tidak pernah dikirim', function (bool $visible) {
+    $this->withoutVite();
+    [$parent, $self, , $visitFor] = portalHistoryFixture($this);
+    $mine = $visitFor($self, '2036-01-01 03:00:00');
+    $record = MedicalRecord::factory()->create(['visit_id' => $mine->id, 'treatment' => 'gigi 16, komposit']);
+    chooseTreatmentsFor($record);
+    if ($visible) {
+        MedicalRecordVisibility::factory()->create(['medical_record_id' => $record->id, 'field_key' => 'treatment', 'is_visible_to_patient' => true]);
+    }
+
+    $json = json_encode($this->actingAs($parent)->get('/visits/'.$mine->id)->assertOk()->inertiaProps(), JSON_THROW_ON_ERROR);
+
+    expect(str_contains($json, 'Tambal gigi'))->toBe($visible);
+    expect(str_contains($json, 'Scaling'))->toBe($visible);
+    expect(str_contains($json, 'gigi 16, komposit'))->toBe($visible);
+    expect($json)->not->toContain('Cabut gigi');
+    expect($json)->not->toContain('Konsultasi bank');
+    expect($json)->not->toContain('Tambal gigi komposit');
+    expect($json)->not->toContain('treatment_id');
+    expect($json)->not->toContain('treatmentOptions');
+    expect($json)->not->toContain('treatment_options');
+})->with(['terlihat' => [true], 'tersembunyi' => [false]]);
