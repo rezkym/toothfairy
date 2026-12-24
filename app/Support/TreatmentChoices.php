@@ -33,6 +33,21 @@ final class TreatmentChoices
     }
 
     /**
+     * Pilihan berlaku dalam bentuk layar; memakai relasi yang sudah dimuat pemanggil bila ada.
+     *
+     * @return list<array{id: int, name: string}> urut dipilih, dengan nama salinan
+     */
+    public static function forScreen(?MedicalRecord $record): array
+    {
+        $choices = [];
+        foreach ($record->currentTreatments ?? [] as $row) {
+            $choices[] = ['id' => $row->treatment_id, 'name' => $row->treatment_name];
+        }
+
+        return $choices;
+    }
+
+    /**
      * Dibandingkan sebagai himpunan: urutan berbeda bukan perubahan (D-1025).
      *
      * @param  list<array{treatment_id: int, treatment_name: string}>  $current

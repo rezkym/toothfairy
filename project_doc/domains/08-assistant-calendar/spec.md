@@ -174,7 +174,7 @@ Empat jalan menuju walk-in:
 
 ### 4.11 Wizard catatan pemeriksaan
 
-1. Empat langkah memakai isian rekam medis yang ada, tanpa odontogram dan tanpa tabel baru: (1) Keluhan & Pemeriksaan (`complaint`, `findings`); (2) Diagnosis & Tindakan (`diagnosis`, `treatment`); (3) Obat & Lampiran (`medication`, lampiran); (4) Ringkasan, Rekomendasi & Visibilitas (`summary`, `recommendation`).
+1. Empat langkah memakai isian rekam medis yang ada, tanpa odontogram dan tanpa tabel baru: (1) Keluhan & Pemeriksaan (`complaint`, `findings`); (2) Diagnosis & Tindakan (`diagnosis`, `treatment`); (3) Obat & Lampiran (`medication`, lampiran); (4) Ringkasan, Rekomendasi & Visibilitas (`summary`, `recommendation`). Bagian `treatment` juga memuat pilihan tindakan dari bank: server mengirim pilihan yang berlaku dan, bila bagian itu boleh diisi atau diajukan, daftar pilihannya ([backend.md](backend.md) §5; aturan pilihan milik [../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.17).
 2. Mode (dari server, [backend.md](backend.md) §4): `direct` (perubahan pada bagian yang boleh langsung disimpan dikirim lewat PATCH), `request_change` (semua perubahan dikirim ke dokter sebagai permintaan), `unavailable` (catatan belum ada dan tanpa delegasi).
 3. Simpan berjalan berantai: PATCH catatan, lalu POST permintaan perubahan, lalu PUT visibilitas per bagian. Bila satu langkah gagal, rantai berhenti; yang sudah tersimpan tetap tersimpan dan galat tampil di tempat.
 4. Alasan perubahan wajib bila ada perubahan yang dikirim sebagai permintaan.
@@ -185,7 +185,7 @@ Empat jalan menuju walk-in:
 
 ### 4.12 Riwayat kunjungan
 
-Panel riwayat memuat hingga 10 kunjungan terbaru pasien (selain kunjungan pendaftaran yang dibuka) yang boleh dibaca petugas menurut lingkup klinis, tanpa catatan internal dan tanpa kontak. Setiap kunjungan tampil sebagai kartu. Aturan riwayat kanonik: [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
+Panel riwayat memuat hingga 10 kunjungan terbaru pasien (selain kunjungan pendaftaran yang dibuka) yang boleh dibaca petugas menurut lingkup klinis, tanpa catatan internal dan tanpa kontak. Data tiap kunjungan juga membawa nama pilihan tindakan yang berlaku. Setiap kunjungan tampil sebagai kartu. Aturan riwayat kanonik: [../06-clinical-records/spec.md](../06-clinical-records/spec.md).
 
 ### 4.13 Penyegaran data dan jam lokal
 
