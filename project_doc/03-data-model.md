@@ -79,7 +79,7 @@ Aturan umum "kolom tabel hanya di `data.md` domain pemilik" punya satu pengecual
 ## 2. Indeks tabel → domain pemilik
 <a id="indeks-tabel"></a>
 
-Satu baris per tabel (51 tabel di aplikasi, termasuk lima tabel paket role dan izin). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
+Satu baris per tabel (56 tabel di aplikasi, termasuk lima tabel paket role dan izin). Satu tabel dimiliki satu domain; domain lain menautkan, tidak menyalin kolomnya. Satu pengecualian: `number_sequences` ([bagian 1](#pengecualian-kepemilikan-tabel-penomoran)).
 
 | Tabel | Domain pemilik | Berkas kolom | Catatan lintas domain |
 |---|---|---|---|
