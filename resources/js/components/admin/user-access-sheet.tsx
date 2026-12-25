@@ -58,7 +58,7 @@ function OptionRow({
     disabled?: boolean;
     errors: Errors;
     group: string;
-    /** Id petunjuk yang menjelaskan mengapa kotak ini terkunci (terbaca pembaca layar). */
+    /** Id bantuan kotak ini: alasan terkunci atau petunjuk pilihan (terbaca pembaca layar). */
     describedBy?: string;
     onChange: (checked: boolean) => void;
 }) {
@@ -180,6 +180,18 @@ function AccessForm({
         );
     }
 
+    function roleHelpId(role: RoleOption): string | undefined {
+        if (blockedByConflict(role.name)) {
+            return 'roles-conflict-help';
+        }
+
+        if (!role.assignable) {
+            return 'roles-help';
+        }
+
+        return undefined;
+    }
+
     return (
         <form
             onSubmit={submit}
@@ -215,11 +227,7 @@ function AccessForm({
                             disabled={
                                 !role.assignable || blockedByConflict(role.name)
                             }
-                            describedBy={
-                                blockedByConflict(role.name)
-                                    ? 'roles-conflict-help'
-                                    : undefined
-                            }
+                            describedBy={roleHelpId(role)}
                             errors={errors}
                             group="roles"
                             onChange={(checked) =>
@@ -278,6 +286,7 @@ function AccessForm({
                                 checked={branchIds.includes(branch.id)}
                                 errors={errors}
                                 group="branch_ids"
+                                describedBy="branch_ids-help"
                                 onChange={(checked) =>
                                     setBranchIds((current) =>
                                         checked
