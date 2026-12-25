@@ -12,7 +12,7 @@ import {
     treatmentOptions,
     staffVisibility,
     staffVisit,
-} from '@/components/visits/staff-visit-fixture';
+} from '@/test-support/visits/staff-visit-fixture';
 import StaffVisitShow from '@/pages/staff/visits/show';
 
 const { panel, usePage } = vi.hoisted(() => ({

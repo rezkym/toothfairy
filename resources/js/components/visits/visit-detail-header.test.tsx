@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { staffVisit } from '@/components/visits/staff-visit-fixture';
+import { staffVisit } from '@/test-support/visits/staff-visit-fixture';
 import { VisitDetailHeader } from '@/components/visits/visit-detail-header';
 
 // Harapan dari domains/06-clinical-records/ui.md §2.1 baris `staff/visits/show` (header objek kunjungan: pasien, dokter, tanggal), design/03-layout-navigation.md §5
