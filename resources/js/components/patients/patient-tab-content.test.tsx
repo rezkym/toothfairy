@@ -10,7 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import { staffPatientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import { staffPatientMedicalFile } from '@/test-support/medical-files/medical-file-fixture';
 import { singlePage } from '@/components/paginated';

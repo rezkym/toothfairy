@@ -10,7 +10,7 @@ import {
 } from 'vite-plus/test';
 
 import { ValidUntilField } from '@/components/delegations/delegation-form-fields';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 
 const pageState = vi.hoisted(() => ({
     defaultMaxValidUntil: '2036-12-20T09:00:00.000000Z',

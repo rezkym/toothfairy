@@ -10,7 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
 import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';

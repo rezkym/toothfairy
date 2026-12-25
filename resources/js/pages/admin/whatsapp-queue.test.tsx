@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vite-plus/test';
 import { singlePage } from '@/components/paginated';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import WhatsappQueue from '@/pages/admin/whatsapp-queue';
 
 const router = vi.hoisted(() => ({ reload: vi.fn(), get: vi.fn() }));

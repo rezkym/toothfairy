@@ -4,7 +4,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vite-plus/test';
 import { WhatsappFailedTable } from '@/components/admin/whatsapp-failed-table';
 import { singlePage } from '@/components/paginated';
 import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<typeof import('@inertiajs/react')>()),

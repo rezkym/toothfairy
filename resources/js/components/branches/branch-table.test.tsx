@@ -15,7 +15,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import { BranchTable } from '@/components/branches/branch-table';
 import type { Branch } from '@/components/branches/branch-sheet';
 import { singlePage } from '@/components/paginated';

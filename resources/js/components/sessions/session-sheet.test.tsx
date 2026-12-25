@@ -21,7 +21,7 @@ import {
     resetRecipientsHook,
     SITI,
 } from '@/test-support/whatsapp/whatsapp-test-fixtures';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 
 const formState = vi.hoisted(() => ({
     posts: [] as Array<Record<string, unknown>>,

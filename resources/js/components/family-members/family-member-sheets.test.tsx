@@ -22,7 +22,7 @@ import {
     AddFamilyMemberSheet,
     CompleteIdentitySheet,
 } from '@/components/family-members/family-member-sheets';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 
 type Errors = Record<string, string>;
 type Flash = Record<string, unknown>;

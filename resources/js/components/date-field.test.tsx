@@ -26,7 +26,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 
 // Penerus tipis `PopoverContent`: isinya sama dengan kit; hanya mencatat props terakhir agar jarak tabrakan bisa diperiksa (jsdom tidak menghitung posisi).
 const popoverContent = vi.hoisted(() => ({
