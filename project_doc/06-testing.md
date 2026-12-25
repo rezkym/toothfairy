@@ -373,7 +373,7 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-404 — Jenis kit diuji lewat `data-variant` dan `data-tone`, dan warna lewat warna terhitung, karena asersi kelas warna mengunci implementasi komponen.
 - D-405 — Pola Browser: K1 satu kunjungan per lebar, `tabUntilFocused` dari awal halaman, penantian `*_SETTLED`, tanpa `->screenshot()` tanpa asersi (tangkapan tanpa asersi mencemari artifact CI), build setelah sabotase `.tsx`, warna lewat probe token; satu kasus (Tandai Tidak Hadir) masih dipantau karena penantian dialog belum terbukti sebagai koreksi akar timeout.
 - D-414 — Seeder demo boleh di local, testing, dan staging; production tidak punya seeder demo.
-- D-433 — Judul tab mengikuti `APP_NAME` (sesuai kode); kelemahan test judul dicatat, dan cadangan `Laravel` ganda dihapus di pekerjaan kode terpisah.
+- D-433 — Judul tab mengikuti `APP_NAME` (sesuai kode); kelemahan test judul dicatat. Test menjaga cadangan nama pengirim email dan pengguna Slack sama dengan nama aplikasi (lihat [Lingkungan](07-environments.md#env)).
 - D-444 — Tanpa izin atau peran 403 dan di luar lingkup 404, sesuai pola Policy yang ada dan praktik OWASP.
 - D-463 — Target performa (rekap ≤ 5 detik, pekerjaan rekap ≤ 30 menit, bagian performa TC-31, TC-38) dicatat belum terbukti; `tests/Load` belum ada; target dan jadwal ukur diputuskan user nanti.
 - D-470 — Berkas pendukung test yang masih dipakai dipindah ke folder fixture khusus test dan tetap di git, agar batasnya jelas dan data golden tetap terjaga.
