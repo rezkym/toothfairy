@@ -122,7 +122,7 @@
 - **Token.** Tombol outline ukuran ikon dengan `md:size-8`; ukuran dasar berasal dari [Button](01-buttons-forms.md). Rentang memakai `text-sm text-muted-foreground tabular-nums`. `resources/js/components/data-table/data-table-pagination.tsx:21–25,80–136` dan [Token desain](../02-design-tokens.md).
 - **Teks.** Komponen menampilkan “{awal}–{akhir} dari {total}” atau “0 dari {total}”, dan “Halaman {x} dari {y}”. Posisi halaman berupa teks tunggal. “Baris per halaman” berada di bar atas. `resources/js/components/data-table/{data-table-text.ts:26–47,data-table-pagination.tsx:75–139}`.
 - **Aksesibilitas.** `nav` mendapat nama dari pemanggil. Tombol ikon memiliki nama “Ke halaman pertama”, “Ke halaman sebelumnya”, “Ke halaman berikutnya”, dan “Ke halaman terakhir”. Ikon diberi `aria-hidden`. Urutan Tab mengikuti empat tombol itu bila tersedia dan aktif. `resources/js/components/data-table/{data-table-pagination.tsx:86–139,data-table-text.ts:28–34}`.
-- **Path kode.** `resources/js/components/data-table/data-table-pagination.tsx:18,86` memakai pembungkus `Pagination` dari `resources/js/components/ui/pagination.tsx:6–14` dan tombol dari `ui/button.tsx`. `Pagination` adalah satu-satunya ekspor `ui/pagination.tsx`. Penjaga `data-table-source.test.tsx` dan `lib/data-table-adoption.test.tsx` membatasi adopsi pada pola Data Table.
+- **Path kode.** `resources/js/components/data-table/data-table-pagination.tsx:18,86` memakai pembungkus `Pagination` dari `resources/js/components/ui/pagination.tsx:6–14` dan tombol dari `ui/button.tsx`. `Pagination` adalah satu-satunya ekspor `ui/pagination.tsx`. Penjaga `data-table-source.test.tsx` dan `lib/data-table-adoption.test.tsx` membatasi adopsi pada pola Data Table. `ui/table.tsx` dan `ui/pagination.tsx` adalah berkas di repo (alias `ui` pada `components.json` menunjuk `@/components/ui`), bukan paket npm.
 - **Test penjaga.** `resources/js/components/data-table/{data-table-pagination.test.tsx,data-table.test.tsx}`, `tests/Browser/{DataTableBottomBarTest.php,TableFrameEmptyStateTest.php}`. Paginasi aktif diuji dari ikon, label, rentang, navigasi keyboard, query yang dibawa, dan jalan kembali dari halaman di luar batas.
 
 ## Pilih baris
@@ -203,7 +203,7 @@ Ruang kolom pilih pada bentuk tabel dipadatkan lewat `md:pr-0`. Pada Persetujuan
 - D-331 — Filter dipisah dari kontrol tabel agar susunan dan urutan fokus pas di kedua bentuk.
 - D-333 — Delegasi memakai tab dan pencarian milik masing-masing tabel dalam layout viewport.
 - D-392 — Pemilih jumlah baris rata kanan pada ponsel meski sendirian.
-- D-420 — Kit hanya menyediakan pembungkus navigasi paginasi yang dipakai Data Table agar kode dan test mengikuti tombol yang dipakai pengguna.
+- D-420 — Primitif paginasi tanpa pemakai produksi dan tes khususnya dihapus.
 - D-421 — Animasi Data Table merupakan pengecualian pada aturan umum keadaan kosong tanpa ilustrasi.
 - D-423 — Ukuran arbitrer kit mengikuti skala setara atau token bernama setelah cek visual.
 - D-437 — Pencarian otomatis tabel dan pencarian manual walk-in berlaku pada kebutuhan masing-masing.

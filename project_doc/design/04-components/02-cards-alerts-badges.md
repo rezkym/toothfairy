@@ -260,6 +260,6 @@ Tidak boleh ada klaim "real-time" atau "langsung" saat data basi.
 - D-61 — Alert kit memakai varian `info`/`success`/`warning`/`danger` (latar `-soft`, teks `-foreground`, tepi `-border`, `role="alert"` hanya untuk `danger`); varian `default`/`destructive` tidak dipakai karena tidak punya pemakai.
 - D-139 — Badge berbentuk pil `rounded-full` setinggi 24 px, teks 12 px/500, `px-2`, `whitespace-nowrap`; sumber keputusan tidak menulis alasan selain menyamakan dengan pola yang sudah ada.
 - D-404 — Jenis Badge dan Alert dibaca test dari `data-tone`/`data-variant`, bukan dari kelas warna, karena jenis hanya terlihat dari kelas warna sehingga test terpaksa membaca kelas yang dilarang aturan asersi kelas.
-- D-422 — Badge menyediakan varian bawaan `default` dan tone semantik agar pilihan kit mencerminkan pemakaian di aplikasi.
+- D-422 — Varian Badge yang tak terpakai (`secondary`, `destructive`, `outline`) dihapus bersama test khususnya, varian bawaan `default` dipertahankan, agar kit hanya memuat yang dipakai.
 - D-423 — Ukuran arbitrer kit digantikan padanan skala atau token bernama supaya semua ukuran berasal dari satu skala.
 - D-473 — Ukuran atau bentuk yang belum diputuskan (gaya angka kartu angka, kontras gradien) dicatat sebagai butir terbuka, bukan ditebak.

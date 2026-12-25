@@ -165,7 +165,7 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-259 — menu dikurangi dengan menu bersarang (pasangan topik jadi anak dari satu induk di sidebar, bukan tab di halaman); alasan: agar pengguna tidak kewalahan oleh banyak menu (D-256).
 - D-262 — pohon menu bersarang final, tombol "Pengaturan akun" dan "Keluar" di bawah sidebar dihapus, judul grup berisi satu item disembunyikan, badge gabungan di induk tertutup; alasan: mengurangi menu ganda dan pilihan.
 - D-266 — dokter murni tidak punya "Daftar walk-in" (syarat `can_walk_in`); alasan tidak tertulis di sini.
-- D-422 — Sidebar yang diciutkan tetap memakai pemicu menu pada kerangka dan item navigasi berikon. Rel kit dicopot karena tidak dipakai aplikasi.
+- D-422 — bagian kit yang terbukti tak terpakai (Badge secondary/destructive/outline, SidebarRail) dihapus beserta test khususnya; varian bawaan Badge tetap. Alasan: terbukti tidak terpakai.
 - D-532 — varian Button secondary dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal).
 - D-440 — arah user: Admin cabang "seharusnya boleh melakukan apa pun di sistem cabangnya"; dirinci di D-546 dan diterapkan di kode (D-627, D-628) tanpa menu baru; satu-satunya perubahan menu Admin cabang adalah "Pengaturan sistem" tanpa anak (D-625; untuk WhatsApp ada aturan: D-481). Diubah D-891.
 - D-625 — Admin cabang melihat "Pengaturan sistem" tanpa anak karena halamannya memuat seksi kuota cabangnya; keputusan lengkap di [../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §7; alasan: Admin cabang mengatur kuota cabangnya sendiri. Diubah D-891.

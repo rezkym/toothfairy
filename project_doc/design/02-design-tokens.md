@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: berapa nilai warna, huruf, spasi, tinggi kontrol, radius, bayangan, gerak, breakpoint dan kontrak cetak PDF, dan apa nama token-nya. |
-| Sumber kebenaran | `resources/css/app.css` (tema umum, 316 baris), `resources/css/odontogram.css` (token `--odo-*`), `resources/views/pdf/visit-summary.blade.php`, `resources/views/pdf/operational-report.blade.php`; penjaga `resources/js/lib/design-tokens.test.tsx`, `tests/Browser/DesignTokenTest.php` (38 token warna hex), `resources/js/components/assistant-calendar/calendar-source.test.tsx`, `calendar-geometry.test.tsx` |
+| Sumber kebenaran | `resources/css/app.css` (tema umum, 317 baris), `resources/css/odontogram.css` (token `--odo-*`), `resources/views/pdf/visit-summary.blade.php`, `resources/views/pdf/operational-report.blade.php`; penjaga `resources/js/lib/design-tokens.test.tsx`, `tests/Browser/DesignTokenTest.php` (38 token warna hex), `resources/js/components/assistant-calendar/calendar-source.test.tsx`, `calendar-geometry.test.tsx` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [README.md](README.md) · [02-design-tokens-ukuran.md](02-design-tokens-ukuran.md) · [02-design-tokens-khusus.md](02-design-tokens-khusus.md) · [01-principles-brand.md](01-principles-brand.md) · [03-layout-navigation.md](03-layout-navigation.md) · [04-components/README.md](04-components/README.md) · [06-accessibility.md](06-accessibility.md) · [../05-code-style.md](../05-code-style.md) (atribut `style`) · [../06-testing.md](../06-testing.md) §Konvensi · [../domains/07-odontogram/ui.md](../domains/07-odontogram/ui.md) · [../domains/08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md) |
 

@@ -126,7 +126,7 @@ Pola bersama semua Data Table (komponen: [04-components/04-data-table.md](04-com
 - **Tanpa teks jumlah berkata benda di atas daftar** ("32 pasien", "{n} pendaftaran", "{n} lampiran"). Yang tetap ada: rentang "1–10 dari N", "{n} dari {m} baris dipilih", alert prioritas Persetujuan, jumlah di panel notifikasi (`notification-panel-count`), dan "{n} lampiran" di detail kunjungan pasien (`resources/js/components/visits-history/patient-visit-file-list.tsx:37`, bukan daftar Data Table).
 - Nama aksesibel navigasi paginasi: "Halaman daftar {objek}" (`aria-label` diberikan tiap halaman; contoh "Halaman daftar persetujuan").
 - Kalimat saat kata kunci tidak cocok: "Tidak ada {objek} yang cocok. Periksa kata kunci." (halaman pasien, riwayat, dan kontrol: "{Objek} tidak ditemukan. Periksa ejaan kata kunci."). Kalimat saat belum ada data: "Belum ada …". Teks per halaman: `domains/<x>/ui.md` §4.
-- Paginasi menampilkan posisi “Halaman {x} dari {y}” dan tombol navigasi berikon dengan nama aksesibel. Rinciannya ada di [Data Table](04-components/04-data-table.md#paginasi).
+- Teks paginasi yang tampak tidak memakai kata "Sebelumnya"/"Berikutnya" dan tidak memakai nomor halaman. Larangan nomor halaman berlaku untuk deretan tombol bernomor. Posisi ditampilkan sebagai satu teks “Halaman {x} dari {y}”. Tombol navigasi berikon memiliki nama aksesibel sesuai [Data Table](04-components/04-data-table.md#paginasi).
 
 ### 5.1 Keadaan kosong
 
@@ -203,7 +203,7 @@ Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) da
 - Isian "Tanggal lahir (opsional)" di akun pasien (Tambah anggota keluarga dan Lengkapi identitas) memakai `DateField` dengan teks yang sama dengan untuk petugas: tombol bertuliskan "Pilih tanggal" saat kosong dan pengosongnya "Hapus tanggal".
 - **Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar** (pemicu memakai "Tanggal: {nilai}"). Frasa itu tidak dilarang pada nama aksesibel grup pilihan di alur pendaftaran (§4) dan dipakai sebagai teks kosong isian tanggal formulir.
 - Format rentang: `formatCalendarRange` (`resources/js/lib/format-date.ts:344–355`).
-- Dropdown kalender memakai bulan pendek Indonesia, misalnya “Jan”, “Mei”, “Agu”, dan “Des”. Formatter bersama `formatMonthShort` (`resources/js/lib/format-date.ts:72`) dipakai juga di kartu tanggal ringkasan pendaftaran dan panel riwayat kunjungan. Cakupan aturan format tanggal ada di §15.
+- Dropdown kalender memakai bulan pendek Indonesia, misalnya “Jan”, “Mei”, “Agu”, dan “Des”. Formatter bersama `formatMonthShort` (`resources/js/lib/format-date.ts:72`) dipakai juga di kartu tanggal ringkasan pendaftaran (`resources/js/components/booking/booking-summary-sheet.tsx:179`) dan panel riwayat kunjungan kalender (`resources/js/components/assistant-calendar/panels/visit-history-panel.tsx:129`). Cakupan aturan format tanggal ada di §15.
 
 ## 8. Pola pesan
 
@@ -388,16 +388,16 @@ Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [..
 - D-524 — teks jadwal mundur di semua layar (petugas, kalender asisten, pasien) tenang dan tanpa menyalahkan, tanpa alasan kepada pasien. Teks persis tiap layar di domain pemilik; kalimat pasien ditetapkan D-703 di 05-queue/spec.md (disesuaikan D-797).
 - D-430 — dokumen memakai satu kutipan lengkap teks netral seperti di aplikasi; versi pendek dihapus.
 - D-431 — istilah baku untuk pasien adalah "Kode OTP"; alasan user: "Selalu gunakan Kode OTP (kuncinya ada di kata OTP) karena itu sudah menjadi bahasa yang dipahami oleh user". Panduan bahasa yang diubah; layar dan test tetap.
-- D-433 — Judul awal HTML dan judul tab mengikuti nama aplikasi dari `APP_NAME` melalui satu sumber konfigurasi.
+- D-433 — judul tab mengikuti `APP_NAME` (sesuai kode); cadangan nama "Laravel" yang ganda dihapus.
 - D-278 — nama klinik di layar dan judul tab berasal dari satu sumber, `APP_NAME` (`config('app.name')`); tidak ada `VITE_APP_NAME`.
 - D-437 — kedua tombol "Cari" di walk-in (cari pasien dan cari akun keluarga) dicatat sesuai kode; cari otomatis tabel dan cari manual walk-in berlaku di tempat masing-masing.
 - D-438 — larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal halaman daftar; label tersembunyi deretan tanggal pendaftaran dicatat di domain pendaftaran.
 - D-448 — label tombol panel probing ("Sebelumnya"/"Gigi NN") dicatat di domain odontogram; larangan "Sebelumnya" pada tabel tidak berlaku di sana.
 - D-458 — teks galat kalender sebaris yang berlaku ("Data belum dapat dimuat" / "Belum diperbarui sejak …") ditulis.
-- D-468 — Format bulan pendek memakai fungsi bersama agar penulisannya seragam. “Unduh” dipakai untuk berkas yang ada dan “Ekspor” untuk hasil yang dibuat sistem. Rujukan tiap topik menunjuk ke pemiliknya.
+- D-468 — (8.3) format bulan pendek memakai `format-date.ts` dengan tampilan tetap; (8.5) "Unduh" untuk berkas yang ada dan "Ekspor" untuk hasil yang dibuat sistem; (8.6) sumber ditautkan per topik dengan titik acuan terbaru.
 - D-421 — aturan umum keadaan kosong tanpa ilustrasi, dengan pengecualian animasi Data Table (D-305).
-- D-420 — primitif paginasi kit yang tidak punya pemakai dan test khususnya dicopot di pekerjaan terpisah setelah cakupan diverifikasi.
-- D-422 — Nama aksesibel menu mengikuti komponen sidebar yang dipakai. Badge mempertahankan varian bawaan yang dipakai aplikasi.
+- D-420 — primitif paginasi kit yang tidak punya pemakai dihapus beserta test khususnya.
+- D-422 — varian dan ekspor kit yang terbukti tak terpakai (termasuk `SidebarRail` bernama aksesibel "Toggle sidebar") dihapus; varian bawaan Badge tetap.
 - D-473 — (12.14) toolbar dua baris, cari otomatis, dan pengecualian walk-in dipertahankan sesuai aplikasi; (12.20) label bahasa dan ukuran tombol tutup toast, gaya angka KPI, jeda baris teks panjang, dan penyeragaman teks Data Table dicatat sebagai hal terbuka.
 - D-46 — teks tombol ikon sidebar: "Ciutkan menu"/"Lebarkan menu" di desktop dan "Buka menu" di ponsel, dengan nama aksesibel dan tooltip yang sama.
 - D-160 — waktu notifikasi relatif untuk hari ini dan kemarin, format tanggal + jam untuk yang lebih lama, di zona klinik.

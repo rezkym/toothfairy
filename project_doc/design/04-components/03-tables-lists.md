@@ -79,7 +79,7 @@
 - D-289 — Daftar rekaman klinis dan operasional memakai tabel bergaris agar data dan aksi berada di kolom.
 - D-290 — Sel kosong menjadi blok selebar bingkai pada bentuk daftar agar pesannya terpusat.
 - D-297 — Tombol aksi kolom mengikuti ukuran kontrol baris menurut lebar layar.
-- D-420 — Kit menyediakan pembungkus navigasi yang dipakai [Data Table](04-data-table.md#paginasi) agar cakupan kit mengikuti pemakaian.
+- D-420 — Primitif paginasi kit tanpa pemakai produksi dan tes khususnya dihapus; aturan dan keadaan kode ada di [Data Table](04-data-table.md) §Paginasi.
 - D-421 — Keadaan kosong umum memakai teks, dengan pengecualian animasi Data Table yang didokumentasikan pada [Data Table](04-data-table.md) §Keadaan kosong.
 - D-468 — Kata kerja “Unduh” dan “Ekspor” mengikuti asal berkas yang diberikan kepada pengguna.
 - D-473 — Ukuran dan bentuk yang belum diputuskan dicatat di Hal terbuka.

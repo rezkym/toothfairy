@@ -142,7 +142,7 @@ Butir di bawah merujuk aturan dan keadaan tiap komponen. Pekerjaan kode yang mas
 - D-422 — Varian dan ekspor kit yang tak terpakai dihapus beserta test khususnya, varian bawaan Badge dipertahankan, agar kode baru tidak memakai ulang varian yang belum punya ketentuan tampilan proyek; Button `secondary` dikecualikan oleh D-532.
 - D-532 — Varian Button `secondary` dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal, warna token `--secondary`); rincian di [01-buttons-forms.md](01-buttons-forms.md).
 - D-423 — Ukuran arbitrer kit diganti padanan skala atau token bernama bila cek visual menuntut ukuran tetap, supaya ukuran tidak bersumber ganda.
-- D-558 — Skala ukuran diterapkan pada komponen yang dipakai. Ukuran khusus yang mengikuti elemen lain dibahas di [OQ-154](../../09-open-items.md#oq-154).
+- D-558 — Ukuran `w-[2px]` milik `SidebarRail` tidak diganti token karena komponennya dihapus (D-422, D-532), sedangkan ukuran lain di `sidebar.tsx` tetap mengikuti D-423 dan [OQ-154](../../09-open-items.md#oq-154) (keputusan orchestrator, 13 Des 2026, atas persetujuan user untuk perapian salah tulis kecil, termasuk SidebarRail); alasan: mengganti ukuran pada kode yang dihapus sia-sia.
 - D-426 — Notasi ukuran memakai skala atau token bernama dan kelas grid standar bila setara, supaya pola berulang punya satu rujukan dan tanda kurung siku tidak otomatis dianggap pelanggaran.
 - D-385 — Asersi string kelas hanya sah untuk kelas yang tertulis sebagai ketentuan tampilan dan untuk penjaga token dan kit; asersi kelas lain menunggu keputusan di [OQ-110](../../09-open-items.md#oq-110).
 - D-404 — Varian dibuat lewat `cva` dan jenisnya dibaca test dari `data-variant`/`data-tone`, bukan dari kelas warna.
