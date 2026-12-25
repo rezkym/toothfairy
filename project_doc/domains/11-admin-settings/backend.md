@@ -181,8 +181,8 @@ Props layar "Antrean pesan WhatsApp" sudah ada di server ([12-whatsapp-service/b
 ### A. Keadaan sekarang
 
 Domain ini tidak memiliki job, command, atau notifikasi sendiri. Dua jadwal yang menyentuh datanya:
-- `activitylog:clean --force` harian 03:00 zona klinik (`routes/console.php:18`) memakai `app/Actions/Admin/CleanAuditLogs.php` dan `config/activitylog.php:13`; dimiliki [10-reports-audit](../10-reports-audit/spec.md). Jadwal ini tidak menyentuh `system_settings`, `consent_texts`, atau `whatsapp_delivery_attempts`.
-- `app:clean-whatsapp-delivery-attempts` harian 03:00 zona klinik (`routes/console.php:19–20`) membaca masa simpan baris "Pengiriman WhatsApp" (kunci peta `whatsapp-deliveries`) dan menghapus catatan pengiriman yang lebih tua; dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A.
+- `activitylog:clean --force` harian 03:00 zona klinik (`routes/console.php:12`) memakai `app/Actions/Admin/CleanAuditLogs.php` dan `config/activitylog.php:13`; dimiliki [10-reports-audit](../10-reports-audit/spec.md). Jadwal ini tidak menyentuh `system_settings`, `consent_texts`, atau `whatsapp_delivery_attempts`.
+- `app:clean-whatsapp-delivery-attempts` harian 03:00 zona klinik (`routes/console.php:13–14`) membaca masa simpan baris "Pengiriman WhatsApp" (kunci peta `whatsapp-deliveries`) dan menghapus catatan pengiriman yang lebih tua; dimiliki [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A.
 
 ### B. Rancangan disetujui
 

@@ -157,7 +157,7 @@ Pembagian tugas per kelas dan nama kelas per domain ada di bagian `backend.md` t
 | `routes/staff.php` | Rute petugas. Grup `auth`. | `/staff`, `staff.*` |
 | `routes/admin.php` | Rute admin. Grup `auth`. | `/admin`, `admin.*` |
 | `routes/polling.php` | Lima GET JSON. Middleware grup `KeepFlashDataOnPolling` dan `throttle:polling`. | `/polling`, `polling.*` |
-| `routes/console.php` | Jadwal scheduler ([Scheduler](#scheduler)) dan command `inspire` bawaan kit. | - |
+| `routes/console.php` | Jadwal scheduler ([Scheduler](#scheduler)). | - |
 
 `bootstrap/app.php` hanya mendaftarkan `web`, `commands` (`routes/console.php`), dan health check `/up`. Daftar route per domain ada di `backend.md` tiap domain.
 

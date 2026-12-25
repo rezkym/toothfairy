@@ -227,12 +227,12 @@ Tidak ada Job, Notification, atau queue di domain ini; ekspor dan laporan berjal
 
 | Jadwal | Perintah | Waktu | Sumber |
 |---|---|---|---|
-| Pembersihan audit | `activitylog:clean --force` | Harian 03:00 zona klinik (`config('clinic.timezone')`, nilai di `config/clinic.php:12`) | `routes/console.php:18` |
-| Pembersihan catatan pengiriman WhatsApp (bukan catatan aktivitas; milik 12) | `app:clean-whatsapp-delivery-attempts` | Harian 03:00 zona klinik, jadwal terpisah | `routes/console.php:19–20` |
+| Pembersihan audit | `activitylog:clean --force` | Harian 03:00 zona klinik (`config('clinic.timezone')`, nilai di `config/clinic.php:12`) | `routes/console.php:12` |
+| Pembersihan catatan pengiriman WhatsApp (bukan catatan aktivitas; milik 12) | `app:clean-whatsapp-delivery-attempts` | Harian 03:00 zona klinik, jadwal terpisah | `routes/console.php:13–14` |
 
 - `--force` agar tidak menunggu konfirmasi di production. Perintah memakai `CleanAuditLogs` lewat `config/activitylog.php:18`, sehingga jadwal maupun perintah manual sama-sama tidak menghapus `medical-records` dan `medical-files` (keadaan kode sekarang; aturan per kelompok: §3.4).
 - Tanpa mutex tambahan. Perintah manual dapat membersihkan satu kelompok lewat argumen `log` (perintah bawaan paket).
-- Perintah generator sesi, pembatalan otomatis, dan penanda terlambat di `routes/console.php:14–16` bukan milik domain ini; lihat [02-architecture.md](../../02-architecture.md) §Scheduler.
+- Perintah generator sesi, pembatalan otomatis, dan penanda terlambat di `routes/console.php:8–10` bukan milik domain ini; lihat [02-architecture.md](../../02-architecture.md) §Scheduler.
 - Pembersihan catatan pengiriman WhatsApp per baris masa simpan "Pengiriman WhatsApp": milik [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6.A dan [11-admin-settings/backend.md](../11-admin-settings/backend.md) §6.A.
 - Penghapusan sesi login bukan job terjadwal dan bukan milik domain ini: [01-auth-account/backend.md](../01-auth-account/backend.md). Hubungannya dengan aturan hapus permanen data bukan medis: [spec.md](spec.md) §4.5.
 
@@ -257,7 +257,7 @@ Aturan umum: tanpa izin atau peran 403; di luar lingkup (data yang tidak berhak 
 
 | Peran | Path |
 |---|---|
-| Route | `routes/staff.php:97–98`, `routes/admin.php:68`, `routes/console.php:18` (pembersihan audit; `routes/console.php:19–20` milik 12) |
+| Route | `routes/staff.php:97–98`, `routes/admin.php:68`, `routes/console.php:12` (pembersihan audit; `routes/console.php:13–14` milik 12) |
 | Controller | `app/Http/Controllers/Staff/ReportController.php`, `app/Http/Controllers/Admin/AuditLogController.php` |
 | FormRequest | `app/Http/Requests/Staff/ReportIndexRequest.php`, `ReportExportRequest.php`; `app/Http/Requests/Admin/IndexAuditLogRequest.php`; Policy `app/Policies/AuditLogPolicy.php` |
 | Action laporan | `app/Actions/Reports/BuildOperationalReport.php`, `ExportOperationalReport.php` |

@@ -200,8 +200,6 @@ Kontrak HTTP, idempotensi, dan path kode service: [domains/12-whatsapp-service/b
 | Memaksa instalasi (`--ignore-platform-reqs`) | | Review |
 | Mematikan test agar hijau atau mengubah harapan test agar cocok dengan kode | Bila dokumen keliru atau tidak jelas, tanya user ([06-testing.md](06-testing.md) §Strategi) | Review |
 
-**Pekerjaan kode terpisah.** Hapus command contoh `inspire`. Kode saat ini masih mendaftarkannya di `routes/console.php:10–12`. Lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
-
 Aturan perilaku AI ada di [AGENTS.md](../AGENTS.md).
 
 ## 7. Alur kerja dan checklist review
@@ -315,7 +313,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-473 — dokumen mengikuti keadaan aplikasi (mis. skala kalender 80 px, bukan 96 px) dan aturan yang masih berlaku dari keputusan lama dibawa; ambang inspector odontogram 17,5 rem diputuskan terpisah.
 - D-468 — format bulan pendek dipusatkan di `format-date.ts` (tampilan tetap); sumber dilebur ditautkan per topik.
 - D-549 — rujukan dokumen di komentar dan judul test memakai path berkas lengkap dan bagiannya (§1.4), karena nomor pendek berpindah arti saat dokumen dinomori ulang, sedangkan nama berkas lengkap akan putus terang-terangan.
-- D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch, serta tangani penghapusan `inspire` dan koreksi komentar PHPStan dalam pekerjaan kode terpisah.
+- D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch, serta selaraskan komentar PHPStan dalam pekerjaan kode terpisah.
 
 **Alat dan paket**
 
