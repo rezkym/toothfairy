@@ -21,7 +21,7 @@ function putGlobalCapacity(int $value): void
     DB::table('system_settings')->insert(['key' => 'default_session_capacity', 'value' => json_encode($value), 'created_at' => now(), 'updated_at' => now()]);
 }
 
-function quotaOf(Branch $branch): array
+function quotaColumnsOf(Branch $branch): array
 {
     return BranchSessionQuota::query()->where('branch_id', $branch->id)->firstOrFail()->only(['initial_capacity', 'max_capacity']);
 }
@@ -33,7 +33,7 @@ it('D-623: nilai global 7 → semua cabang kuota awal 7 dan batas 10, baris glob
     quotaMove()->up();
 
     foreach ($branches as $branch) {
-        expect(quotaOf($branch))->toBe(['initial_capacity' => 7, 'max_capacity' => 10]);
+        expect(quotaColumnsOf($branch))->toBe(['initial_capacity' => 7, 'max_capacity' => 10]);
     }
     $this->assertDatabaseMissing('system_settings', ['key' => 'default_session_capacity']);
 });
@@ -44,7 +44,7 @@ it('D-623: nilai global 15 (di atas 10) → kuota awal 15 dan batas 15 agar kuot
 
     quotaMove()->up();
 
-    expect(quotaOf($branch))->toBe(['initial_capacity' => 15, 'max_capacity' => 15]);
+    expect(quotaColumnsOf($branch))->toBe(['initial_capacity' => 15, 'max_capacity' => 15]);
 });
 
 it('D-623: nilai global tepat 10 → batas 10', function () {
@@ -53,7 +53,7 @@ it('D-623: nilai global tepat 10 → batas 10', function () {
 
     quotaMove()->up();
 
-    expect(quotaOf($branch))->toBe(['initial_capacity' => 10, 'max_capacity' => 10]);
+    expect(quotaColumnsOf($branch))->toBe(['initial_capacity' => 10, 'max_capacity' => 10]);
 });
 
 it('D-623: tanpa baris global → kuota awal 5 dan batas 10', function () {
@@ -61,7 +61,7 @@ it('D-623: tanpa baris global → kuota awal 5 dan batas 10', function () {
 
     quotaMove()->up();
 
-    expect(quotaOf($branch))->toBe(['initial_capacity' => 5, 'max_capacity' => 10]);
+    expect(quotaColumnsOf($branch))->toBe(['initial_capacity' => 5, 'max_capacity' => 10]);
 });
 
 it('D-623: baris yang sudah ada tidak ditimpa dan tidak menggandakan; baris pengaturan lain tidak tersentuh', function () {
@@ -73,8 +73,8 @@ it('D-623: baris yang sudah ada tidak ditimpa dan tidak menggandakan; baris peng
 
     quotaMove()->up();
 
-    expect(quotaOf($kept))->toBe(['initial_capacity' => 3, 'max_capacity' => 4])
-        ->and(quotaOf($fresh))->toBe(['initial_capacity' => 7, 'max_capacity' => 10]);
+    expect(quotaColumnsOf($kept))->toBe(['initial_capacity' => 3, 'max_capacity' => 4])
+        ->and(quotaColumnsOf($fresh))->toBe(['initial_capacity' => 7, 'max_capacity' => 10]);
     $this->assertDatabaseCount('branch_session_quotas', 2);
     $this->assertDatabaseHas('system_settings', ['key' => 'help_contact_phone']);
 });

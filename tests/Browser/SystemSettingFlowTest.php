@@ -77,7 +77,7 @@ function quotaCellText(Branch $branch, string $column): string
     return "() => document.querySelectorAll('[data-test=\"session-quota-row-{$branch->id}\"] td')[{$index}].innerText.trim()";
 }
 
-function quotaOf(Branch $branch): array
+function quotaNumbersOf(Branch $branch): array
 {
     $quota = BranchSessionQuota::query()->where('branch_id', $branch->id)->sole();
 
@@ -124,7 +124,7 @@ it('OPS-07, SCHED-07, D-623: Superadmin mengubah kuota satu cabang lewat dialog;
         ->assertScript(quotaCellText($alpha, 'max'), '12')
         ->assertNoJavaScriptErrors();
 
-    expect(quotaOf($alpha))->toBe([7, 12])
+    expect(quotaNumbersOf($alpha))->toBe([7, 12])
         ->and(BranchSessionQuota::query()->where('branch_id', $beta->id)->exists())->toBeFalse()
         ->and(BranchSessionQuota::query()->where('branch_id', $alpha->id)->sole()->updated_by_user_id)->toBe($admin->id);
 });
@@ -146,7 +146,7 @@ it('design/04-components/01-buttons-forms.md §5, D-623: kuota awal 11 dengan ba
         ->assertDontSee('Kuota Cabang Alpha disimpan.')
         ->assertNoJavaScriptErrors();
 
-    expect(quotaOf($alpha))->toBe([5, 10]);
+    expect(quotaNumbersOf($alpha))->toBe([5, 10]);
 });
 
 it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fokus keyboard: Superadmin mengubah kuota dengan keyboard saja (Tab ke tombol Ubah, Enter, isi, Tab ke Simpan, Enter), fokus terlihat dan kembali ke pemicu', function () {
@@ -170,7 +170,7 @@ it('06-testing-pola-browser.md §Keyboard saja, design/06-accessibility.md §Fok
         ->assertMissing('[role="dialog"]')
         ->assertScript('document.activeElement.dataset.test', "edit-session-quota-{$alpha->id}");
 
-    expect(quotaOf($alpha))->toBe([6, 9]);
+    expect(quotaNumbersOf($alpha))->toBe([6, 9]);
 });
 
 it('D-623: Terapkan ke semua cabang mengganti kuota semua cabang dan menampilkan toast', function () {
@@ -187,7 +187,7 @@ it('D-623: Terapkan ke semua cabang mengganti kuota semua cabang dan menampilkan
         ->assertMissing('[role="dialog"]')
         ->assertNoJavaScriptErrors();
 
-    expect(quotaOf($alpha))->toBe([4, 8])->and(quotaOf($beta))->toBe([4, 8]);
+    expect(quotaNumbersOf($alpha))->toBe([4, 8])->and(quotaNumbersOf($beta))->toBe([4, 8]);
 });
 
 it('D-625, D-891: Admin cabang membuka Pengaturan sistem dari sidebar, hanya melihat kuota cabangnya, mengubahnya dengan keyboard saja, tanpa terapkan ke semua, Masa simpan, dan Kontak bantuan', function () {
@@ -214,7 +214,7 @@ it('D-625, D-891: Admin cabang membuka Pengaturan sistem dari sidebar, hanya mel
     $page->assertScript(activeElementFocusRing(), DESIGN_FOCUS_RING);
     $page->keys('@save-session-quota-button', ['Enter'])->assertSee('Kuota Cabang Alpha disimpan.');
 
-    expect(quotaOf($alpha))->toBe([8, 10]);
+    expect(quotaNumbersOf($alpha))->toBe([8, 10]);
 });
 
 it('NFR-01, design/04-components/01-buttons-forms.md §1, design/03-layout-navigation.md §6: kuota per cabang tanpa scroll horizontal, satu h1, target sentuh sesuai lebar, dialog muat di 390/768/1440', function () {
