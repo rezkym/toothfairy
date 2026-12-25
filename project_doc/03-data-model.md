@@ -243,7 +243,7 @@ Satu-satunya FK sirkular adalah `appointment_sessions.current_appointment_id` ya
 - Pelanggaran kuota di dalam kunci dilempar sebagai `AppointmentCapacityExceeded` atau `ValidationException`; lihat [04-booking/backend](domains/04-booking/backend.md).
 - Pembersihan dan penandaan massal oleh scheduler memakai pola yang sama per baris sesi atau pendaftaran, sehingga aman bila dua proses berjalan bersamaan.
 - Kirim ulang WhatsApp mengunci sesi lalu pendaftaran sesuai [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6.
-- Aturan kunci dan isolasi per domain (urutan kunci, pasangan Action yang saling mengecualikan) ada di bagian "Transaksi & locking" `data.md` domain: [01](domains/01-auth-account/data.md), [02](domains/02-access-organization/data.md), [03](domains/03-schedule-sessions/data.md), [05](domains/05-queue/data.md).
+- Aturan kunci dan isolasi per domain (urutan kunci, pasangan Action yang saling mengecualikan) ada di bagian "Transaksi & locking" `data.md` domain: [01](domains/01-auth-account/data.md), [02](domains/02-access-organization/data.md), [03](domains/03-schedule-sessions/data.md), [04](domains/04-booking/data.md#3-transaksi--locking), [05](domains/05-queue/data.md), [06](domains/06-clinical-records/data.md#3-transaksi--locking).
 
 ### Tabel `number_sequences`
 

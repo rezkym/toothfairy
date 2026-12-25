@@ -138,7 +138,7 @@ Detail dan nomor di [09-open-items.md](09-open-items.md) §OQ. Tidak satu pun da
 
 | Level | Alat | Lokasi | Database | Isi |
 |---|---|---|---|---|
-| Unit | Pest | `tests/Unit/` | tidak perlu | enum (`tests/Unit/Enums`), kelas pendukung (`tests/Unit/Support`), konfigurasi (`AppConfigTest`, `AppNameConfigTest`, `ClinicConfigTest`) |
+| Unit | Pest | `tests/Unit/` | tidak perlu | enum (`tests/Unit/Enums`), kelas pendukung (`tests/Unit/Support`), konfigurasi (`AppConfigTest`, `AppNameConfigTest`, `ClinicConfigTest`, `DatabaseConnectionConfigTest`) |
 | Unit JS (komponen, hook, halaman) | Vitest + React Testing Library + `jsdom` | `resources/js/**/*.test.tsx`, di samping file yang diuji | tidak perlu | varian komponen, hook, halaman yang dirender dengan props, penjaga token dan kit |
 | Feature | Pest + `RefreshDatabase` | `tests/Feature/<Modul>/` | MySQL testing; transaksi di-rollback per test | endpoint HTTP, Policy, Action, validasi, Resource (tidak bocor), notifikasi, command, skema, seeder |
 | Concurrency | Pest + `DatabaseTruncation` + `Process::pool` | `tests/Concurrency/` | MySQL testing; commit nyata | booking paralel, penomoran No. RM, aksi massal, undangan asisten, jenis gigi, factory bernomor tanpa transaksi test |
