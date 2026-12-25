@@ -4,30 +4,55 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-// MT-T11.10-02, D-251 butir 3, D-278 (3), 06-testing-konvensi.md §Judul tab dan nama aplikasi: nama aplikasi `Klinik Gigi Dr. Edrizal`.
-it('D-251 butir 3, D-278 (3), 06-testing-konvensi.md §Judul tab dan nama aplikasi: nama aplikasi bawaan Klinik Gigi Dr. Edrizal ketika APP_NAME tidak diset', function () {
-    // phpunit.xml memasang APP_NAME (D-278): variabel dari luar Dotenv tidak bisa dihapus lewat Env::getRepository()->clear(),
-    // jadi dikosongkan langsung di ketiga sumber yang dibaca env() (putenv, $_ENV, $_SERVER) lalu dikembalikan.
-    $previousEnv = $_ENV['APP_NAME'] ?? null;
-    $previousServer = $_SERVER['APP_NAME'] ?? null;
-    $previousPutenv = getenv('APP_NAME');
+/** Kosongkan ketiga sumber env() karena nilai dari luar Dotenv tidak bisa dihapus lewat repositorinya. */
+function withoutAppNameEnvironment(Closure $assertions): void
+{
+    $previous = [];
 
-    unset($_ENV['APP_NAME'], $_SERVER['APP_NAME']);
-    putenv('APP_NAME');
+    foreach (['APP_NAME', 'MAIL_FROM_NAME', 'LOG_SLACK_USERNAME'] as $name) {
+        $previous[$name] = [$_ENV[$name] ?? null, $_SERVER[$name] ?? null, getenv($name)];
+        unset($_ENV[$name], $_SERVER[$name]);
+        putenv($name);
+    }
 
     try {
-        expect((require base_path('config/app.php'))['name'])->toBe('Klinik Gigi Dr. Edrizal');
+        $assertions();
     } finally {
-        if ($previousEnv !== null) {
-            $_ENV['APP_NAME'] = $previousEnv;
-        }
-        if ($previousServer !== null) {
-            $_SERVER['APP_NAME'] = $previousServer;
-        }
-        if ($previousPutenv !== false) {
-            putenv('APP_NAME='.$previousPutenv);
+        foreach ($previous as $name => [$env, $server, $process]) {
+            if ($env !== null) {
+                $_ENV[$name] = $env;
+            }
+            if ($server !== null) {
+                $_SERVER[$name] = $server;
+            }
+            if ($process !== false) {
+                putenv($name.'='.$process);
+            }
         }
     }
+}
+
+// MT-T11.10-02, D-251 butir 3, D-278 (3), 06-testing-konvensi.md §Judul tab dan nama aplikasi: nama aplikasi `Klinik Gigi Dr. Edrizal`.
+it('D-251 butir 3, D-278 (3), 06-testing-konvensi.md §Judul tab dan nama aplikasi: nama aplikasi bawaan Klinik Gigi Dr. Edrizal ketika APP_NAME tidak diset', function () {
+    withoutAppNameEnvironment(function () {
+        expect((require base_path('config/app.php'))['name'])->toBe('Klinik Gigi Dr. Edrizal');
+    });
+});
+
+it('D-1081: nama pengirim email bawaan sama dengan nama aplikasi', function () {
+    withoutAppNameEnvironment(function () {
+        $appName = (require base_path('config/app.php'))['name'];
+
+        expect((require base_path('config/mail.php'))['from']['name'])->toBe($appName);
+    });
+});
+
+it('D-1081: nama pengguna Slack bawaan sama dengan nama aplikasi', function () {
+    withoutAppNameEnvironment(function () {
+        $appName = (require base_path('config/app.php'))['name'];
+
+        expect((require base_path('config/logging.php'))['channels']['slack']['username'])->toBe($appName);
+    });
 });
 
 it('D-251 butir 3, D-278 (3): .env.example memuat APP_NAME="Klinik Gigi Dr. Edrizal"', function () {
