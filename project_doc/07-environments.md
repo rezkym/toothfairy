@@ -49,14 +49,14 @@ Daftar syarat keluaran pengembangan dan keadaannya:
 | Alat | Syarat/versi | Sumber |
 |---|---|---|
 | macOS | mesin pengembang; Windows/Linux tidak tercatat | `[VERIFIKASI]` tidak dicek ulang |
-| PHP | syarat `^8.3`; CI dan image staging memakai 8.5 | `composer.json:12`, `tests.yml:65`, `docker/staging/app.Dockerfile:11` |
+| PHP | syarat `^8.3`; CI dan image staging memakai 8.5 | `composer.json:13`, `tests.yml:65`, `docker/staging/app.Dockerfile:11` |
 | Ekstensi PHP | `pdo_mysql`, `intl`, `zip`, `gd`, `bcmath`, `exif`, `pcntl`, `sockets` | `tests.yml:67`, `app.Dockerfile:15` |
 | Composer | 2 | `tests.yml:68` |
 | Node.js | 24 | `tests.yml:75`, `whatsapp-service/package.json:20` (`engines.node >=24`) |
 | npm | pengelola paket JS; kunci = `package-lock.json` (`npm ci` di CI dan Docker) | `tests.yml:85`, `app.Dockerfile:38` |
 | Docker + Compose v2 | menjalankan MySQL lokal dan grup staging | `docker-compose.yml:1`, `docker-compose.staging.yml:4` |
 | MySQL | 8.4 (image `mysql:8.4`), `utf8mb4_unicode_ci` | `docker-compose.yml:5,9–10` |
-| Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:63`, `tests.yml:377–380` |
+| Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:64`, `tests.yml:377–380` |
 | k6 (uji beban) | belum dipasang; dipasang setelah izin user; cara instal resmi `[VERIFIKASI]` | uji beban resmi ditunda: [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda |
 
 Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, Laravel Installer 5.23.2, Node 24.19.0, npm 11.17.0, Docker 28.0.4 / Compose v2.34. `[VERIFIKASI]` angka ini belum diperiksa ulang pada mesin pengembang. Batas `composer.json` (`^8.3`) lebih longgar dari versi yang dipakai CI (8.5); versi mesin lokal tidak dikunci oleh repo.
@@ -72,7 +72,7 @@ Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, La
 
 ### Inventaris paket langsung
 
-Sumber: `composer.json:11–35`, `package.json:14–72`, `whatsapp-service/package.json:10–18`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dapat berada di kode proyek atau di dalam kerangka.
+Sumber: `composer.json:12–36`, `package.json:15–73`, `whatsapp-service/package.json:10–18`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dapat berada di kode proyek atau di dalam kerangka.
 
 | Kelompok | Paket | Fungsi |
 |---|---|---|
@@ -93,12 +93,14 @@ Sumber: `composer.json:11–35`, `package.json:14–72`, `whatsapp-service/packa
 | `whatsapp-service` | `@whiskeysockets/baileys` 7.0.1 (tepat), `qrcode` 1.5.4 (tepat); dev `typescript` 5.9.3, `@types/node` 24.19.2 | sambungan WhatsApp, gambar QR, tipe |
 | `whatsapp-service` | `mysql2` 3.26.6 (tepat), hanya di `whatsapp-service/` | penyambung MySQL untuk database dan antrean service ([domains/12-whatsapp-service/data.md](domains/12-whatsapp-service/data.md)) |
 
+Identitas proyek tercantum di manifest: `toothfairy/poli-gigi` di Composer dan `toothfairy` di npm.
+
 ### Menyiapkan lokal
 
 Urutan menyiapkan mesin baru:
 1. `docker compose up -d`, lalu `docker compose ps` sampai `toothfairy-mysql` berstatus `healthy`. Kontainer hanya MySQL; port diikat ke `127.0.0.1:3306` (`docker-compose.yml:16–17`).
 2. Salin `.env.example` ke `.env`, isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD`, lalu `php artisan key:generate`. Satu berkas `.env` di akar dipakai bersama Docker Compose (interpolasi `${DB_*}`, `docker-compose.yml:12–15`) dan Laravel. Komentar baris pertama contoh dipertahankan: "Salin ke .env lalu isi password. Jangan commit .env."
-3. Pasang paket dan migrasi. Skrip `composer setup` (`composer.json:49–56`) merangkum: `composer install`, salin `.env` bila belum ada, `key:generate`, `migrate --force`, `npm install`, `npm run build`. CI tidak memakainya.
+3. Pasang paket dan migrasi. Skrip `composer setup` (`composer.json:50–57`) merangkum: `composer install`, salin `.env` bila belum ada, `key:generate`, `migrate --force`, `npm install`, `npm run build`. CI tidak memakainya.
 4. Seeder (lihat "Seeder per lingkungan" di bawah), lalu `composer run dev`.
 5. Service WhatsApp, bila dibutuhkan (lihat "WhatsApp di lokal" di bawah).
 
@@ -108,7 +110,7 @@ Berkas yang diabaikan Git (`.gitignore`): `.env`, `.env.backup`, `.env.productio
 
 | Proses | Perintah | Catatan |
 |---|---|---|
-| Server, queue, log, Vite, scheduler | `composer run dev` (menjalankan `php artisan dev`, `composer.json:57–60`) | `php artisan dev:list` menampilkan lima proses: `scheduler`, `server`, `queue`, `logs`, `vite` |
+| Server, queue, log, Vite, scheduler | `composer run dev` (menjalankan `php artisan dev`, `composer.json:58–61`) | `php artisan dev:list` menampilkan lima proses: `scheduler`, `server`, `queue`, `logs`, `vite` |
 | Queue | di `composer run dev`: `php artisan queue:listen --queue=default --tries=1 --timeout=0` (`AppServiceProvider.php:66`). Manual: `php artisan queue:work --queue=default` | OTP masuk ke antrean service WhatsApp |
 | Scheduler | di `composer run dev`: `php artisan schedule:work` (`AppServiceProvider.php:64`) | daftar tugas dan jamnya ada di `routes/console.php:8–16`; penjelasan di [02-architecture.md](02-architecture.md) §Scheduler |
 | Log langsung | proses `logs` (Pail) | hanya bila ekstensi `pcntl` dan Pail tersedia |
@@ -287,7 +289,8 @@ Format: `D-xx — alasan satu kalimat`. Bagian ini mencegah aturan yang sengaja 
 - D-40 — berkas aturan proyek tetap dilacak Git, sementara `.env`, penyimpanan service, dan `node_modules` service diabaikan; alasan: berkas aturan itu bagian repo.
 - D-53 — `CLINIC_PILOT_BRANCH_NAME` membaca env lewat `config/clinic.php`; alasan tidak tertulis di sumber.
 - D-1115 — Keputusan user 25 Desember 2026: pencopotan `laravel/chisel`, `laravel/sail`, `@rollup/rollup-linux-x64-gnu`, dan `@rollup/rollup-win32-x64-msvc` karena tidak dipakai. `symfony/yaml` ikut terlepas karena hanya dibutuhkan Sail. `laravel/pao` dipertahankan untuk merapikan keluaran alat test. `@laravel/multiplex` dan `concurrently` dipertahankan karena dipakai `php artisan dev`, begitu pula biner `oxide` dan `lightningcss` karena dipakai di CI dan server Linux.
-- D-470 — komentar PHPStan, `.gitattributes`, dan identitas manifest dicatat sebagai pekerjaan kode terpisah; variabel `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION` dicatat dengan lingkungan dan status wajib; alasan: kondisi nyata terbukti sebelum diubah.
+- D-1117 — Keputusan user 25 Desember 2026: manifest Composer dan npm memakai identitas proyek poli gigi dan mempertahankan lisensi Composer.
+- D-470 — komentar PHPStan, `.gitattributes` dicatat sebagai pekerjaan kode terpisah; variabel `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION` dicatat dengan lingkungan dan status wajib; alasan: kondisi nyata terbukti sebelum diubah.
 - D-447 — collation yang dibutuhkan untuk keunikan nama kondisi gigi dicatat dan database tiap lingkungan diperiksa; alasan: keunikan bergantung pada collation, bukan kode.
 - D-184 (h) — batas `php.ini` unggahan menjadi catatan deployment; alasan tidak tertulis di sumber.
 - D-195 (f), D-198 (c) — service WhatsApp memakai contoh konfigurasi `PORT` dan `WHATSAPP_SERVICE_SECRET` dan klien memuat nama variabel URL dan secret dengan timeout konstanta; alasan tidak tertulis di sumber.
@@ -327,4 +330,4 @@ Tidak ada OQ lama yang dimiliki dokumen ini selain yang dirujuk di sini; daftar 
 - [OQ-139](09-open-items.md#oq-139): prosedur cadangan produksi (lampiran pasien dan database MySQL: cakupan, frekuensi, tempat penyimpanan, uji pulih).
 - Cara mengganti teks persetujuan versi 1 sebelum data nyata: hal terbuka milik domain 11, [OQ-138](09-open-items.md#oq-138), [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka (telaah hukum tetap [OQ-18](09-open-items.md#oq-18)).
 - `[VERIFIKASI]` yang masih terbuka (tersebar di dokumen ini dan berkas tambahannya): versi alat di mesin pengembang, collation aktual tiap lingkungan, level log efektif, `.npmrc` akar untuk perintah di `whatsapp-service/`, pembaca `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION`, hasil uji koneksi nyata pada commit ini.
-- Pekerjaan kode terpisah yang terkait dokumen ini (bukan hal terbuka; dicatat di [09-open-items.md](09-open-items.md)): betulkan komentar PHPStan di workflow; hapus entri `.gitattributes` usang; tetapkan identitas proyek di `composer.json` dan `package-lock.json` serta tinjau langkah SQLite di `post-create-project-cmd` (`composer.json:92–96`) (lockfile npm masih bernama `feature-m12a`, `package-lock.json:2`); database dan variabel service WhatsApp; isi ulang database setelah aturan jadwal dan pendaftaran baru diterapkan.
+- Pekerjaan kode terpisah yang terkait dokumen ini (bukan hal terbuka; dicatat di [09-open-items.md](09-open-items.md)): betulkan komentar PHPStan di workflow; hapus entri `.gitattributes` usang; tinjau langkah SQLite di `post-create-project-cmd` (`composer.json:93–97`); database dan variabel service WhatsApp; isi ulang database setelah aturan jadwal dan pendaftaran baru diterapkan.

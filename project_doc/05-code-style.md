@@ -9,7 +9,7 @@
 
 Baca berkas ini sebelum menulis kode. Ikuti aturan proyek saat kebiasaan pribadi berbeda. Peta folder dan contoh kelas per lapisan ada di [02-architecture.md](02-architecture.md) §Struktur folder. Aturan dokumen ada di [README.md](README.md) §Aturan dokumen.
 
-Alat pemeriksa wajib (bersih tanpa peringatan): Pint preset `laravel` (`pint.json:2`), Larastan level 7 (`phpstan.neon:13`), `vp check` (lint + format, `denyWarnings` di `vite.config.ts:53`), `tsc --noEmit` (`package.json:11`). Inventaris paket dan versi alat ada di [07-environments.md](07-environments.md) dan [02-architecture.md](02-architecture.md) §Stack.
+Alat pemeriksa wajib (bersih tanpa peringatan): Pint preset `laravel` (`pint.json:2`), Larastan level 7 (`phpstan.neon:13`), `vp check` (lint + format, `denyWarnings` di `vite.config.ts:53`), `tsc --noEmit` (`package.json:12`). Inventaris paket dan versi alat ada di [07-environments.md](07-environments.md) dan [02-architecture.md](02-architecture.md) §Stack.
 
 ## Daftar isi
 
@@ -225,7 +225,7 @@ npm run types:check
 npm --prefix whatsapp-service run typecheck   # bila menyentuh service
 ```
 
-Pint memeriksa format PHP (`composer.json:64–66` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:73–75`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:10`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
+Pint memeriksa format PHP (`composer.json:65–67` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:74–76`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:11`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
 
 ### 7.3 Checklist review
 

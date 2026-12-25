@@ -1,11 +1,12 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "toothfairy/poli-gigi",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Website pendaftaran dan operasional poli gigi.",
     "keywords": [
-        "laravel",
-        "framework"
+        "poli gigi",
+        "pendaftaran",
+        "laravel"
     ],
     "license": "MIT",
     "require": {
