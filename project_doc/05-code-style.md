@@ -353,7 +353,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-423 — ukuran arbitrer kit diganti skala setara, atau token bernama bila cek visual menuntut ukuran tetap; ukuran lain di `sidebar.tsx` menunggu [OQ-154](09-open-items.md#oq-154).
 - D-425 — transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan terpisah).
 - D-449 — bayangan 1 px dan rumus jarak grafik gigi dirapikan memakai token resmi (pekerjaan terpisah); D-450 — nilai cadangan, jeda animasi, dan rumus turunan dicatat sesuai kode di dokumen token.
-- D-454 — konstanta piksel kalender dirapikan bertahap: kelipatan 4 dari token tanpa ubah perilaku, lalu pengukuran teks DOM setelah user setuju.
+- D-454 — konstanta piksel kalender dirapikan bertahap: kelipatan 4 dari token tanpa ubah perilaku, lalu pengukuran teks DOM setelah user setuju. Tahap 1 selesai lewat D-1092; tahap 2 menunggu persetujuan user.
 - D-457 — penjaga token kalender diperluas ke `panels/` dan grid arbitrer panel walk-in diperbaiki dalam satu pekerjaan kode, dengan cek 390, 768, 1440.
 
 **Git dan alur kerja**

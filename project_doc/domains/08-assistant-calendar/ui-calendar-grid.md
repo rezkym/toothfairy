@@ -22,7 +22,7 @@ Pita adalah kelompok **tanpa permukaan**: tanpa latar, garis, radius, atau bayan
 
 #### Aturan muat (deterministik dari tinggi sesi `H`, px = menit × 80 ÷ 60)
 
-Konstanta di `resources/js/components/assistant-calendar/calendar-geometry.ts` (baris 71–82 dan 84–123): kepala `HEAD_PX` 16; padding `PADDING_PX` 8 (4 atas + 4 bawah); jarak `GAP_PX` 4; kotak `BOX_PX` 32 desktop / 44 ponsel; tombol teks di bawah `MORE_PX` 16 desktop / 44 ponsel; lebar minimal tombol teks sebaris `CHIP_MIN_PX` 24 desktop / 44 ponsel; slot "Daftarkan" `SLOT_PX` 24 desktop / 44 ponsel; ringkasan `SUMMARY_PX` 40; nama minimal `NAME_MIN_PX` 48. Angka `_PX` adalah konstanta JS bernama, bukan token CSS; perapian bertahap disetujui (tahap 1: kelipatan 4 dari token; tahap 2: pengukuran lebar teks lewat DOM menunggu persetujuan user) dan belum dikerjakan di kode; pekerjaan kode terpisah ([spec.md](spec.md) §8).
+Konstanta di `resources/js/components/assistant-calendar/calendar-geometry.ts` (baris 72–83 dan 85–124): kepala `HEAD_PX` 16; padding `PADDING_PX` 8 (4 atas + 4 bawah); jarak `GAP_PX` 4; kotak `BOX_PX` 32 desktop / 44 ponsel; tombol teks di bawah `MORE_PX` 16 desktop / 44 ponsel; lebar minimal tombol teks sebaris `CHIP_MIN_PX` 24 desktop / 44 ponsel; slot "Daftarkan" `SLOT_PX` 24 desktop / 44 ponsel; ringkasan `SUMMARY_PX` 40; nama minimal `NAME_MIN_PX` 48. Angka `_PX` adalah konstanta JS bernama, bukan token CSS; ukuran unsur di atas dihitung dari satu dasar langkah yang disamakan dengan token `--spacing` lewat test. Tahap 2 perapian (pengukuran lebar teks lewat DOM) menunggu persetujuan user ([spec.md](spec.md) §8).
 
 `n` = banyak pendaftaran (berantrean lalu menunggu), `A` = `H` − 8:
 

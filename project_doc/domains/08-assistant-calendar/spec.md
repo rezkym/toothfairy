@@ -324,7 +324,7 @@ Format: `D-xx — alasan`.
 - D-434 — Alasan pindah jadwal wajib untuk semua jalur petugas, sama seperti kalender; server menolak tanpa alasan (§4.8 butir 4, §8).
 - D-437 — Kedua tombol "Cari" di form walk-in (pasien dan akun keluarga) dicatat sesuai kode; cari otomatis di tabel dan cari manual walk-in berlaku di tempatnya masing-masing.
 - D-438 — Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar; tautan "Pilih tanggal lain" di dialog Pindahkan bukan filter daftar.
-- D-454 — Konstanta piksel kalender dirapikan bertahap sebagai pekerjaan kode terpisah (kelipatan 4 dari token dahulu; pengukuran teks lewat DOM menunggu persetujuan user).
+- D-454 — Konstanta piksel kalender dirapikan bertahap sebagai pekerjaan kode terpisah (kelipatan 4 dari token dahulu; pengukuran teks lewat DOM menunggu persetujuan user). Tahap 1 selesai lewat D-1092; tahap 2 menunggu persetujuan user.
 - D-455 — Spasi membuka panel pada kotak tanpa `can_drag`, sesuai perilaku tombol bawaan.
 - D-456 — Dokumen menulis empat jalan walk-in dan memakai istilah "pita sesi", sesuai kode.
 - D-457 — Penjaga token mencakup `panels/` dan ringkasan sesi panel walk-in tidak memakai kelas grid arbitrer; tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`, jadi kolomnya memakai token bernama.
@@ -375,7 +375,7 @@ Tautan: [../../09-open-items.md](../../09-open-items.md).
 | [OQ-70](../../09-open-items.md#oq-70) (nama pasien hilang saat dua lajur berbagi kolom Minggu) | Terbuka; tampilan di [ui-calendar-grid.md](ui-calendar-grid.md) | `09-open-items.md` §OQ |
 | [OQ-91](../../09-open-items.md#oq-91) (flag `can_view`) | Dipertahankan walau hampir selalu `true`; props di [backend.md](backend.md) §5 | `09-open-items.md` §OQ |
 | Hak sunting klinis akun dokter+asisten lewat jalur asisten | Diterapkan per kunjungan (`VisitPolicy::actsAsAssistant`, [../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.4); wizard kalender, kalender, dan dashboard akun ganda belum ([OQ-68](../../09-open-items.md#oq-68)) | `09-open-items.md` |
-| Perapian konstanta piksel kalender | 28 konstanta berakhiran `_PX` di `calendar-geometry.ts`; tahap kelipatan 4 dan tahap pengukuran teks adalah pekerjaan terpisah | `09-open-items.md` |
+| Perapian konstanta piksel kalender tahap 2 | Lebar teks di `calendar-geometry.ts` masih angka hasil ukur; mengukurnya lewat DOM menunggu persetujuan user | `09-open-items.md` |
 | Alasan pindah jadwal wajib di semua jalur petugas | Diterapkan; server `required` (`RescheduleAppointmentRequest.php:23`) dan kedua dialog mewajibkan di klien (§4.8 butir 4); pemilik [../04-booking/spec.md](../04-booking/spec.md) | `09-open-items.md` |
 | Aksi antrean sesuai hari sesi dan penanganan pasien tersisa setelah sesi lewat | Tombol detail sudah mengikuti hari sesi dan sesi Dibatalkan (§4.7 butir 1); Pindah jadwal bagi pasien Menunggu pada sesi lewat dan penghapusan Batalkan bagi pasien tersisa juga sudah (PK-38, D-696, D-697); pemilik [Antrean](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat) | — |
 | Panggil ditolak bila dokter masih punya pasien Sedang Diperiksa di sesi mana pun, atau pasien sedang diperiksa di sesi lain | Disetujui; kode memeriksa sesi yang sama saja (§4.7 butir 2); pekerjaan terpisah, pemilik [../05-queue/spec.md](../05-queue/spec.md) | `09-open-items.md` |

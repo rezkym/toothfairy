@@ -1,7 +1,8 @@
+import { spacingPx } from '@/components/assistant-calendar/spacing-px';
 import type { CalendarSession } from '@/types/assistant-calendar';
 
 /** Ruang minimal untuk teks alasan walk-in: jarak `gap-1` 4px + satu baris `h-4` 16px (V5c N10, D-371). */
-const REASON_ROOM_PX = 20;
+const REASON_ROOM_PX = spacingPx(5);
 
 /**
  * Alasan walk-in di sisa ruang sesi, tampak saat hover/fokus: hanya bila sisa ruang ≥ jarak + satu baris teks (V5c N10);
