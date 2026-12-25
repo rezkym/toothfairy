@@ -15,7 +15,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { staffMedicalFile } from '@/components/medical-files/medical-file-fixture';
+import { staffMedicalFile } from '@/test-support/medical-files/medical-file-fixture';
 import { MedicalFileList } from '@/components/medical-files/medical-file-list';
 
 // D-289 (2): panel menjadi Data Table tanpa cari dan tanpa paginasi; `useDataTable` membaca `usePage().url`.

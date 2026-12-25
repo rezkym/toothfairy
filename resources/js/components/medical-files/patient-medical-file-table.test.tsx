@@ -16,7 +16,7 @@ import {
 } from 'vite-plus/test';
 
 import type { StaffPatientMedicalFile } from '@/components/medical-files/medical-file';
-import { staffPatientMedicalFile } from '@/components/medical-files/medical-file-fixture';
+import { staffPatientMedicalFile } from '@/test-support/medical-files/medical-file-fixture';
 import { PatientMedicalFileTable } from '@/components/medical-files/patient-medical-file-table';
 import type { Paginated } from '@/components/paginated';
 
