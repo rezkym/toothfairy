@@ -133,7 +133,7 @@ Validasi `ids` aksi massal (mis. "Setujui yang dipilih", "Tandai tidak hadir") m
 
 ### Test konfigurasi
 
-Test yang mengubah variabel lingkungan (contoh `tests/Unit/AppNameConfigTest.php`) mengosongkan dan memulihkan ketiga sumber yang dibaca `env()`: `$_ENV`, `$_SERVER`, dan `putenv`, di blok `try/finally`. `Env::getRepository()->clear()` tidak cukup karena variabel dari luar Dotenv (mis. `phpunit.xml`, env job CI) bersifat immutable. Pola ini berlaku pada proses serial dan paralel, termasuk saat memeriksa nama cabang.
+Test yang mengosongkan variabel lingkungan memakai pembantu `withoutEnvironment()` di `tests/Pest.php` (contoh `tests/Unit/AppNameConfigTest.php`, `tests/Unit/DatabaseConnectionConfigTest.php`). Pembantu itu mengosongkan dan memulihkan ketiga sumber yang dibaca `env()`: `$_ENV`, `$_SERVER`, dan `putenv`, di blok `try/finally`. `Env::getRepository()->clear()` tidak cukup karena variabel dari luar Dotenv (mis. `phpunit.xml`, env job CI) bersifat immutable. Pola ini berlaku pada proses serial dan paralel, termasuk saat memeriksa nama cabang.
 
 ### Judul tab dan nama aplikasi
 

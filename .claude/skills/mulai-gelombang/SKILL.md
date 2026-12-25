@@ -32,4 +32,4 @@ Skill ini hanya prosedur. Aturan ada di dokumen pemiliknya dan hanya ditautkan d
 
 ## Larangan
 
-Push atau merge ke `main`; rebase, force, amend; menggabung paket langsung ke `staging`; menulis kode atau berkas sendiri (termasuk status tabel); menyentuh folder utama (kerja lewat workspace Orca); menulis aturan baru di skill ini.
+Push atau merge ke `main`; rebase, force, amend; menggabung paket langsung ke `staging`; menulis kode atau berkas sendiri (termasuk status tabel); mengerjakan perubahan di folder utama (kerja lewat workspace Orca; menyamakan folder utama dengan `staging` diizinkan menurut [`05-code-style.md`](../../../project_doc/05-code-style.md#75-branch-dan-alur-menuju-staging)); menulis aturan baru di skill ini.
