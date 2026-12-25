@@ -163,7 +163,7 @@ Ruang kolom pilih pada bentuk tabel dipadatkan lewat `md:pr-0`. Pada Persetujuan
 ## Hal terbuka
 
 - [OQ-51](../../09-open-items.md#oq-51) — Penyesuaian lebar tablet di luar bentuk kolom yang berlaku. Detail tiap tabel dirujuk dari §Pilih baris.
-- [OQ-62](../../09-open-items.md#oq-62) — Pembantu tanggal zona masih tersebar. Duplikasi label paginasi berkaitan dengan penghapusan primitif tanpa pemakai di §Paginasi.
+- [OQ-62](../../09-open-items.md#oq-62) — Pembantu tanggal zona masih tersebar.
 - [OQ-63](../../09-open-items.md#oq-63) — Gaya filter pilihan masih diimpor dari `resources/js/components/schedules/practice-fields.tsx`.
 - [OQ-64](../../09-open-items.md#oq-64) — Perlu memastikan pembaca layar menyebut nilai filter selain nama kontrol.
 - [OQ-43](../../09-open-items.md#oq-43) — Teks Data Table tidak seragam (lihat juga [OQ-149](../../09-open-items.md#oq-149)).

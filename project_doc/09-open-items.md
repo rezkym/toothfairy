@@ -187,7 +187,7 @@
 **OQ-60 — `PaginationMeta` wajib.** Dua kunci sekarang opsional; apakah dijadikan wajib. Pemilik: [design/04-components/04-data-table.md](design/04-components/04-data-table.md). Keputusan terkait: belum ada.
 
 <a id="oq-62"></a>
-**OQ-62 — Pembantu tanggal per zona dan label paginasi.** Penyatuan ditunda sampai berkasnya disentuh lagi. Pemilik: [design/04-components/04-data-table.md](design/04-components/04-data-table.md). Keputusan terkait: belum ada.
+**OQ-62 — Pembantu tanggal per zona.** Penyatuan ditunda sampai berkasnya disentuh lagi. Pemilik: [design/04-components/04-data-table.md](design/04-components/04-data-table.md). Keputusan terkait: belum ada.
 
 <a id="oq-63"></a>
 **OQ-63 — Konstanta gaya filter dari modul domain.** Pemindahan ditunda sampai berkasnya disentuh lagi. Pemilik: [design/04-components/04-data-table.md](design/04-components/04-data-table.md). Keputusan terkait: belum ada.
