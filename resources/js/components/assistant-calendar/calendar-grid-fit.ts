@@ -17,6 +17,7 @@ import {
     sessionPastHours,
     sideLabelText,
 } from '@/components/assistant-calendar/session-block-view';
+import { spacingPx } from '@/components/assistant-calendar/spacing-px';
 import type {
     CalendarColumn,
     CalendarSession,
@@ -24,8 +25,8 @@ import type {
 } from '@/types/assistant-calendar';
 
 // Lebar minimum kolom: Hari `min-w-64`, Minggu `min-w-36` (BR2 F3: 7 kolom + sumbu muat di bingkai 1440).
-const MIN_COLUMN_PX = { day: 256, week: 144 } as const;
-const TINY_BOX_PX = 120;
+const MIN_COLUMN_PX = { day: spacingPx(64), week: spacingPx(36) } as const;
+const TINY_BOX_PX = spacingPx(30);
 
 /**
  * Varian kotak menurut lebar lajur (domains/08-assistant-calendar/ui-calendar-grid.md §3.4 "Sempit"): lebar minimum kolom (`min-w-64` Hari, `min-w-36` Week) ÷

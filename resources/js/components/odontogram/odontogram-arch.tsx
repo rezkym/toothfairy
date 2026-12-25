@@ -157,8 +157,8 @@ function ArchQuadrant({
                 'flex',
                 ALIGN[jaw],
                 isRight
-                    ? 'relative justify-end pr-[calc(var(--odo-mm)*var(--odo-midline-pad))] after:absolute after:inset-y-0 after:right-0 after:border-r after:border-dashed after:border-input/60'
-                    : 'justify-start pl-[calc(var(--odo-mm)*var(--odo-midline-pad))]',
+                    ? 'odo-midline-end relative justify-end after:absolute after:inset-y-0 after:right-0 after:border-r after:border-dashed after:border-input/60'
+                    : 'odo-midline-start justify-start',
             )}
         >
             {quadrant.teeth.map((tooth) => {

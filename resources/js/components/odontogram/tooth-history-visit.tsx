@@ -29,7 +29,7 @@ function VisitEntries({
     }
 
     return (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        <ul className="grid grid-cols-1 gap-2">
             {visit.entries.map((entry) => (
                 <li key={entry.surface ?? 'whole'}>
                     <EntryLine entry={entry} conditions={conditions} />
@@ -66,10 +66,10 @@ export function ToothHistoryVisitCard({
             className={cn(
                 PANEL_BORDER,
                 FOCUS_RING,
-                'grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-card px-4 py-3',
+                'grid grid-cols-1 gap-2 rounded-2xl bg-card px-4 py-3',
             )}
         >
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-0.5 text-sm">
+            <div className="grid grid-cols-1 gap-0.5 text-sm">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <p className="font-semibold tabular-nums">
                         {formatShortDateInZone(

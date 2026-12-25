@@ -81,7 +81,7 @@ export function ToothHistory({
     }, [history.olderFailed]);
 
     return (
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+        <div className="grid min-w-0 grid-cols-1 gap-5">
             <header className="min-w-0">
                 <h3
                     id="tooth-history-title"
