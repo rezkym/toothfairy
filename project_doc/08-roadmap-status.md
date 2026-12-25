@@ -177,13 +177,13 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 | PK-57 | Seeder patuh aturan dan isi ulang basis data | Desain dan engineering | Terakhir | ditetapkan sebelum gelombang dimulai | PK-15, PK-58, PK-22, PK-24, PK-31 | belum |
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | di staging |
 | PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di staging |
-| PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | G7-simpan-bersamaan | — | di pre-staging |
 | PK-61 | Keterangan "Terakhir diubah" tabel kuota cabang pindah ke bawah nama cabang | Desain dan engineering | G4 | G4-laporan | — | di staging |
-| PK-62 | Urutan kunci basis data onboarding asisten disamakan dengan ubah toleransi dan ubah cabang dokter | Jadwal, sesi, dan pendaftaran | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-62 | Urutan kunci basis data onboarding asisten disamakan dengan ubah toleransi dan ubah cabang dokter | Jadwal, sesi, dan pendaftaran | G7 | G7-simpan-bersamaan | — | di pre-staging |
 | PK-63 | Hubungan galat dan bantuan untuk pembaca layar di unggah berkas kunjungan dan form akses pengguna | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-64 | Periksa daftar lain berteks "Tampilkan selengkapnya" terhadap lebar kolom yang berubah | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-65 | Isian tanggal di formulir memakai pemilih tanggal kit | Desain dan engineering | G4 | G4-laporan | — | di staging |
-| PK-66 | Urutan kunci basis data ganti nama Profil, ubah nomor HP, dan simpan jenis gigi disamakan | Jadwal, sesi, dan pendaftaran | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-66 | Urutan kunci basis data ganti nama Profil, ubah nomor HP, dan simpan jenis gigi disamakan | Jadwal, sesi, dan pendaftaran | G7 | G7-simpan-bersamaan | — | di pre-staging |
 | PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | — | — | — | belum |
 | PK-68 | Celah `ws` di layanan WhatsApp (lewat Baileys) diperbaiki | Keamanan dan konfigurasi | G5 | G5-otp | — | di staging |
 | PK-69 | Pemeriksaan "masih berlaku" tepat sebelum kirim pemberitahuan WhatsApp | WhatsApp dan notifikasi | G5 | G5-periksa-kirim | PK-45, PK-44.8 | di staging |

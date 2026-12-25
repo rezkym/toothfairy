@@ -257,6 +257,7 @@ Tampilan komponen panel profil, menu bagian dan ringkasan ada di [desain kompone
 - D-815 — Deskripsi kartu Verifikasi kode berbunyi "Masukkan kode dari WhatsApp nomor {nomor tersamar}." (teks: [ui.md](ui.md) §4); alasan: keputusan user 18 Des 2026.
 - D-818 — alert "Sedang mengirim kode…" memakai Alert info biasa tanpa spinner, dengan penanda kesegaran yang ada; mengubah D-814; alasan: design/04-components tidak punya pola ikon varian berdampingan dengan spinner (temuan peninjau T-2).
 - D-555 — Harapan tiga test lama yang masih mengunci aturan lama diganti mengikuti keputusan tertulis saat tiketnya dikerjakan, tanpa mengurangi test (keputusan user, 13 Des 2026); alasan: harapan test diambil dari dokumen (TDD), bukan dari kode. Catatan test: [tests.md](tests.md#1-tc-prd--berkas-test).
+- D-1066 — Ganti nama, ganti nomor HP, dan ganti nomor HP akun nonaktif mengunci pasien "diri sendiri" sebelum akun, dan mengulang satu kali bila ada pasien ditautkan di sela; alasan: urutannya sama dengan pendaftaran online dan pindah akun, dan nama akun tidak boleh berbeda dengan nama pasien tanpa galat.
 
 ## 8. Hal terbuka
 

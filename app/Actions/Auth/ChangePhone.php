@@ -2,36 +2,39 @@
 
 namespace App\Actions\Auth;
 
-use App\Enums\FamilyRelationship;
 use App\Models\Patient;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Collection;
 
 class ChangePhone
 {
+    public function __construct(private readonly WriteAccountWithSelfPatients $writeAccountWithSelfPatients) {}
+
     public function handle(User $user, string $phone): void
     {
-        DB::transaction(function () use ($user, $phone): void {
-            $this->applyPhone($user, $phone);
+        $this->writeAccountWithSelfPatients->handle($user, function (User $account, Collection $selfPatients) use ($phone): void {
+            $this->writePhone($account, $selfPatients, $phone);
 
-            activity('auth')->causedBy($user)->withProperties([
-                'user_id' => $user->id,
+            activity('auth')->causedBy($account)->withProperties([
+                'user_id' => $account->id,
                 'result' => 'success',
                 'method' => 'settings_phone',
             ])->log('change_phone');
         });
+        // Yang ditulis akun terkunci, jadi model milik pemanggil dimuat ulang supaya tetap memuat nilai yang tersimpan.
+        $user->refresh();
     }
 
     /**
-     * Menulis nomor baru ke akun dan profil pasien `Self` miliknya (tanpa audit); pemanggil membuka transaksi.
-     * Dipakai juga oleh `Admin\ChangeInactiveUserPhone` (D-237 butir 2).
+     * Menulis nomor baru ke akun dan pasien `Self` yang sudah dikunci `WriteAccountWithSelfPatients`, tanpa catatan aktivitas.
+     * Dipanggil `handle()` dan `Admin\ChangeInactiveUserPhone` (D-237 butir 2).
+     *
+     * @param  Collection<int, Patient>  $lockedSelfPatients
      */
-    public function applyPhone(User $user, string $phone): void
+    public function writePhone(User $lockedAccount, Collection $lockedSelfPatients, string $phone): void
     {
-        $user->update(['phone' => $phone]);
+        $lockedAccount->update(['phone' => $phone]);
 
-        Patient::query()->where('account_user_id', $user->id)
-            ->where('relationship_to_account', FamilyRelationship::Self)
-            ->update(['phone' => $phone]);
+        Patient::query()->whereKey($lockedSelfPatients->modelKeys())->update(['phone' => $phone]);
     }
 }
