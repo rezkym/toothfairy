@@ -290,7 +290,7 @@ Format: `D-xx — alasan satu kalimat`. Bagian ini mencegah aturan yang sengaja 
 - D-53 — `CLINIC_PILOT_BRANCH_NAME` membaca env lewat `config/clinic.php`; alasan tidak tertulis di sumber.
 - D-1115 — Keputusan user 25 Desember 2026: pencopotan `laravel/chisel`, `laravel/sail`, `@rollup/rollup-linux-x64-gnu`, dan `@rollup/rollup-win32-x64-msvc` karena tidak dipakai. `symfony/yaml` ikut terlepas karena hanya dibutuhkan Sail. `laravel/pao` dipertahankan untuk merapikan keluaran alat test. `@laravel/multiplex` dan `concurrently` dipertahankan karena dipakai `php artisan dev`, begitu pula biner `oxide` dan `lightningcss` karena dipakai di CI dan server Linux.
 - D-1116 — Keputusan user 25 Desember 2026: cadangan koneksi adalah MySQL agar aplikasi tidak diam-diam memakai database yang salah.
-- D-1117 — Keputusan user 25 Desember 2026: manifest Composer dan npm memakai identitas proyek poli gigi dan mempertahankan lisensi Composer.
+- D-1117 — Manifest Composer dan npm memakai identitas proyek poli gigi agar terhindar dari nama bawaan kerangka, dan lisensi Composer dipertahankan sesuai keputusan user 25 Desember 2026.
 - D-470 — variabel `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION` dicatat dengan lingkungan dan status wajib; alasan: kondisi nyata terbukti sebelum diubah.
 - D-447 — collation yang dibutuhkan untuk keunikan nama kondisi gigi dicatat dan database tiap lingkungan diperiksa; alasan: keunikan bergantung pada collation, bukan kode.
 - D-184 (h) — batas `php.ini` unggahan menjadi catatan deployment; alasan tidak tertulis di sumber.
