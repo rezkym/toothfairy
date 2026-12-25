@@ -227,7 +227,7 @@ npm run types:check
 npm --prefix whatsapp-service run typecheck   # bila menyentuh service
 ```
 
-Pint memeriksa format PHP (`composer.json:66–68` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:75–77`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:10`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
+Pint memeriksa format PHP (`composer.json:64–66` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:73–75`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:10`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
 
 ### 7.3 Checklist review
 

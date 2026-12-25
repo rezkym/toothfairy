@@ -80,7 +80,7 @@ Versi di kolom kedua adalah batas versi di manifest. Versi persis ada di `compos
 Aturan paket:
 
 - Paket baru hanya boleh ditambah bila ada keputusan tertulis. Pasang satu per satu, jalankan test, dan bila tidak kompatibel berhenti; jangan memakai `--ignore-platform-reqs`. Larangan ini juga ada di `AGENTS.md` di akar repo.
-- Manifest memuat paket di luar tabel di atas: `laravel/tinker`, `laravel/sail`, `laravel/pail`, `laravel/pao`, `laravel/chisel` (terpasang tetapi tidak dipakai), dan di npm `tw-animate-css`, `concurrently`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`. Pencopotan paket yang tidak dipakai adalah pekerjaan kode terpisah (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
+- Manifest memuat paket di luar tabel di atas: `laravel/tinker`, `laravel/pail`, `laravel/pao`, dan di npm `tw-animate-css`, `concurrently`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`. Pencopotan paket yang tidak dipakai adalah pekerjaan kode terpisah (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
 - TypeScript tidak dinaikkan melewati versi yang dibawa kit (`^5.7.2`).
 - Paket npm penyambung MySQL untuk service WhatsApp adalah `mysql2` `3.26.6` (tepat, tanpa `^`), hanya di `whatsapp-service/`.
 - Data Table memakai TanStack untuk tabel daftar. Pola, pengecualian, dan konfigurasi per daftar ada di [design/04-components/04-data-table](design/04-components/04-data-table.md).
