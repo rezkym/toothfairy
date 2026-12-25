@@ -28,7 +28,7 @@ import {
     needsAttentionAppointments,
     needsAttentionRow,
 } from '@/test-support/dashboard/needs-attention-fixtures';
-import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
+import { resetRecipientsHook } from '@/test-support/whatsapp/whatsapp-test-fixtures';
 import AssistantDashboard from '@/pages/staff/assistant-dashboard';
 import type {
     AssistantDashboardProps,
@@ -111,7 +111,7 @@ vi.mock(
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

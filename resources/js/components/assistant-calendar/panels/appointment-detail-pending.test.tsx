@@ -28,7 +28,7 @@ import {
     recipientsState,
     resetRecipientsHook,
     SITI,
-} from '@/components/whatsapp/whatsapp-test-fixtures';
+} from '@/test-support/whatsapp/whatsapp-test-fixtures';
 import type { PanelSpies } from '@/test-support/assistant-calendar/panel-harness';
 import type {
     CalendarAppointmentDetail,
@@ -62,7 +62,7 @@ vi.mock('sonner', () => ({ toast }));
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

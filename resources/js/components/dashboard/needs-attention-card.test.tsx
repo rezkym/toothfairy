@@ -16,7 +16,7 @@ import {
     needsAttentionRow,
     remainingRow,
 } from '@/test-support/dashboard/needs-attention-fixtures';
-import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
+import { resetRecipientsHook } from '@/test-support/whatsapp/whatsapp-test-fixtures';
 
 const post = vi.hoisted(() => vi.fn());
 
@@ -39,7 +39,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

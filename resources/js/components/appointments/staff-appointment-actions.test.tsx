@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { StaffAppointmentActions } from '@/components/appointments/staff-appointment-actions';
 import { staffAppointment } from '@/test-support/appointments/staff-appointment-fixture';
-import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
+import { resetRecipientsHook } from '@/test-support/whatsapp/whatsapp-test-fixtures';
 
 // Link asli dipakai tombol "Ubah jadwal" (MT-T4.7-02); hanya router.post yang dipalsukan.
 const post = vi.hoisted(() => vi.fn());
@@ -27,7 +27,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

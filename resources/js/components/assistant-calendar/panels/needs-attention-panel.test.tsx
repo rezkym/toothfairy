@@ -20,7 +20,7 @@ import {
 } from '@/test-support/dashboard/needs-attention-fixtures';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { NeedsAttention } from '@/types/needs-attention';
-import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
+import { resetRecipientsHook } from '@/test-support/whatsapp/whatsapp-test-fixtures';
 
 const post = vi.hoisted(() => vi.fn());
 
@@ -44,7 +44,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

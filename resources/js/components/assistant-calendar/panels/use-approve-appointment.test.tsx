@@ -9,7 +9,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { useApproveAppointment } from '@/components/assistant-calendar/panels/use-approve-appointment';
-import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
+import { resetRecipientsHook } from '@/test-support/whatsapp/whatsapp-test-fixtures';
 
 type VisitOptions = {
     preserveScroll?: boolean;
@@ -29,7 +29,7 @@ vi.mock('sonner', () => ({ toast }));
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 
