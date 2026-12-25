@@ -118,7 +118,7 @@ Atribut `lang` pada HTML berasal dari locale aplikasi dengan bawaan Indonesia (`
 - D-331 — toolbar Data Table dua baris: filter di baris 1, "Baris per halaman" dan "Cari" di baris 2.
 - D-334 — pemicu Select yang panjang diperbaiki sekali di kit `ui/select.tsx`.
 - D-378 — status kotak kalender yang sempit tetap disampaikan melalui bentuk ikon dan teks aksesibel.
-- D-1105 — galat berganda satu isian berada dalam satu elemen supaya semuanya dibacakan, dan keterangan cabang dibacakan di setiap pilihan cabang aktif; alasan: rancangan yang disetujui user, 25 Des 2026.
-- D-1107 — fokus ke isian unggah dipindah sesudah unggah berhenti dan tidak direbut dari isian lain; alasan: isian masih nonaktif saat galat diterima sehingga fokus diabaikan, dan petugas bisa sedang mengetik di isian lain pada langkah yang sama.
 - D-390 — lebar minimum chip +N di ponsel dipakai pada target klik dan perhitungan muat.
 - D-487 — satu tes Browser memeriksa bahwa Spasi membuka panel pada kartu tanpa izin seret (`tests/Browser/AssistantCalendarV2Test.php`).
+- D-1105 — galat berganda satu isian berada dalam satu elemen supaya semuanya dibacakan, dan keterangan cabang dibacakan di setiap pilihan cabang aktif; alasan: rancangan yang disetujui user, 25 Des 2026.
+- D-1107 — fokus ke isian unggah dipindah sesudah unggah berhenti dan tidak direbut dari isian lain; alasan: isian masih nonaktif saat galat diterima sehingga fokus diabaikan, dan petugas bisa sedang mengetik di isian lain pada langkah yang sama.
