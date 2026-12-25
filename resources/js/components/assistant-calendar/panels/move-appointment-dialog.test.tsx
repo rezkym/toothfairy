@@ -21,7 +21,7 @@ import {
     jsonResponse,
     moveSessionFixture,
     targetSessionsFixture,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     recipientsHookControl,
     recipientsState,

@@ -18,12 +18,12 @@ import {
     detailFixture,
     jsonResponse,
     wizardFixture,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     panelElement,
     cleanupPanels,
     renderPanels,
-} from '@/components/assistant-calendar/panels/panel-harness';
+} from '@/test-support/assistant-calendar/panel-harness';
 import {
     recipientsHookControl,
     recipientsState,

@@ -13,14 +13,14 @@ import {
     historyFixture,
     jsonResponse,
     sessionFixture,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     panelElement,
     cleanupPanels,
     clickOverlay,
     renderPanels,
     tick,
-} from '@/components/assistant-calendar/panels/panel-harness';
+} from '@/test-support/assistant-calendar/panel-harness';
 import type { CalendarPanelEntry } from '@/types/assistant-calendar';
 
 const router = vi.hoisted(() => ({

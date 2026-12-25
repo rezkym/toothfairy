@@ -12,12 +12,12 @@ import {
     detailFixture,
     historyFixture,
     jsonResponse,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     panelElement,
     cleanupPanels,
     renderPanels,
-} from '@/components/assistant-calendar/panels/panel-harness';
+} from '@/test-support/assistant-calendar/panel-harness';
 import type { CalendarVisitHistory } from '@/types/assistant-calendar';
 
 vi.mock('@inertiajs/react', () => ({

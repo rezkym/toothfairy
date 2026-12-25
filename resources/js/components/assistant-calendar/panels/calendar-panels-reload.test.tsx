@@ -12,7 +12,7 @@ import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-
 import {
     detailFixture,
     jsonResponse,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { AssistantCalendar } from '@/types/assistant-calendar';
 

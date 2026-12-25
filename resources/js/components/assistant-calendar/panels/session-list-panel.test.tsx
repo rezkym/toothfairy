@@ -20,14 +20,14 @@ import {
     jsonResponse,
     moveSessionFixture,
     pendingBoxFixture,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     cleanupPanels,
     panelElement,
     renderPanels,
-} from '@/components/assistant-calendar/panels/panel-harness';
+} from '@/test-support/assistant-calendar/panel-harness';
 import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
-import type { PanelSpies } from '@/components/assistant-calendar/panels/panel-harness';
+import type { PanelSpies } from '@/test-support/assistant-calendar/panel-harness';
 import type {
     AssistantCalendar,
     CalendarPanelEntry,
