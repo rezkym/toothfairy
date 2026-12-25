@@ -7,6 +7,8 @@ use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
 
+require_once __DIR__.'/ExpandableTextHelpers.php';
+
 require_once __DIR__.'/DateFieldHelpers.php';
 
 /**
@@ -204,5 +206,33 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors();
         expect($page->script('() => document.documentElement.scrollWidth > window.innerWidth'))->toBeFalse("lebar {$width} (Permintaan)");
+    }
+});
+
+/** Catatan penolakan di batas dua baris kolom Dokter (tampilan asisten), per lebar layar. */
+const MY_DELEGATION_REQUEST_BOUNDARY_NOTES = [
+    768 => 'Gigi geraham bawah kiri sudah ditambal',
+    800 => 'Gigi geraham bawah kiri sudah ditambal dengan bahan',
+    1024 => 'Gigi geraham bawah kiri sudah ditambal',
+];
+
+it('PK-64, design/04-components/03-tables-lists.md §Tampilkan selengkapnya, D-955: catatan penolakan di kolom Dokter permintaan delegasi (asisten) tidak bergoyang di 768/800/1024', function () {
+    [$owner, $branch, $assistant] = assistantDelegationSetup();
+    $request = MedicalEditDelegationRequest::factory()->create([
+        'doctor_id' => $owner->doctor->id, 'branch_id' => $branch->id, 'assistant_user_id' => $assistant->id,
+        'requested_fields' => ['complaint', 'odontogram'], 'requested_valid_until' => '2036-11-20 09:00:00',
+        'created_at' => '2036-11-10 03:00:00', 'status' => DelegationRequestStatus::Rejected,
+        'review_note' => MY_DELEGATION_REQUEST_BOUNDARY_NOTES[768],
+    ]);
+    $cell = "td:has([data-test=\"my-delegation-request-{$request->id}-review-note\"])";
+
+    $page = assistantDelegationPage(768, '?tab=permintaan');
+
+    foreach (MY_DELEGATION_REQUEST_BOUNDARY_NOTES as $width => $text) {
+        $request->update(['review_note' => $text]);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("{$cell} button[aria-controls]");
+
+        expect(expandableTextPositions($page, $cell))->toHaveCount(1, "lebar {$width}: kolom Dokter bergoyang");
+        expect(expandableTextLines($page, "[data-test=\"my-delegation-request-{$request->id}-review-note\"] p.break-words"))->toBe([3, 2], "lebar {$width}: teks bukan di batas dua baris");
     }
 });

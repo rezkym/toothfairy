@@ -8,6 +8,8 @@ use App\Models\MedicalEditDelegation;
 use App\Models\MedicalEditDelegationRequest;
 use App\Models\User;
 
+require_once __DIR__.'/ExpandableTextHelpers.php';
+
 require_once __DIR__.'/DateFieldHelpers.php';
 
 /**
@@ -399,5 +401,30 @@ it('NFR-01, design/03-layout-navigation.md §6, design/04-components/01-buttons-
         expect($page->script(delegationHorizontalScroll()))->toBeFalse("lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="approve-delegation-request-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}")
             ->and($page->script('() => document.querySelector(\'[data-test="reject-delegation-request-button"]\').offsetHeight'))->toBeGreaterThanOrEqual($width < 768 ? 44 : 40, "lebar {$width}");
+    }
+});
+
+/** Alasan permintaan delegasi di batas dua baris (tampilan dokter), per lebar layar. */
+const DELEGATION_REQUEST_BOUNDARY_REASONS = [
+    768 => 'Gigi geraham bawah',
+    800 => 'geraham bawah kiri sudah',
+    1024 => 'Gigi geraham bawah',
+];
+
+it('PK-64, design/04-components/03-tables-lists.md §Tampilkan selengkapnya, D-955: alasan permintaan delegasi (dokter) tidak menggoyang tombol buka di 768/800/1024', function () {
+    [$owner, $branch, $assistant] = delegationDoctor();
+    $request = delegationRequestFor($owner, $branch, $assistant, [
+        'created_at' => '2036-11-10 03:00:00', 'reason' => DELEGATION_REQUEST_BOUNDARY_REASONS[768],
+    ]);
+    $open = "[data-test=\"view-delegation-request-{$request->id}\"]";
+
+    $page = delegationPage(768, 'permintaan');
+
+    foreach (DELEGATION_REQUEST_BOUNDARY_REASONS as $width => $text) {
+        $request->update(['reason' => $text]);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("tr:has({$open}) button[aria-controls]");
+
+        expect(expandableTextPositions($page, $open))->toHaveCount(1, "lebar {$width}: tombol buka permintaan bergoyang");
+        expect(expandableTextLines($page, "tr:has({$open}) p.break-words"))->toBe([3, 2], "lebar {$width}: teks bukan di batas dua baris");
     }
 });
