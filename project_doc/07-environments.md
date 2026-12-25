@@ -82,7 +82,7 @@ Sumber: `composer.json:12–36`, `package.json:15–73`, `whatsapp-service/packa
 | Composer, dev | `pestphp/pest`, `pestphp/pest-plugin-laravel`, `pestphp/pest-plugin-browser` | test; plugin Browser butuh ekstensi `sockets` |
 | Composer, dev | `larastan/larastan`, `laravel/pint`, `fakerphp/faker`, `laravel/pail`, `nunomaduro/collision` | analisis statis, gaya PHP, data palsu (juga dipakai seeder demo di staging), log langsung, tampilan galat test |
 | Composer, dev | `mockery/mockery` | dipakai test untuk mock objek dan fasad (`tests/Feature/Console/WhatsappSetupCommandTest.php:199–203`, `tests/Feature/Auth/RegistrationTest.php:12`, `tests/Feature/Appointments/CancelUndecidedAppointmentsTest.php:21`, `tests/Feature/Schedules/GenerateSessionsCommandTest.php:8`) |
-| Composer, dev | `laravel/pao` | merapikan keluaran alat test melalui integrasi paket |
+| Composer, dev | `laravel/pao` | merapikan keluaran alat test melalui integrasi paket, tanpa dipanggil kode proyek |
 | npm, aplikasi | `react`, `react-dom`, `typescript`, `@inertiajs/react`, `@inertiajs/vite` | antarmuka, tipe, klien Inertia |
 | npm, aplikasi | `vite` (dialihkan ke `@voidzero-dev/vite-plus-core`), `laravel-vite-plugin`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss`, `tw-animate-css` | build dan CSS |
 | npm, aplikasi | paket `@radix-ui/react-*` (avatar, checkbox, dialog, dropdown-menu, label, popover, select, separator, slot, tabs, toggle, toggle-group, tooltip), `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `sonner` | komponen kit di `resources/js/components/ui/*`, ikon, toast |
