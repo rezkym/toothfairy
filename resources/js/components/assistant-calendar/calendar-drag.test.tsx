@@ -13,7 +13,7 @@ import {
     makeColumn,
     makePendingAppointment,
     makeSession,
-} from '@/components/assistant-calendar/calendar-fixtures';
+} from '@/test-support/assistant-calendar/calendar-fixtures';
 
 // Harapan: domains/08-assistant-calendar/ui-calendar-grid.md §3.6 (tujuan sah/terlarang, sesi sama = urut ulang, sesi lain = akhir antrean), domains/08-assistant-calendar/backend.md §1
 // (`ordered_appointment_ids` lengkap hanya id Terdaftar/Menunggu/Terlambat), D-316 (3)/(f), D-317 (i), design/06-accessibility.md §Kalender asisten

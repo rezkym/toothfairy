@@ -11,7 +11,7 @@ import {
 import {
     makeCalendar,
     makeColumn,
-} from '@/components/assistant-calendar/calendar-fixtures';
+} from '@/test-support/assistant-calendar/calendar-fixtures';
 import { CalendarToolbar } from '@/components/assistant-calendar/calendar-toolbar';
 import type {
     CalendarDoctor,

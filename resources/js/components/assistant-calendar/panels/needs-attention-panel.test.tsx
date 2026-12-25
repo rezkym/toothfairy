@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
-import { makeCalendar } from '@/components/assistant-calendar/calendar-fixtures';
+import { makeCalendar } from '@/test-support/assistant-calendar/calendar-fixtures';
 import {
     NO_SHOW_REMAINING_NOTICE,
     needsAttention,

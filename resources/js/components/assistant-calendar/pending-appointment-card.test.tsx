@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { makePendingAppointment } from '@/components/assistant-calendar/calendar-fixtures';
+import { makePendingAppointment } from '@/test-support/assistant-calendar/calendar-fixtures';
 import { PendingAppointmentCard } from '@/components/assistant-calendar/pending-appointment-card';
 
 const post = vi.hoisted(() => vi.fn());

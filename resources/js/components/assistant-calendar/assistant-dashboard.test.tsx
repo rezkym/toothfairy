@@ -22,7 +22,7 @@ import {
     makeColumn,
     makePendingAppointment,
     makeSession,
-} from '@/components/assistant-calendar/calendar-fixtures';
+} from '@/test-support/assistant-calendar/calendar-fixtures';
 import {
     needsAttention,
     needsAttentionAppointments,
