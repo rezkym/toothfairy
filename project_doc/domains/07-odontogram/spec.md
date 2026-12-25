@@ -366,4 +366,4 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 | Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | [OQ-121](../../09-open-items.md#oq-121) |
 | Luapan detail gigi pada 1024×768 dan tanggal legenda | Belum diputuskan; tampilan ada di [ui.md](ui.md). | [OQ-46](../../09-open-items.md#oq-46) |
 
-Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
+Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).

@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vite-plus/test';
+
+import { cn } from '@/lib/utils';
 
 const css = readFileSync('resources/css/odontogram.css', 'utf8');
 
@@ -98,5 +100,31 @@ describe('transisi tinggi panel detail gigi (D-1093)', () => {
         expect(source('animated-height.tsx')).toContain(
             'motion-reduce:transition-none',
         );
+    });
+});
+
+// Harapan: design/02-design-tokens-khusus.md §14.2 (D-426): bila kelas grid standar setara, pakai kelas standar.
+describe('satu kolom di layar gigi memakai kelas grid standar (D-426)', () => {
+    it('tidak ada berkas komponen yang menulis satu kolom dengan nilai arbitrer', () => {
+        const offenders = readdirSync('resources/js/components/odontogram')
+            .filter(
+                (file) => file.endsWith('.tsx') && !file.endsWith('.test.tsx'),
+            )
+            .filter((file) =>
+                source(file).includes('grid-cols-[minmax(0,1fr)]'),
+            );
+
+        expect(offenders).toEqual([]);
+    });
+
+    // Penjaga batas, hijau sejak awal: di layar detail kelas satu kolom digabung dengan kolom lebar lewat cn().
+    it('penggabungan cn() tetap memuat satu kolom dan kolom lebar layar detail', () => {
+        const merged = cn(
+            'grid grid-cols-1',
+            'lg:grid-cols-(--odo-detail-columns)',
+        ).split(' ');
+
+        expect(merged).toContain('grid-cols-1');
+        expect(merged).toContain('lg:grid-cols-(--odo-detail-columns)');
     });
 });

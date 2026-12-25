@@ -68,7 +68,7 @@ export function EntryLine({
                 />
                 {entryAbbreviation(entry, conditions)}
             </span>
-            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5 text-sm">
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-0.5 text-sm">
                 <p className="break-words">
                     {entry.condition_label} · {entry.surface_label}
                 </p>

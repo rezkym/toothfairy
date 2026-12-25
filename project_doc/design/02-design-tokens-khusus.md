@@ -51,7 +51,7 @@ Tulis nilai berbasis skala atau rumus, misalnya `--spacing(N)`, kelas skala Tail
 - Alert memakai dua kolom `grid-cols-[--spacing(4)_1fr]` (`ui/alert.tsx:9`).
 - Tabel memakai `grid-cols-[minmax(0,1fr)_auto]` (`ui/table.tsx:21`). Susunan kolom fleksibel dan kolom selebar isinya tidak memiliki kelas standar yang setara. Penjaganya `ui/table.test.tsx:135`.
 - Ukuran teks kartu antrean memakai `text-[length:--spacing(8)]` (`queue-today-card.tsx:28`).
-- Pekerjaan grid odontogram (`tooth-inspector-levels.tsx:227`, `grid-cols-[1fr_2fr]`) yang tersisa tercatat di [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
+- Odontogram memakai `grid-cols-[1fr_2fr]` (`tooth-inspector-levels.tsx:227`) dan `grid-cols-[auto_minmax(0,1fr)]` (`tooth-detail-line-guide.tsx:172`). Rasio 1 : 2 dan kolom selebar isi di samping kolom fleksibel tidak memiliki kelas standar yang setara.
 
 ### 14.3 Odontogram
 
@@ -87,7 +87,7 @@ Isi, teks dan kolom tiap PDF dimiliki domain pemilik: ringkasan kunjungan di [..
 | Hal | Rujukan |
 |---|---|
 | Ambang container odontogram 17,5 rem | [OQ-120](../09-open-items.md#oq-120); §13 |
-| Grid odontogram, jeda animasi odontogram | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah), §14 |
+| Jeda animasi odontogram | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah), §14 |
 
 ## Keputusan & alasan
 
