@@ -56,7 +56,7 @@ class MedicalChangeRequestPolicy
         // D-165/175: pemilik kunjungan boleh meninjau histori walaupun praktik atau assignment tidak aktif.
         $visit = $request->medicalRecord->visit;
 
-        return $visit->doctor()->where('user_id', $user->id)->exists()
+        return $this->visitPolicy->ownsVisit($user, $visit)
             ? Response::allow() : Response::denyAsNotFound();
     }
 
