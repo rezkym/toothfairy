@@ -258,6 +258,11 @@ it('D-955: menu cabang tetap di tempat dan membuka sheet Ubah di 768/800/1024 sa
 
         expect(expandableTextPositions($page, "[data-test=\"branch-{$branch->id}-menu\"]", 60))->toHaveCount(1, "lebar {$width}: menu cabang bergeser");
 
+        // Di 1024 px kolom Alamat lebih sempit dan tidak selalu di batas dua baris.
+        if ($width < 1024) {
+            expect(expandableTextLines($page, "[data-test=\"branch-{$branch->id}\"] td:nth-child(2) p.break-words"))->toBe([3, 2], "lebar {$width}: alamat bukan di batas dua baris");
+        }
+
         $page->click("@branch-{$branch->id}-menu")
             ->click("@edit-branch-{$branch->id}")
             ->assertPresent('[role="dialog"][data-state="open"] #contact_phone')
