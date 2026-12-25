@@ -151,7 +151,7 @@ function archScales() {
 // Acuan sekali dari eksperimen 893e658 (D-252, D-253 dan MT-T12.5-02a).
 function readGolden(): unknown[] {
     const file =
-        'resources/js/components/odontogram/odontogram-geometry.golden.ndjson.gz';
+        'resources/js/test-support/odontogram/odontogram-geometry.golden.ndjson.gz';
 
     return gunzipSync(readFileSync(file))
         .toString('utf8')

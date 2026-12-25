@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { setLayoutProps } from '@inertiajs/react';
 import type { OdontogramDentition } from '@/components/odontogram/dentition';
-import { staffOdontogram } from '@/components/odontogram/odontogram-fixture';
+import { staffOdontogram } from '@/test-support/odontogram/odontogram-fixture';
 import type { OdontogramDetail } from '@/components/odontogram/periodontal-data';
 import {
     medicalRecordFields,
