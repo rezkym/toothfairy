@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 // Latar, teks, tepi, dan ikon tiap varian = design/04-components/02-cards-alerts-badges.md §3 [D-61].
 const alertVariants = cva(
-  "relative w-full rounded-lg border px-4 py-3 text-sm grid grid-cols-[calc(var(--spacing)*4)_1fr] gap-x-3 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+  "relative w-full rounded-lg border px-4 py-3 text-sm grid grid-cols-[--spacing(4)_1fr] gap-x-3 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
   {
     variants: {
       variant: {
