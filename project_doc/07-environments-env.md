@@ -63,7 +63,7 @@ Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal,
 
 | Nama | Dipakai di | Lingkungan | Wajib |
 |---|---|---|---|
-| `DB_CONNECTION` | `config/database.php:20`; test: `phpunit.xml:34,43` | semua | Ya (bawaan config = SQLite; wajib memilih MySQL) |
+| `DB_CONNECTION` | `config/database.php:20`, `config/queue.php:106,125`; test: `phpunit.xml:34,43` | semua | Tidak (bawaan MySQL, lihat [Database lokal](07-environments.md#database-lokal)) |
 | `DB_HOST`, `DB_PORT` | `config/database.php:50–51`; CI: env job | semua | Ya (staging: nama service `mysql`) |
 | `DB_DATABASE` | `config/database.php:52`; `docker-compose.yml:12`; test: `phpunit.xml:35,44` | semua | Ya |
 | `DB_USERNAME`, `DB_PASSWORD` | `config/database.php:53–54`; `docker-compose.yml:13–14` | semua | Ya (`DB_PASSWORD` rahasia) |

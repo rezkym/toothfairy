@@ -34,7 +34,7 @@ beforeEach(function () {
     $this->visit = Visit::factory()->for(Appointment::factory()->for($session, 'session'))->create();
     $this->url = '/staff/visits/'.$this->visit->id;
     $this->open = fn (User $user) => $this->actingAs($user)->get($this->url);
-    $this->contract = fn (Assert $page) => $page->component('staff/visits/show', false)
+    $this->contract = fn (Assert $page) => $page->component('staff/visits/show')
         ->has('visit')->has('medicalRecord')->has('fields')->has('can');
 });
 

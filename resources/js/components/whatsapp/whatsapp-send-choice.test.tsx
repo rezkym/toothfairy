@@ -17,7 +17,7 @@ import {
     JOKO,
     recipientsState,
     SITI,
-} from '@/components/whatsapp/whatsapp-test-fixtures';
+} from '@/test-support/whatsapp/whatsapp-test-fixtures';
 import type { WhatsappRecipientsState } from '@/hooks/use-whatsapp-recipients';
 
 // Sumber harapan: domains/09-notifications/spec.md §4.4 butir 3 (pop-up: bawaan Kirim, nama dan nomor tujuan, pilihan penerima

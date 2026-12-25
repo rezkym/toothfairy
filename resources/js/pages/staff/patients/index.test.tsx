@@ -17,7 +17,7 @@ import {
 } from 'vite-plus/test';
 
 import { LIST_SEARCH_DEBOUNCE_MS } from '@/components/list-search';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import type { StaffPatientListItem } from '@/components/patients/patient-options';
 import PatientsIndex from '@/pages/staff/patients/index';
 

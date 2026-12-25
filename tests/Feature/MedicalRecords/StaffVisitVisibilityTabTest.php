@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->visit = Visit::factory()->for(Appointment::factory()->for($session, 'session'))->create();
     $this->assistant = User::factory()->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create();
     $this->visibility = fn (User $user): array => $this->actingAs($user)->get('/staff/visits/'.$this->visit->id)
-        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/visits/show', false)->has('visibility'))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('staff/visits/show')->has('visibility'))
         ->inertiaProps()['visibility'];
     $this->permissionUrl = '/staff/delegations?'.http_build_query([
         'request_doctor_id' => $this->doctor->id, 'request_branch_id' => $this->branch->id, 'request_can_manage_visibility' => 1,

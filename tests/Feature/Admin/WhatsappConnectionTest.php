@@ -49,7 +49,7 @@ it('OPS-04, D-202: kontrak route GET /admin/whatsapp, nama admin.whatsapp.show, 
 
     expect(route('admin.whatsapp.show', absolute: false))->toBe('/admin/whatsapp');
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp', false)
+        ->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp')
             ->hasAll(['numbers', 'pairing', 'serviceError', 'checkedAt', 'deliveries', 'filters'])
             ->where('filters', ['q' => null])->missing('connection')->missing('qr')->missing('account')->missing('summary')->missing('deliveryFailures'));
 });
@@ -80,7 +80,7 @@ it('OPS-02, OPS-04, D-202: status terhubung — label, tanpa QR, tanpa panggilan
     $response = $this->withoutVite()->actingAs($this->superadmin)->get('/admin/whatsapp');
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('admin/whatsapp', false)
+        ->component('admin/whatsapp')
         ->where('numbers.0.state', 'connected')->where('numbers.0.state_label', 'Tersambung')
         ->where('pairing', null)->missing('qr')->where('serviceError', null)
         ->where('checkedAt', '2026-11-13T10:00:00.000000Z')->where('deliveries.data', []));

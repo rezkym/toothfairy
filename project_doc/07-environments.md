@@ -49,14 +49,14 @@ Daftar syarat keluaran pengembangan dan keadaannya:
 | Alat | Syarat/versi | Sumber |
 |---|---|---|
 | macOS | mesin pengembang; Windows/Linux tidak tercatat | `[VERIFIKASI]` tidak dicek ulang |
-| PHP | syarat `^8.3`; CI dan image staging memakai 8.5 | `composer.json:12`, `tests.yml:65`, `docker/staging/app.Dockerfile:11` |
+| PHP | syarat `^8.3`; CI dan image staging memakai 8.5 | `composer.json:13`, `tests.yml:65`, `docker/staging/app.Dockerfile:11` |
 | Ekstensi PHP | `pdo_mysql`, `intl`, `zip`, `gd`, `bcmath`, `exif`, `pcntl`, `sockets` | `tests.yml:67`, `app.Dockerfile:15` |
 | Composer | 2 | `tests.yml:68` |
 | Node.js | 24 | `tests.yml:75`, `whatsapp-service/package.json:20` (`engines.node >=24`) |
 | npm | pengelola paket JS; kunci = `package-lock.json` (`npm ci` di CI dan Docker) | `tests.yml:85`, `app.Dockerfile:38` |
 | Docker + Compose v2 | menjalankan MySQL lokal dan grup staging | `docker-compose.yml:1`, `docker-compose.staging.yml:4` |
 | MySQL | 8.4 (image `mysql:8.4`), `utf8mb4_unicode_ci` | `docker-compose.yml:5,9–10` |
-| Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:63`, `tests.yml:377–380` |
+| Playwright + Chromium | diunduh per mesin ke cache Playwright (bukan ke repo); wajib untuk test Browser | `package.json:64`, `tests.yml:377–380` |
 | k6 (uji beban) | belum dipasang; dipasang setelah izin user; cara instal resmi `[VERIFIKASI]` | uji beban resmi ditunda: [08-roadmap-status.md](08-roadmap-status.md) §Yang ditunda |
 
 Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, Laravel Installer 5.23.2, Node 24.19.0, npm 11.17.0, Docker 28.0.4 / Compose v2.34. `[VERIFIKASI]` angka ini belum diperiksa ulang pada mesin pengembang. Batas `composer.json` (`^8.3`) lebih longgar dari versi yang dipakai CI (8.5); versi mesin lokal tidak dikunci oleh repo.
@@ -72,36 +72,35 @@ Versi yang tercatat di mesin pengembang terakhir: PHP 8.5.2, Composer 2.8.11, La
 
 ### Inventaris paket langsung
 
-Sumber: `composer.json:11–37`, `package.json:14–74`, `whatsapp-service/package.json:10–18`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dicari di `app/`, `tests/`, `config/`, `routes/`, `database/`, `resources/`, dan `bootstrap/` serta berkas konfigurasi akar; paket yang hanya muncul di manifest ditulis demikian. Pencopotan tetap pekerjaan terpisah (§Hal terbuka).
+Sumber: `composer.json:12–36`, `package.json:15–73`, `whatsapp-service/package.json:10–18`. Tabel ini hanya mencatat nama dan fungsi; ringkasan stack ada di [02-architecture.md](02-architecture.md) §Stack. Pemakai paket dapat berada di kode proyek atau di dalam kerangka.
 
 | Kelompok | Paket | Fungsi |
 |---|---|---|
 | Composer, aplikasi | `laravel/framework`, `laravel/fortify`, `inertiajs/inertia-laravel`, `laravel/wayfinder`, `laravel/tinker` | kerangka, autentikasi, jembatan halaman, route bertipe untuk TypeScript, konsol interaktif |
 | Composer, aplikasi | `spatie/laravel-permission`, `spatie/laravel-activitylog`, `spatie/laravel-medialibrary` | role dan izin, audit log, lampiran medis |
 | Composer, aplikasi | `maatwebsite/excel`, `barryvdh/laravel-dompdf` | ekspor XLSX/CSV, ekspor PDF |
-| Composer, aplikasi | `laravel/chisel` | tercantum di manifest; skrip pemasangan kit yang memakainya sudah tidak ada. Ditandai untuk dicopot (pekerjaan terpisah) |
 | Composer, dev | `pestphp/pest`, `pestphp/pest-plugin-laravel`, `pestphp/pest-plugin-browser` | test; plugin Browser butuh ekstensi `sockets` |
 | Composer, dev | `larastan/larastan`, `laravel/pint`, `fakerphp/faker`, `laravel/pail`, `nunomaduro/collision` | analisis statis, gaya PHP, data palsu (juga dipakai seeder demo di staging), log langsung, tampilan galat test |
 | Composer, dev | `mockery/mockery` | dipakai test untuk mock objek dan fasad (`tests/Feature/Console/WhatsappSetupCommandTest.php:199–203`, `tests/Feature/Auth/RegistrationTest.php:12`, `tests/Feature/Appointments/CancelUndecidedAppointmentsTest.php:21`, `tests/Feature/Schedules/GenerateSessionsCommandTest.php:8`) |
-| Composer, dev | `laravel/sail`, `laravel/pao` | tidak ada pemakai di kode repo selain manifest (`composer.json:29,31`) |
+| Composer, dev | `laravel/pao` | merapikan keluaran alat test melalui integrasi paket, tanpa dipanggil kode proyek |
 | npm, aplikasi | `react`, `react-dom`, `typescript`, `@inertiajs/react`, `@inertiajs/vite` | antarmuka, tipe, klien Inertia |
 | npm, aplikasi | `vite` (dialihkan ke `@voidzero-dev/vite-plus-core`), `laravel-vite-plugin`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss`, `tw-animate-css` | build dan CSS |
 | npm, aplikasi | paket `@radix-ui/react-*` (avatar, checkbox, dialog, dropdown-menu, label, popover, select, separator, slot, tabs, toggle, toggle-group, tooltip), `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `sonner` | komponen kit di `resources/js/components/ui/*`, ikon, toast |
-| npm, aplikasi | `@tanstack/react-table`, `react-day-picker`, `lottie-react`, `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@fontsource-variable/plus-jakarta-sans`, `concurrently` | Data Table, pemilih tanggal, animasi keadaan kosong, drag-and-drop kalender, huruf aplikasi; `concurrently` tidak ada pemakai di kode repo selain manifest (`package.json:42`) |
+| npm, aplikasi | `@tanstack/react-table`, `react-day-picker`, `lottie-react`, `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@fontsource-variable/plus-jakarta-sans`, `concurrently` | Data Table, pemilih tanggal, animasi keadaan kosong, drag-and-drop kalender, huruf aplikasi; `concurrently` menjalankan proses `php artisan dev` di Windows melalui `DevCommand.php` milik Laravel |
 | npm, aplikasi | `cmdk` 1.1.1 (lisensi MIT) | daftar yang dicari lalu dipilih, termasuk dengan keyboard, untuk kotak pilihan banyak (`components/ui/command.tsx`); dipasang atas izin user 23 Des 2026 |
 | npm, dev | `vite-plus`, `@laravel/vite-plugin-wayfinder`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`, `@testing-library/react`, `jsdom`, `playwright`, `@types/node` | build/lint/test (`vp`), generator route, React Compiler, test komponen, Playwright |
-| npm, `optionalDependencies` | `@rollup/rollup-linux-x64-gnu` dan `@rollup/rollup-win32-x64-msvc` dikunci tepat 4.9.5; `@tailwindcss/oxide-*`, `lightningcss-*` (linux-x64-gnu, win32-x64-msvc); `@laravel/multiplex` | biner per platform. Alasan kunci versi Rollup 4.9.5 tidak tertulis di kode maupun dokumen `[VERIFIKASI]`; usulan pencopotan pin menunggu bukti kebutuhan lintas platform (pekerjaan terpisah). `@laravel/multiplex` tidak ada pemakai di kode repo selain manifest (`package.json:67`); fungsinya `[VERIFIKASI]` |
+| npm, `optionalDependencies` | `@tailwindcss/oxide-*`, `lightningcss-*` (linux-x64-gnu, win32-x64-msvc); `@laravel/multiplex` | biner `oxide` dan `lightningcss` untuk CI dan server Linux serta pemasangan Windows; `@laravel/multiplex` menjalankan proses `php artisan dev` di Mac dan Linux melalui `DevCommand.php` milik Laravel |
 | `whatsapp-service` | `@whiskeysockets/baileys` 7.0.1 (tepat), `qrcode` 1.5.4 (tepat); dev `typescript` 5.9.3, `@types/node` 24.19.2 | sambungan WhatsApp, gambar QR, tipe |
 | `whatsapp-service` | `mysql2` 3.26.6 (tepat), hanya di `whatsapp-service/` | penyambung MySQL untuk database dan antrean service ([domains/12-whatsapp-service/data.md](domains/12-whatsapp-service/data.md)) |
 
-Pencopotan paket yang tidak terpakai, identitas proyek di manifest, dan perapian lain ada di §Hal terbuka (pekerjaan kode terpisah).
+Identitas proyek tercantum di manifest: `toothfairy/poli-gigi` di Composer dan `toothfairy` di npm.
 
 ### Menyiapkan lokal
 
 Urutan menyiapkan mesin baru:
 1. `docker compose up -d`, lalu `docker compose ps` sampai `toothfairy-mysql` berstatus `healthy`. Kontainer hanya MySQL; port diikat ke `127.0.0.1:3306` (`docker-compose.yml:16–17`).
 2. Salin `.env.example` ke `.env`, isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD`, lalu `php artisan key:generate`. Satu berkas `.env` di akar dipakai bersama Docker Compose (interpolasi `${DB_*}`, `docker-compose.yml:12–15`) dan Laravel. Komentar baris pertama contoh dipertahankan: "Salin ke .env lalu isi password. Jangan commit .env."
-3. Pasang paket dan migrasi. Skrip `composer setup` (`composer.json:51–58`) merangkum: `composer install`, salin `.env` bila belum ada, `key:generate`, `migrate --force`, `npm install`, `npm run build`. CI tidak memakainya.
+3. Pasang paket dan migrasi. Skrip `composer setup` (`composer.json:50–57`) merangkum: `composer install`, salin `.env` bila belum ada, `key:generate`, `migrate --force`, `npm install`, `npm run build`. CI tidak memakainya.
 4. Seeder (lihat "Seeder per lingkungan" di bawah), lalu `composer run dev`.
 5. Service WhatsApp, bila dibutuhkan (lihat "WhatsApp di lokal" di bawah).
 
@@ -111,21 +110,21 @@ Berkas yang diabaikan Git (`.gitignore`): `.env`, `.env.backup`, `.env.productio
 
 | Proses | Perintah | Catatan |
 |---|---|---|
-| Server, queue, log, Vite, scheduler | `composer run dev` (menjalankan `php artisan dev`, `composer.json:59–62`) | `php artisan dev:list` menampilkan lima proses: `scheduler`, `server`, `queue`, `logs`, `vite` |
+| Server, queue, log, Vite, scheduler | `composer run dev` (menjalankan `php artisan dev`, `composer.json:58–61`) | `php artisan dev:list` menampilkan lima proses: `scheduler`, `server`, `queue`, `logs`, `vite` |
 | Queue | di `composer run dev`: `php artisan queue:listen --queue=default --tries=1 --timeout=0` (`AppServiceProvider.php:66`). Manual: `php artisan queue:work --queue=default` | OTP masuk ke antrean service WhatsApp |
-| Scheduler | di `composer run dev`: `php artisan schedule:work` (`AppServiceProvider.php:64`) | daftar tugas dan jamnya ada di `routes/console.php:14–22`; penjelasan di [02-architecture.md](02-architecture.md) §Scheduler |
+| Scheduler | di `composer run dev`: `php artisan schedule:work` (`AppServiceProvider.php:64`) | daftar tugas dan jamnya ada di `routes/console.php:8–16`; penjelasan di [02-architecture.md](02-architecture.md) §Scheduler |
 | Log langsung | proses `logs` (Pail) | hanya bila ekstensi `pcntl` dan Pail tersedia |
 | WhatsApp | `npm --prefix whatsapp-service run start` | dinyalakan manual di terminal kedua; tidak ikut `composer run dev` |
 | MySQL | `docker compose up -d` | lihat "Database lokal" |
 
-Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona aplikasi UTC), pembatalan pendaftaran yang belum diputuskan tiap menit, penanda terlambat tiap menit (`routes/console.php:16`; rumus batasnya milik [domains/05-queue/spec.md](domains/05-queue/spec.md)), `activitylog:clean --force` harian `03:00` menurut zona klinik (`config/clinic.php:12`), dan `app:clean-whatsapp-delivery-attempts` harian `03:00` menurut zona klinik yang sama (`routes/console.php:19–20`; pembersihan catatan pengiriman WhatsApp menurut masa simpannya, [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6.A). `app:check-whatsapp-connections` berjalan tiap menit (`routes/console.php:22`, [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6). Command contoh `inspire` (`routes/console.php:10–12`) masih terdaftar.
+Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona aplikasi UTC), pembatalan pendaftaran yang belum diputuskan tiap menit, penanda terlambat tiap menit (`routes/console.php:10`; rumus batasnya milik [domains/05-queue/spec.md](domains/05-queue/spec.md)), `activitylog:clean --force` harian `03:00` menurut zona klinik (`config/clinic.php:12`), dan `app:clean-whatsapp-delivery-attempts` harian `03:00` menurut zona klinik yang sama (`routes/console.php:13–14`; pembersihan catatan pengiriman WhatsApp menurut masa simpannya, [domains/12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6.A). `app:check-whatsapp-connections` berjalan tiap menit (`routes/console.php:16`, [12-whatsapp-service/backend.md](domains/12-whatsapp-service/backend.md) §6).
 
 ### Database lokal
 
 - Container `toothfairy-mysql`, image `mysql:8.4`, server `utf8mb4` dan `utf8mb4_unicode_ci` (`docker-compose.yml:8–10`), data di volume `toothfairy-mysql-data`, `restart: unless-stopped`, healthcheck `mysqladmin ping` (`docker-compose.yml:21–25`).
 - Dua database: development (nama dari `DB_DATABASE` di `.env`; `toothfairy_poli_gigi`) dan testing `toothfairy_poli_gigi_testing`. Database testing dibuat oleh `docker/mysql/init/01-create-testing-database.sql` (collation `utf8mb4_unicode_ci`, hak penuh untuk akun aplikasi). Berkas init hanya dijalankan image MySQL saat volume data masih kosong; volume yang sudah terisi tidak mendapat database testing otomatis.
-- Test memakai MySQL, bukan SQLite, karena test konkurensi membutuhkan `SELECT … FOR UPDATE` dengan perilaku sama seperti produksi. `config/database.php:20` membawa SQLite sebagai koneksi bawaan bila `DB_CONNECTION` tidak diisi, jadi `.env` wajib memilih MySQL.
-- Pengaman database testing: `phpunit.xml` mengunci `DB_CONNECTION` dan `DB_DATABASE` lewat `<env>` (`:34–35`) dan juga `<server>` (`:43–44`). Entri `<server>` ada karena variabel `DB_*` yang ter-export di shell mengalahkan entri `<env>`, sehingga test (`RefreshDatabase`, `tests/Pest.php:19`) bisa mengenai database development.
+- Bila `DB_CONNECTION` tidak ditetapkan, aplikasi memakai MySQL untuk koneksi bawaan (`config/database.php:20`), batch antrean, dan pencatatan job gagal (`config/queue.php:106,125`). Contoh konfigurasi menetapkan `DB_CONNECTION=mysql`. Test konkurensi memakai MySQL agar perilaku `SELECT … FOR UPDATE` sama dengan produksi.
+- Pengaman database testing: `phpunit.xml` mengunci `DB_CONNECTION` dan `DB_DATABASE` lewat `<env>` (`:34–35`) dan juga `<server>` (`:43–44`). Entri `<server>` ada karena variabel `DB_*` yang ter-export di shell mengalahkan entri `<env>`, sehingga test (`RefreshDatabase`, `tests/Pest.php:23`) bisa mengenai database development.
 - Test paralel membuat database `toothfairy_poli_gigi_testing_test_{1..N}`. Akun MySQL test wajib punya hak pada pola `toothfairy\_poli\_gigi\_testing\_test\_%`; hak ini diberikan user secara manual, tidak ada di berkas init (`[VERIFIKASI]` pada mesin baru). Database paralel tertinggal dan dipakai ulang; hapus dengan `--drop-databases`, paksa buat ulang dengan `--recreate-databases`. Test di `tests/Concurrency` berjalan serial dan mengharuskan nama database persis `toothfairy_poli_gigi_testing` (tanpa `--parallel`).
 - Memori proses test diatur `1G` di `phpunit.xml:27`.
 - Perintah artisan yang mengubah database development (mis. `php artisan migrate`) boleh dijalankan selama tahap pengembangan bila sesuai migrasi dan seeder yang sudah disetujui. Database testing hanya disentuh lewat `php artisan test`. Worker menjalankan perintah database manual hanya bila spec tertulis memintanya. Tetap dilarang: hard delete data medis dan menyentuh database di luar development.
@@ -289,7 +288,10 @@ Format: `D-xx — alasan satu kalimat`. Bagian ini mencegah aturan yang sengaja 
 - D-30, D-35 — contoh env mempertahankan komentar penyalinan dan nama `DB_*` tanpa rahasia; alasan tidak tertulis di sumber.
 - D-40 — berkas aturan proyek tetap dilacak Git, sementara `.env`, penyimpanan service, dan `node_modules` service diabaikan; alasan: berkas aturan itu bagian repo.
 - D-53 — `CLINIC_PILOT_BRANCH_NAME` membaca env lewat `config/clinic.php`; alasan tidak tertulis di sumber.
-- D-470 — paket tak terpakai, pin Rollup, Chisel, command `inspire`, komentar PHPStan, `.gitattributes`, dan identitas manifest dicatat sebagai pekerjaan kode terpisah; variabel `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION` dicatat dengan lingkungan dan status wajib; alasan: kondisi nyata terbukti sebelum diubah.
+- D-1115 — Keputusan user 25 Desember 2026: pencopotan `laravel/chisel`, `laravel/sail`, `@rollup/rollup-linux-x64-gnu`, dan `@rollup/rollup-win32-x64-msvc` karena tidak dipakai. `symfony/yaml` ikut terlepas karena hanya dibutuhkan Sail. `laravel/pao` dipertahankan untuk merapikan keluaran alat test. `@laravel/multiplex` dan `concurrently` dipertahankan karena dipakai `php artisan dev`, begitu pula biner `oxide` dan `lightningcss` karena dipakai di CI dan server Linux.
+- D-1116 — Keputusan user 25 Desember 2026: cadangan koneksi adalah MySQL agar aplikasi tidak diam-diam memakai database yang salah.
+- D-1117 — Manifest Composer dan npm memakai identitas proyek poli gigi agar terhindar dari nama bawaan kerangka, dan lisensi Composer dipertahankan sesuai keputusan user 25 Desember 2026.
+- D-470 — variabel `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION` dicatat dengan lingkungan dan status wajib; alasan: kondisi nyata terbukti sebelum diubah.
 - D-447 — collation yang dibutuhkan untuk keunikan nama kondisi gigi dicatat dan database tiap lingkungan diperiksa; alasan: keunikan bergantung pada collation, bukan kode.
 - D-184 (h) — batas `php.ini` unggahan menjadi catatan deployment; alasan tidak tertulis di sumber.
 - D-195 (f), D-198 (c) — service WhatsApp memakai contoh konfigurasi `PORT` dan `WHATSAPP_SERVICE_SECRET` dan klien memuat nama variabel URL dan secret dengan timeout konstanta; alasan tidak tertulis di sumber.
@@ -329,4 +331,4 @@ Tidak ada OQ lama yang dimiliki dokumen ini selain yang dirujuk di sini; daftar 
 - [OQ-139](09-open-items.md#oq-139): prosedur cadangan produksi (lampiran pasien dan database MySQL: cakupan, frekuensi, tempat penyimpanan, uji pulih).
 - Cara mengganti teks persetujuan versi 1 sebelum data nyata: hal terbuka milik domain 11, [OQ-138](09-open-items.md#oq-138), [domains/11-admin-settings/spec.md](domains/11-admin-settings/spec.md) §8 Hal terbuka (telaah hukum tetap [OQ-18](09-open-items.md#oq-18)).
 - `[VERIFIKASI]` yang masih terbuka (tersebar di dokumen ini dan berkas tambahannya): versi alat di mesin pengembang, collation aktual tiap lingkungan, level log efektif, `.npmrc` akar untuk perintah di `whatsapp-service/`, pembaca `BCRYPT_ROUNDS` dan `BROADCAST_CONNECTION`, hasil uji koneksi nyata pada commit ini.
-- Pekerjaan kode terpisah yang terkait dokumen ini (bukan hal terbuka; dicatat di [09-open-items.md](09-open-items.md)): copot paket tak terpakai dan pin Rollup bila tidak dibutuhkan; copot `laravel/chisel` dan selaraskan lockfile; hapus command `inspire`; betulkan komentar PHPStan di workflow; hapus entri `.gitattributes` usang; tetapkan identitas proyek di `composer.json` dan `package-lock.json` serta tinjau langkah SQLite di `post-create-project-cmd` (`composer.json:94–98`) (lockfile npm masih bernama `feature-m12a`, `package-lock.json:2`); database dan variabel service WhatsApp; isi ulang database setelah aturan jadwal dan pendaftaran baru diterapkan.
+- Pekerjaan kode terpisah yang terkait dokumen ini (bukan hal terbuka; dicatat di [09-open-items.md](09-open-items.md)): database dan variabel service WhatsApp; isi ulang database setelah aturan jadwal dan pendaftaran baru diterapkan.

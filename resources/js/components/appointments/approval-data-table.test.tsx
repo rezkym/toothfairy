@@ -8,8 +8,8 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { approvalFixture } from '@/components/appointments/approval-fixture';
-import { ApprovalTableHarness } from '@/components/appointments/approval-table-harness';
+import { approvalFixture } from '@/test-support/appointments/approval-fixture';
+import { ApprovalTableHarness } from '@/test-support/appointments/approval-table-harness';
 
 // Sumber harapan: D-265 (Data Table: urut kolom di server, pilih baris, kunci query bawaan, dua tabel berbagi urutan dari URL
 // dengan pilihan terpisah), m13-fase-4.md MT-T13.3-02 (kolom dapat diurutkan: Pasien, Sesi, Diajukan; Sumber, Status, Aksi

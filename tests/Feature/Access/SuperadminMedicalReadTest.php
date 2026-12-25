@@ -114,7 +114,7 @@ beforeEach(function () {
 
 it('ACCESS-07, ACCESS-12: Superadmin membuka kunjungan cabang mana pun dengan isi lengkap termasuk catatan internal, tanpa hak ubah apa pun', function () {
     $props = $this->actingAs($this->superadmin)->get($this->visitUrl)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/visits/show', false))->inertiaProps();
+        ->assertInertia(fn (Assert $page) => $page->component('staff/visits/show'))->inertiaProps();
 
     expect($props['medicalRecord']['diagnosis'])->toBe('Diagnosis privat')
         ->and($props['medicalRecord']['internal_note'])->toBe('Catatan internal privat')

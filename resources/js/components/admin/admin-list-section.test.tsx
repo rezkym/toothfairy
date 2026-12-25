@@ -17,7 +17,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import { AdminListSection } from '@/components/admin/admin-list-section';
 import { createDataTableColumnHelper } from '@/components/data-table/data-table-features';
 import { LIST_SEARCH_DEBOUNCE_MS } from '@/components/list-search';

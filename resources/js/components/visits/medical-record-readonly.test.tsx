@@ -5,7 +5,7 @@ import { MedicalRecordReadonly } from '@/components/visits/medical-record-readon
 import {
     medicalRecordFields,
     staffMedicalRecord,
-} from '@/components/visits/staff-visit-fixture';
+} from '@/test-support/visits/staff-visit-fixture';
 
 // Harapan dari D-167 (asisten dalam scope membaca semua field termasuk internal_note, tidak boleh mengedit) dan D-168
 // butir (c) (teks hanya-baca, kosong "—", tanpa "Simpan"; "Ajukan perubahan" = MT-T6.4-02).

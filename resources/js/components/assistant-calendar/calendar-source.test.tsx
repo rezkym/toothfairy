@@ -1,19 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
 // Penjaga token kalender asisten (design/02-design-tokens.md §12 butir 6, 05-code-style-react.md §4.4): berkas kalender beserta
 // subfoldernya (termasuk `panels/`) dan halaman dashboard asisten tanpa hex/`rgb(`, tanpa kelas varian gelap, tanpa nilai arbitrer
-// `[…px]`/`[calc(…)]`, dan `style` hanya untuk variabel `--slot-*`. Test dan berkas pendukung test tidak dipindai.
+// `[…px]`/`[calc(…)]`, dan `style` hanya untuk variabel `--slot-*`. Berkas *.test.ts(x) tidak dipindai.
 const jsDir = join(process.cwd(), 'resources/js');
 const calendarDir = join(jsDir, 'components/assistant-calendar');
-
-const TEST_SUPPORT_FILES = [
-    'calendar-fixtures.ts',
-    'panels/panel-fixtures.ts',
-    'panels/panel-harness.tsx',
-];
 
 const files = [
     ...readdirSync(calendarDir, { withFileTypes: true, recursive: true })
@@ -23,10 +17,7 @@ const files = [
                 /\.tsx?$/.test(entry.name) &&
                 !/\.test\.tsx?$/.test(entry.name),
         )
-        .map((entry) => join(entry.parentPath, entry.name))
-        .filter(
-            (path) => !TEST_SUPPORT_FILES.includes(relative(calendarDir, path)),
-        ),
+        .map((entry) => join(entry.parentPath, entry.name)),
     join(jsDir, 'pages/staff/assistant-dashboard.tsx'),
 ];
 

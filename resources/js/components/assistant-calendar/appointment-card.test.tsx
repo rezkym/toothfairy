@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { AppointmentCard } from '@/components/assistant-calendar/appointment-card';
-import { makeAppointment } from '@/components/assistant-calendar/calendar-fixtures';
+import { makeAppointment } from '@/test-support/assistant-calendar/calendar-fixtures';
 import type { CalendarAppointmentStatus } from '@/types/assistant-calendar';
 
 afterEach(() => cleanup());

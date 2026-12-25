@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { ReportTable } from '@/components/reports/report-table';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 // D-255 + D-210 a + design/03-layout-navigation.md §6: tabel laporan memakai ui/table tetapi tetap tabel di semua lebar dan bergulir di
 // bingkainya sendiri (bingkai `ui/table` adalah kontainer gulir, D-273; tanpa pembungkus overflow kedua). Kosong tetap

@@ -11,7 +11,7 @@ import {
 } from 'vite-plus/test';
 
 import type { FamilyMember } from '@/components/family-members/family-member-sheets';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import FamilyMembers from '@/pages/patient/family-members/index';
 
 vi.mock('@inertiajs/react', () => ({

@@ -45,7 +45,7 @@ beforeEach(function () {
 
 it('MED-07, D-189: pemilik akun membuka /follow-ups dan menerima patient/follow-ups/index dengan satu prop followUps', function () {
     $this->actingAs($this->owner)->get('/follow-ups')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('patient/follow-ups/index', false)->where('followUps.data', []));
+        ->assertInertia(fn (Assert $page) => $page->component('patient/follow-ups/index')->where('followUps.data', []));
     expect(route('patient.follow-ups.index', absolute: false))->toBe('/follow-ups');
 });
 

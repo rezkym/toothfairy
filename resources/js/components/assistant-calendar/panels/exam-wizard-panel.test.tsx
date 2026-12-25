@@ -21,13 +21,13 @@ import {
     historyFixture,
     jsonResponse,
     wizardFixture,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     panelElement,
     cleanupPanels,
     clickOverlay,
     renderPanels,
-} from '@/components/assistant-calendar/panels/panel-harness';
+} from '@/test-support/assistant-calendar/panel-harness';
 import type {
     CalendarAppointmentDetail,
     CalendarWizard,

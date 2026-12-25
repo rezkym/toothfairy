@@ -18,18 +18,18 @@ import {
     detailFixture,
     jsonResponse,
     wizardFixture,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     panelElement,
     cleanupPanels,
     renderPanels,
-} from '@/components/assistant-calendar/panels/panel-harness';
+} from '@/test-support/assistant-calendar/panel-harness';
 import {
     recipientsHookControl,
     recipientsState,
     resetRecipientsHook,
     SITI,
-} from '@/components/whatsapp/whatsapp-test-fixtures';
+} from '@/test-support/whatsapp/whatsapp-test-fixtures';
 import type { CalendarAppointmentDetail } from '@/types/assistant-calendar';
 
 type VisitOptions = {
@@ -60,7 +60,7 @@ vi.mock('sonner', () => ({ toast }));
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

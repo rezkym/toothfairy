@@ -9,7 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import Reports from '@/pages/staff/reports/index';
 
 const page = vi.hoisted(() => ({

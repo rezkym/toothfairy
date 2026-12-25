@@ -9,7 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { staffVisitHistoryItem } from '@/components/visits-history/patient-visit-fixture';
+import { staffVisitHistoryItem } from '@/test-support/visits-history/patient-visit-fixture';
 import { StaffVisitHistoryList } from '@/components/visits-history/staff-visit-history-list';
 
 // D-289 (2): daftar menjadi Data Table tanpa cari dan tanpa paginasi; `useDataTable` membaca `usePage().url`.

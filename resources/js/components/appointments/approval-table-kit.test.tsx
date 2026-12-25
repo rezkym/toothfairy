@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Approval } from '@/components/appointments/approval-options';
-import { ApprovalTableHarness } from '@/components/appointments/approval-table-harness';
+import { ApprovalTableHarness } from '@/test-support/appointments/approval-table-harness';
 
 // D-255: tabel persetujuan memakai ui/table dan nama pasien adalah Button kit (bukan <button> native).
 vi.mock('@inertiajs/react', () => ({

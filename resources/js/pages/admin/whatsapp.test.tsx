@@ -10,7 +10,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import Whatsapp from '@/pages/admin/whatsapp';
 
 const router = vi.hoisted(() => ({ reload: vi.fn(), get: vi.fn() }));

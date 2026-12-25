@@ -23,7 +23,7 @@ import {
     medicalRecordFields,
     staffMedicalRecord,
     treatmentOptions,
-} from '@/components/visits/staff-visit-fixture';
+} from '@/test-support/visits/staff-visit-fixture';
 
 type SavedPage = { flash: { saved_version?: Record<string, unknown> } };
 type FormCallbacks = {

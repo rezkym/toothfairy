@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Approval } from '@/components/appointments/approval-options';
-import { ApprovalTableHarness } from '@/components/appointments/approval-table-harness';
+import { ApprovalTableHarness } from '@/test-support/appointments/approval-table-harness';
 
 // OQ-38, D-246 butir 1: baris persetujuan menampilkan catatan TEKS (+ ikon pendukung) bila pendaftaran asal permintaan
 // ubah jadwal sudah Dibatalkan/Tidak Hadir; tidak tampil bila `original_ended` null. Status = teks, bukan warna saja (design/04-components/02-cards-alerts-badges.md §7).

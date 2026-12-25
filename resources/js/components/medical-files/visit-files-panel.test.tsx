@@ -14,7 +14,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { staffMedicalFile } from '@/components/medical-files/medical-file-fixture';
+import { staffMedicalFile } from '@/test-support/medical-files/medical-file-fixture';
 import { VisitFilesPanel } from '@/components/medical-files/visit-files-panel';
 
 type VisitOptions = {

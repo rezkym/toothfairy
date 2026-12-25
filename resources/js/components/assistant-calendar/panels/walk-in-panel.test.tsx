@@ -11,12 +11,12 @@ import {
 import {
     jsonResponse,
     sessionFixture,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     panelElement,
     cleanupPanels,
     renderPanels,
-} from '@/components/assistant-calendar/panels/panel-harness';
+} from '@/test-support/assistant-calendar/panel-harness';
 import type { CalendarWalkInAlternative } from '@/types/assistant-calendar';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));

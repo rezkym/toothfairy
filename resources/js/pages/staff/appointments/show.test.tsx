@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
+import { staffAppointment } from '@/test-support/appointments/staff-appointment-fixture';
 import StaffAppointmentShow from '@/pages/staff/appointments/show';
 
 const { setLayoutProps } = vi.hoisted(() => ({ setLayoutProps: vi.fn() }));

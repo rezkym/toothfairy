@@ -15,7 +15,7 @@ import {
 } from 'vite-plus/test';
 
 import { WalkInPatientField } from '@/components/booking/walk-in-patient-field';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import type {
     WalkInNewPatient,
     WalkInPatient,

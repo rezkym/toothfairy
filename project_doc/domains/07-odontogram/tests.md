@@ -99,7 +99,7 @@ Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test ta
 ## 3. Pola test khusus domain
 
 ### 3.1 Golden geometri
-`odontogram-geometry-golden.test.tsx` membandingkan keluaran fungsi geometri murni (52 gigi × 3 tampak × 2 arah, pasangan path detail garis gusi dan dasar poket, rangkaian path garis gusi grafik, `periodontalChart`, kombinasi `archScale`) dengan berkas data `odontogram-geometry.golden.ndjson.gz` (letak berkas: §3.6), direkam sekali dari kode yang disetujui user. Ini pengecualian atas aturan "harapan bukan dari perilaku kode" ([06-testing.md](../../06-testing.md) §Strategi) dan hanya untuk refaktor murni fungsi geometri tanpa perubahan perilaku: berkas golden tidak diperbarui agar cocok dengan kode. Perubahan geometri yang sungguhan membutuhkan keputusan dan test baru yang bersumber dari dokumen.
+`odontogram-geometry-golden.test.tsx` membandingkan keluaran fungsi geometri murni (52 gigi × 3 tampak × 2 arah, pasangan path detail garis gusi dan dasar poket, rangkaian path garis gusi grafik, `periodontalChart`, kombinasi `archScale`) dengan berkas data `resources/js/test-support/odontogram/odontogram-geometry.golden.ndjson.gz`, direkam sekali dari kode yang disetujui user. Ini pengecualian atas aturan "harapan bukan dari perilaku kode" ([06-testing.md](../../06-testing.md) §Strategi) dan hanya untuk refaktor murni fungsi geometri tanpa perubahan perilaku: berkas golden tidak diperbarui agar cocok dengan kode. Perubahan geometri yang sungguhan membutuhkan keputusan dan test baru yang bersumber dari dokumen.
 
 ### 3.2 Kunci token TS ↔ CSS
 - `arch-layout.test.tsx` membaca `resources/css/odontogram.css` dan memastikan konstanta TypeScript sama dengan token CSS: `ARCH_STACK_GAP_MM` = `--odo-stack-gap`, `ARCH_MIDLINE_PAD_MM` = `--odo-midline-pad`, `CHIP_SLOT_PX` = `--odo-chip-slot`, `FLAG_LEGEND_PX` = `--odo-flag-legend`, `INNER_PAD_PX / 2` = `--odo-inner-pad`, dan `EASE_ENTER` = `--odo-ease-enter`. Berkas yang sama memastikan rumus jarak gigi ditulis di kelas `.odo-tooth-stack`, `.odo-midline-end`, dan `.odo-midline-start`, tidak ada token `:root` yang memakai `--odo-mm`, dan komponen grafik memakai kelas itu. Nilainya: [design/02-design-tokens-khusus.md](../../design/02-design-tokens-khusus.md) §13; konstanta: [ui.md](ui.md) §3.10.
@@ -118,10 +118,8 @@ Target sentuh dan ketiadaan gulir horizontal untuk odontogram dikunci di test ta
 ### 3.5 Bukti tanpa N+1
 Test props staf dan portal mengunci jumlah query yang tidak bertambah menurut jumlah entri, kunjungan sebelumnya, atau permintaan berodontogram (`LatestOdontogramTest`, `OdontogramChangeRequestTest`, `OdontogramDetailPropsTest`), begitu juga riwayat satu gigi menurut jumlah kunjungan, dokter, cabang, dan entri (`ToothHistoryTest`). Pola umumnya (`preventLazyLoading`, perbandingan `DB::getQueryLog()`): [06-testing.md](../../06-testing.md) §Konvensi (bukti N+1).
 
-### 3.6 Berkas pendukung test di folder komponen
-- **Aturan yang disetujui:** berkas pendukung test yang masih dipakai (fixture, harness, data golden) dipindah ke folder fixture khusus test dan tetap di git. Aturan umumnya dimiliki [06-testing.md](../../06-testing.md) §Konvensi.
-- **Keadaan sekarang:** dua berkas pendukung odontogram berada di folder komponen produksi `resources/js/components/odontogram/`: `odontogram-fixture.ts` (15 kondisi seed dan baris contoh untuk test Vitest; diimpor 11 berkas test di folder itu dan di `resources/js/pages/staff/visits/show.test.tsx`) dan `odontogram-geometry.golden.ndjson.gz` (data golden, §3.1; jalurnya ditulis di `odontogram-geometry-golden.test.tsx:154`).
-- Belum diterapkan di kode; pemindahan adalah pekerjaan kode terpisah, lihat [09-open-items.md](../../09-open-items.md).
+### 3.6 Berkas pendukung test
+Folder `resources/js/test-support/odontogram/` memuat `odontogram-fixture.ts` (15 kondisi seed dan baris contoh) serta `odontogram-geometry.golden.ndjson.gz`. Test geometri membaca data golden di `odontogram-geometry-golden.test.tsx:154` (§3.1). Aturan penempatan dan penjaganya ada di [06-testing-konvensi.md](../../06-testing-konvensi.md#fixture-harness-dan-data-golden).
 
 ### 3.7 Celah yang diketahui
 

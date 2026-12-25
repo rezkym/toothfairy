@@ -10,9 +10,9 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import { singlePage } from '@/components/paginated';
-import { patientVisitListItem } from '@/components/visits-history/patient-visit-fixture';
+import { patientVisitListItem } from '@/test-support/visits-history/patient-visit-fixture';
 import VisitIndex from '@/pages/patient/visits/index';
 
 const { get, pageProps, pageState } = vi.hoisted(() => ({

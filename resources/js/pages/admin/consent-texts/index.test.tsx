@@ -9,7 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import ConsentTextsIndex from '@/pages/admin/consent-texts/index';
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({

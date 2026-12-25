@@ -177,7 +177,7 @@ it('MED-11, D-191 (a): daftar memuat kunjungan semua anggota akun, termasuk yang
     $this->visit->patient->update(['name' => 'Pasien Tanpa Akun']);
 
     $props = $this->actingAs($parent)->get('/visits')->assertOk()->assertDontSee('Pasien Akun Lain')->assertDontSee('Pasien Tanpa Akun')
-        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/index', false)->has('visits')->has('members')->has('filters'))->inertiaProps();
+        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/index')->has('visits')->has('members')->has('filters'))->inertiaProps();
 
     expect(array_column($props['visits']['data'], 'id'))->toBe([$same->id, $mid->id, $old->id])
         ->and($props['visits']['data'][1])->toBe([
@@ -224,7 +224,7 @@ it('MED-11, TC-30, D-191 (a): detail memuat PatientVisitResource, lampiran terli
     MedicalRecord::factory()->create(['visit_id' => $mine->id, 'complaint' => 'Keluhan fiktif', 'diagnosis' => 'Diagnosis fiktif', 'summary' => 'Ringkasan fiktif', 'recommendation' => 'Rekomendasi fiktif', 'internal_note' => 'Catatan privat fiktif']);
 
     $props = $this->actingAs($parent)->get('/visits/'.$mine->id)->assertOk()->assertDontSee('Catatan privat fiktif')->assertDontSee('Diagnosis fiktif')
-        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/show', false)->has('visit')->has('files')->has('follow_ups'))->inertiaProps();
+        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/show')->has('visit')->has('files')->has('follow_ups'))->inertiaProps();
 
     expect(array_keys($props['visit']))->toBe(['id', 'patient_name', 'doctor_name', 'branch_name', 'branch_timezone', 'started_at', 'fields', 'odontogram'])
         ->and($props['visit']['id'])->toBe($mine->id)->and($props['visit']['patient_name'])->toBe('Budi Pemilik')
@@ -354,7 +354,7 @@ it('MED-12, TC-30, D-194: detail hanya mengirim visit, files, follow_ups; arahan
     MedicalRecord::factory()->create(['visit_id' => $mine->id, 'complaint' => 'Keluhan fiktif', 'diagnosis' => 'Diagnosis fiktif', 'summary' => 'Ringkasan fiktif', 'recommendation' => 'Rekomendasi fiktif', 'internal_note' => 'Catatan privat fiktif']);
 
     $response = $this->actingAs($parent)->get('/visits/'.$mine->id)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/show', false)->has('visit')->has('files')->has('follow_ups'));
+        ->assertInertia(fn (Assert $page) => $page->component('patient/visits/show')->has('visit')->has('files')->has('follow_ups'));
     $props = $response->inertiaProps();
 
     expect(array_keys($props))->toContain('visit', 'files', 'follow_ups')

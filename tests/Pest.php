@@ -27,6 +27,34 @@ pest()->extend(TestCase::class)
     ->use(DatabaseTruncation::class)
     ->in('Concurrency');
 
+/** Kosongkan ketiga sumber env() karena nilai dari luar Dotenv tidak bisa dihapus lewat repositorinya. */
+function withoutEnvironment(array $names, Closure $assertions): void
+{
+    $previous = [];
+
+    try {
+        foreach ($names as $name) {
+            $previous[$name] = [$_ENV[$name] ?? null, $_SERVER[$name] ?? null, getenv($name)];
+            unset($_ENV[$name], $_SERVER[$name]);
+            putenv($name);
+        }
+
+        $assertions();
+    } finally {
+        foreach ($previous as $name => [$env, $server, $process]) {
+            if ($env !== null) {
+                $_ENV[$name] = $env;
+            }
+            if ($server !== null) {
+                $_SERVER[$name] = $server;
+            }
+            if ($process !== false) {
+                putenv($name.'='.$process);
+            }
+        }
+    }
+}
+
 /*
 |--------------------------------------------------------------------------
 | Cincin fokus keyboard [D-114]

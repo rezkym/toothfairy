@@ -9,7 +9,7 @@
 
 Baca berkas ini sebelum menulis kode. Ikuti aturan proyek saat kebiasaan pribadi berbeda. Peta folder dan contoh kelas per lapisan ada di [02-architecture.md](02-architecture.md) §Struktur folder. Aturan dokumen ada di [README.md](README.md) §Aturan dokumen.
 
-Alat pemeriksa wajib (bersih tanpa peringatan): Pint preset `laravel` (`pint.json:2`), Larastan level 7 (`phpstan.neon:13`), `vp check` (lint + format, `denyWarnings` di `vite.config.ts:53`), `tsc --noEmit` (`package.json:11`). Inventaris paket dan versi alat ada di [07-environments.md](07-environments.md) dan [02-architecture.md](02-architecture.md) §Stack.
+Alat pemeriksa wajib (bersih tanpa peringatan): Pint preset `laravel` (`pint.json:2`), Larastan level 7 (`phpstan.neon:13`), `vp check` (lint + format, `denyWarnings` di `vite.config.ts:53`), `tsc --noEmit` (`package.json:12`). Inventaris paket dan versi alat ada di [07-environments.md](07-environments.md) dan [02-architecture.md](02-architecture.md) §Stack.
 
 ## Daftar isi
 
@@ -200,8 +200,6 @@ Kontrak HTTP, idempotensi, dan path kode service: [domains/12-whatsapp-service/b
 | Memaksa instalasi (`--ignore-platform-reqs`) | | Review |
 | Mematikan test agar hijau atau mengubah harapan test agar cocok dengan kode | Bila dokumen keliru atau tidak jelas, tanya user ([06-testing.md](06-testing.md) §Strategi) | Review |
 
-**Pekerjaan kode terpisah.** Hapus command contoh `inspire`. Kode saat ini masih mendaftarkannya di `routes/console.php:10–12`. Lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
-
 Aturan perilaku AI ada di [AGENTS.md](../AGENTS.md).
 
 ## 7. Alur kerja dan checklist review
@@ -227,7 +225,7 @@ npm run types:check
 npm --prefix whatsapp-service run typecheck   # bila menyentuh service
 ```
 
-Pint memeriksa format PHP (`composer.json:66–68` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:75–77`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:10`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
+Pint memeriksa format PHP (`composer.json:65–67` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:74–76`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:11`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
 
 ### 7.3 Checklist review
 
@@ -315,7 +313,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-473 — dokumen mengikuti keadaan aplikasi (mis. skala kalender 80 px, bukan 96 px) dan aturan yang masih berlaku dari keputusan lama dibawa; ambang inspector odontogram 17,5 rem diputuskan terpisah.
 - D-468 — format bulan pendek dipusatkan di `format-date.ts` (tampilan tetap); sumber dilebur ditautkan per topik.
 - D-549 — rujukan dokumen di komentar dan judul test memakai path berkas lengkap dan bagiannya (§1.4), karena nomor pendek berpindah arti saat dokumen dinomori ulang, sedangkan nama berkas lengkap akan putus terang-terangan.
-- D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch, serta tangani penghapusan `inspire` dan koreksi komentar PHPStan dalam pekerjaan kode terpisah.
+- D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, serta pertahankan aturan commit dan branch.
 
 **Alat dan paket**
 

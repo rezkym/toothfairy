@@ -45,7 +45,7 @@ it('AUTH-10, D-610, H1: GET /forgot-password mengirim helpContact kosong bila pe
     $this->get(route('password.request'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('auth/forgot-password', false)
+            ->component('auth/forgot-password')
             ->where('helpContact', ['help_contact_phone' => null, 'help_contact_hours' => null]));
 });
 
@@ -89,7 +89,7 @@ it('OPS-08, D-199, H4: gagal cek awal kembali ke Lupa password dengan flash deli
     $response->assertRedirect(route('password.request'));
     $this->get($response->headers->get('Location'))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('auth/forgot-password', false)
+            ->component('auth/forgot-password')
             ->hasFlash('deliveryProblem', true)
             ->missingFlash('toast')
             ->where('helpContact', ['help_contact_phone' => HELP_CONTACT_PHONE, 'help_contact_hours' => HELP_CONTACT_HOURS]));

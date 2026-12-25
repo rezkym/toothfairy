@@ -18,7 +18,7 @@ import {
 import {
     odontogramRow,
     staffOdontogram,
-} from '@/components/odontogram/odontogram-fixture';
+} from '@/test-support/odontogram/odontogram-fixture';
 import type { StaffOdontogram } from '@/components/odontogram/odontogram-options';
 import { OdontogramPanel } from '@/components/odontogram/odontogram-panel';
 

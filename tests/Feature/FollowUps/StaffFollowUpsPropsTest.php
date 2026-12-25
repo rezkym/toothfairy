@@ -56,7 +56,7 @@ it('MED-07, D-189: visits/show mengirim follow_ups kunjungan itu (id turun) deng
     ($this->followUp)(($this->makeVisit)(), ['note' => 'Kunjungan Lain']);
 
     $props = $this->actingAs($this->owner)->get(($this->visitUrl)())->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/visits/show', false)
+        ->assertInertia(fn (Assert $page) => $page->component('staff/visits/show')
             ->where('follow_ups', [($this->item)($cancelled, false), ($this->item)($done, false), ($this->item)($first, true)])
             ->where('can_update_follow_ups', true))->assertDontSee('Kunjungan Lain')->inertiaProps();
     expect(array_keys($props['follow_ups'][0]))->toBe(STAFF_FOLLOW_UP_KEYS);

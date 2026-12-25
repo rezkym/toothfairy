@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { staffOdontogram } from '@/components/odontogram/odontogram-fixture';
+import { staffOdontogram } from '@/test-support/odontogram/odontogram-fixture';
 import { periodontalChart } from '@/components/odontogram/periodontal-data';
 import type {
     OdontogramDetail,

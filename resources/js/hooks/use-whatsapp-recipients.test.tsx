@@ -8,7 +8,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { SITI } from '@/components/whatsapp/whatsapp-test-fixtures';
+import { SITI } from '@/test-support/whatsapp/whatsapp-test-fixtures';
 import {
     useAppointmentWhatsappRecipients,
     useSessionWhatsappRecipients,

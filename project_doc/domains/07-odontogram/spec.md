@@ -340,7 +340,7 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 - Simpan pertama serentak di dua kunjungan tanpa deadlock diputuskan lewat D-986 di [06-clinical-records/spec.md §7](../06-clinical-records/spec.md#7-keputusan--alasan).
 
 **Berkas pendukung test**
-- D-470 — Berkas pendukung test yang masih dipakai (fixture, harness, data golden) dipindah ke folder fixture khusus test dan tetap di git, supaya batas berkas pendukung test jelas dan data golden yang masih dipakai tetap dipertahankan; pemindahan adalah pekerjaan kode terpisah ([tests.md](tests.md) §3.6).
+- D-470 — Keputusan tentang berkas pendukung test dicatat di [06-testing.md](../../06-testing.md#keputusan--alasan). Lokasi berkas odontogram ada di [tests.md](tests.md#36-berkas-pendukung-test).
 
 **Tampilan, gerak, dan kode antarmuka**
 - D-261 — Odontogram mendapat pengecualian terbatas: preferensi gerak berkurang, style hasil hitung, komponen khusus, kontrol native, dan test kesetaraan geometri; pengecualian ini khusus odontogram, bukan aturan umum.
@@ -366,4 +366,4 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 | Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | [OQ-121](../../09-open-items.md#oq-121) |
 | Luapan detail gigi pada 1024×768 dan tanggal legenda | Belum diputuskan; tampilan ada di [ui.md](ui.md). | [OQ-46](../../09-open-items.md#oq-46) |
 
-Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
+Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).

@@ -72,7 +72,7 @@ function otpSentCodes(): array
 it('AUTH-10: GET /forgot-password menampilkan halaman auth/forgot-password untuk tamu', function () {
     $this->get(route('password.request'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('auth/forgot-password', false));
+        ->assertInertia(fn (Assert $page) => $page->component('auth/forgot-password'));
 });
 
 it('AUTH-10: pengguna yang sudah login tidak bisa membuka halaman lupa password maupun meminta OTP', function () {
@@ -103,7 +103,7 @@ it('domains/01-auth-account/spec.md §Pemulihan dengan Kode OTP, 04-security-pri
     $this->get($response->headers->get('Location'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('auth/verify-otp', false)
+            ->component('auth/verify-otp')
             ->where('maskedPhone', OTP_TEST_MASKED_PHONE)
             ->where('resendAfterSeconds', config('clinic.otp_resend_seconds')[0])
             // Tanpa toast: teks netral tampil di halaman Verifikasi kode setelah hasil kiriman ada (keputusan user B2, domains/01-auth-account/ui.md §4, D-814).
@@ -457,7 +457,7 @@ it('OPS-08, D-199: layanan WhatsApp bermasalah → tanpa challenge/job, kembali 
     $response->assertRedirect(route('password.request'))->assertSessionHasNoErrors();
     $this->get($response->headers->get('Location'))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('auth/forgot-password', false)
+            ->component('auth/forgot-password')
             ->hasFlash('deliveryProblem', true)
             ->missingFlash('toast'));
     expect(OtpChallenge::query()->count())->toBe(0)
@@ -932,7 +932,7 @@ it('AUTH-10, D-200: GET /reset-password dengan token di session menampilkan auth
         ->get(route('password.new'))
         ->assertOk()
         ->assertInertia(function (Assert $page): void {
-            $props = $page->component('auth/reset-password', false)->toArray()['props'];
+            $props = $page->component('auth/reset-password')->toArray()['props'];
 
             expect($props['passwordRules'])->toBe(Password::defaults()->toPasswordRulesString())
                 ->and(array_keys($props))->not->toContain('token')

@@ -11,7 +11,7 @@ import {
 import type { AdminUser } from '@/components/admin/user-options';
 import { UserTable } from '@/components/admin/user-table';
 import { singlePage } from '@/components/paginated';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 // D-285/D-289: Data Table membaca `usePage().url` dan memakai `router.get`.
 vi.mock('@inertiajs/react', () => ({
