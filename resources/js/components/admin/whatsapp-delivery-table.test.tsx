@@ -13,7 +13,7 @@ import {
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 import { WhatsappDeliveryTable } from '@/components/admin/whatsapp-delivery-table';
 import type { WhatsappDelivery } from '@/components/admin/whatsapp-delivery-table';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },

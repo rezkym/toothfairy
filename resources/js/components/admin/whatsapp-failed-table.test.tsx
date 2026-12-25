@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vite-plus/test';
 import { WhatsappFailedTable } from '@/components/admin/whatsapp-failed-table';
 import { singlePage } from '@/components/paginated';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 
 vi.mock('@inertiajs/react', async (original) => ({

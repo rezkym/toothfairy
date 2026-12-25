@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { WhatsappNumberTable } from '@/components/admin/whatsapp-number-table';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 const router = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 

@@ -4,7 +4,7 @@ import { afterEach, describe, it, vi } from 'vite-plus/test';
 import { singlePage } from '@/components/paginated';
 import type { ScheduleDoctor } from '@/components/schedules/schedule-options';
 import { ScheduleTable } from '@/components/schedules/schedule-table';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 // Harapan: design/04-components/03-tables-lists.md §Tabel dan bingkai gulir + D-273 (keadaan kosong tetap berbentuk tabel: judul semua kolom tetap, satu baris isi memuat
 // kalimat halaman, sel menjangkau semua kolom); kolom "Dokter" hanya bila lebih dari satu dokter (domains/03-schedule-sessions/ui.md §2, D-91).
