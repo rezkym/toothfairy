@@ -9,7 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { rescheduleAppointment } from '@/components/booking/reschedule-fixture';
+import { rescheduleAppointment } from '@/test-support/booking/reschedule-fixture';
 import { stubMatchMedia } from '@/hooks/stub-match-media';
 import BookingCreate from '@/pages/patient/booking/create';
 
