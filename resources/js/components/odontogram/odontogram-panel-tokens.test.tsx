@@ -119,11 +119,15 @@ describe('satu kolom di layar gigi memakai kelas grid standar (D-426)', () => {
 
     // Penjaga batas, hijau sejak awal: di layar detail kelas satu kolom digabung dengan kolom lebar lewat cn().
     it('penggabungan cn() tetap memuat satu kolom dan kolom lebar layar detail', () => {
+        const code = source('tooth-detail.tsx');
         const merged = cn(
             'grid grid-cols-1',
             'lg:grid-cols-(--odo-detail-columns)',
         ).split(' ');
 
+        expect(code).toContain('grid min-h-0 flex-1 grid-cols-1 gap-4');
+        expect(code).toContain('lg:grid-cols-(--odo-detail-columns)');
+        expect(code).toContain('DETAIL_COLUMNS,');
         expect(merged).toContain('grid-cols-1');
         expect(merged).toContain('lg:grid-cols-(--odo-detail-columns)');
     });

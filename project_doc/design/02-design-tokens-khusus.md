@@ -87,7 +87,6 @@ Isi, teks dan kolom tiap PDF dimiliki domain pemilik: ringkasan kunjungan di [..
 | Hal | Rujukan |
 |---|---|
 | Ambang container odontogram 17,5 rem | [OQ-120](../09-open-items.md#oq-120); §13 |
-| Jeda animasi odontogram | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah), §14 |
 
 ## Keputusan & alasan
 

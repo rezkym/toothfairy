@@ -69,9 +69,9 @@ Definisi token (warna, ukuran, radius, bayangan, gerak) milik [design/02-design-
 
 **Notasi berbasis skala dan rumus tata letak.** Ukuran yang bukan kelas bawaan ditulis dengan fungsi skala tema, bukan piksel: `text-[length:--spacing(8)]` (`resources/js/components/appointments/queue-today-card.tsx:27–28`); kolom berbasis rasio atau rumus ditulis `grid-cols-[...]` (`resources/js/components/odontogram/tooth-inspector-levels.tsx:227` rasio `1fr_2fr`; `resources/js/components/odontogram/tooth-detail-line-guide.tsx:172`). Bila kelas grid standar memberi tata letak yang setara, pakai kelas standar. Token odontogram dipakai dengan pola `text-(length:--odo-...)`, `grid-cols-(--odo-...)`, `h-(--odo-chip-slot)`. Nilai TypeScript yang berpasangan dengan CSS dikunci test kesamaan (`resources/js/components/odontogram/arch-layout.test.tsx`).
 
-**Belum diterapkan di kode (pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah); keputusan di §8):**
+**Belum diterapkan di kode (menunggu keputusan user, lihat [09-open-items.md](09-open-items.md); keputusan terkait di §8):**
 
-| Aturan yang disetujui | Keadaan kode sekarang |
+| Hal yang menunggu keputusan user | Keadaan kode sekarang |
 |---|---|
 | Ambang lebar panel odontogram (17,5 rem) menunggu [OQ-120](09-open-items.md#oq-120) | `resources/js/components/odontogram/tooth-inspector-style.ts:6` (`@min-[17.5rem]/inspector`) |
 | Konstanta piksel kalender tahap 2 (lebar teks diukur DOM) menunggu persetujuan user | `resources/js/components/assistant-calendar/calendar-geometry.ts` menulis lebar teks hasil ukur sebagai angka (mis. `TEXT_XS_CHAR_PX`, `CARD_CHROME_PX`, `STATUS_TEXT_PX`) |
