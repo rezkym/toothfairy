@@ -17,7 +17,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { approvalFixture } from '@/components/appointments/approval-fixture';
+import { approvalFixture } from '@/test-support/appointments/approval-fixture';
 import type { Approval } from '@/components/appointments/approval-options';
 import { singlePage } from '@/components/paginated';
 import {

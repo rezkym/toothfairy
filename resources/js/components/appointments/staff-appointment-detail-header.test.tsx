@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { StaffAppointmentDetailHeader } from '@/components/appointments/staff-appointment-detail-header';
-import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
+import { staffAppointment } from '@/test-support/appointments/staff-appointment-fixture';
 
 // Harapan dari domains/04-booking/ui.md §2.4 `staff/appointments/show` (header objek: "Pendaftaran BK-…" + badge status + angka
 // kanan "Nomor antrean" atau "—"), design/03-layout-navigation.md §5, design/04-components/02-cards-alerts-badges.md §8.1 (badge teks label server) dan keputusan USER 11 Nov 2026
