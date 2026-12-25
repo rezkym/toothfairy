@@ -17,7 +17,7 @@ import {
     needsAttentionAppointments,
     needsAttentionRow,
     remainingRow,
-} from '@/components/dashboard/needs-attention-fixtures';
+} from '@/test-support/dashboard/needs-attention-fixtures';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { NeedsAttention } from '@/types/needs-attention';
 import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';

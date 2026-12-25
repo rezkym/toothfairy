@@ -15,7 +15,7 @@ import type { SessionDoctor } from '@/components/sessions/session-options';
 import {
     needsAttention,
     needsAttentionAppointments,
-} from '@/components/dashboard/needs-attention-fixtures';
+} from '@/test-support/dashboard/needs-attention-fixtures';
 import Dashboard from '@/pages/staff/dashboard';
 import type { NeedsAttention } from '@/types/needs-attention';
 import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';

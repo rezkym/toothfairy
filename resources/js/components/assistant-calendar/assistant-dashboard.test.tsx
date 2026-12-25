@@ -27,7 +27,7 @@ import {
     needsAttention,
     needsAttentionAppointments,
     needsAttentionRow,
-} from '@/components/dashboard/needs-attention-fixtures';
+} from '@/test-support/dashboard/needs-attention-fixtures';
 import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
 import AssistantDashboard from '@/pages/staff/assistant-dashboard';
 import type {

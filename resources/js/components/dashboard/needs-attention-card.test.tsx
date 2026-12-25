@@ -15,7 +15,7 @@ import {
     needsAttentionAppointments,
     needsAttentionRow,
     remainingRow,
-} from '@/components/dashboard/needs-attention-fixtures';
+} from '@/test-support/dashboard/needs-attention-fixtures';
 import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
 
 const post = vi.hoisted(() => vi.fn());
