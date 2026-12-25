@@ -15,7 +15,7 @@ describe('Calendar dropdown bulan (design/04-components/04-data-table.md §Pemil
             .getAllByRole('option')
             .map((option) => option.textContent);
 
-    it('menampilkan 12 nama bulan pendek Indonesia pada tahun 2026 di WIB', () => {
+    it('D-468: menampilkan 12 nama bulan pendek Indonesia pada tahun 2026 di WIB', () => {
         vi.stubEnv('TZ', 'Asia/Jakarta');
         const january = new Date(2026, 0, 1);
         expect(january.getTimezoneOffset()).toBe(-420);
@@ -46,7 +46,7 @@ describe('Calendar dropdown bulan (design/04-components/04-data-table.md §Pemil
         ]);
     });
 
-    it('memakai formatMonthDropdown dari pemanggil bila tersedia', () => {
+    it('D-468: memakai formatMonthDropdown dari pemanggil bila tersedia', () => {
         const january = new Date(2026, 0, 1);
         render(
             <Calendar
