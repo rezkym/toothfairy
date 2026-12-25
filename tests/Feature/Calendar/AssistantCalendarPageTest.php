@@ -44,12 +44,12 @@ beforeEach(function () {
         return $doctor;
     };
     $this->calendar = fn (string $query = '') => $this->actingAs($this->assistant)->get('/staff/dashboard'.$query)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard', false))->inertiaProps();
+        ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard'))->inertiaProps();
 });
 
 it('D-307: asisten murni melihat staff/assistant-dashboard dengan props kontrak', function () {
     $this->actingAs($this->assistant)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/assistant-dashboard', false)
+        ->component('staff/assistant-dashboard')
         ->has('pendingApprovalsReminderCount')->has('calendarFilters')->has('calendarDoctors')->has('familyRelationships')->has('calendar')
         ->missing('dashboardCounts')->missing('todaySessions')->missing('handledDoctors')->missing('nextQueueSessionId'));
 });
@@ -61,7 +61,7 @@ it('D-307: dokter, admin, superadmin, dan akun ganda tetap melihat staff/dashboa
     $adminAssistant = User::factory()->adminOf($this->branch)->assistantOf($this->doctor, $this->branch)->withCurrentConsent()->create()->assignRole('assistant');
     foreach ([$this->doctorUser, $adminUser, $superadmin, $doctorAssistant, $adminAssistant] as $user) {
         $this->actingAs($user)->get('/staff/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('staff/dashboard', false)
+            ->component('staff/dashboard')
             ->has('dashboardCounts')->has('todaySessions')->has('handledDoctors')->has('nextQueueSessionId')->has('pendingApprovalsReminderCount')
             ->missing('calendar')->missing('calendarFilters'));
     }
@@ -69,7 +69,7 @@ it('D-307: dokter, admin, superadmin, dan akun ganda tetap melihat staff/dashboa
 
 it('D-307: varian lama mengabaikan query kalender', function () {
     $this->actingAs($this->doctorUser)->get('/staff/dashboard?date=bukan-tanggal&view=bulan&doctor_id=abc')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/dashboard', false));
+        ->assertInertia(fn (Assert $page) => $page->component('staff/dashboard'));
 });
 
 it('domains/08-assistant-calendar/backend.md §5: props bawaan, filter dokter, opsi hubungan keluarga tanpa self, dan sesi hari ini', function () {
@@ -323,7 +323,7 @@ it('domains/08-assistant-calendar/backend.md §2: validasi date, view, doctor_id
     // Tanggal apa pun yang valid diterima (tanpa batas 12 bulan); doctor_id kosong = semua dokter.
     foreach (['1999-01-01', '2099-12-31', '2036-11-10'] as $date) {
         $this->get("/staff/dashboard?date={$date}&doctor_id=")->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('staff/assistant-dashboard', false)->where('calendarFilters.date', $date)->where('calendarFilters.doctor_id', null));
+            ->component('staff/assistant-dashboard')->where('calendarFilters.date', $date)->where('calendarFilters.doctor_id', null));
     }
     // Dokter pasangan nonaktif tidak boleh dipilih.
     $this->doctor->update(['is_active' => false]);

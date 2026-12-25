@@ -37,7 +37,7 @@ beforeEach(function () {
     $this->pending = fn (array $attributes = [], ?AppointmentSession $session = null): Appointment => Appointment::factory()->pendingApproval()
         ->for($session ?? $this->session, 'session')->create($attributes);
     $this->calendar = fn (string $query = '') => $this->actingAs($this->assistant)->get('/staff/dashboard'.$query)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard', false))->inertiaProps();
+        ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard'))->inertiaProps();
     $this->sessionOf = fn (array $props, int $id): array => collect($props['calendar']['columns'])->flatMap(fn (array $column): array => $column['sessions'])->firstWhere('id', $id);
     $this->revoke = function (string $permission): void {
         $this->assistant->roles->each(fn ($role) => $role->revokePermissionTo($permission));

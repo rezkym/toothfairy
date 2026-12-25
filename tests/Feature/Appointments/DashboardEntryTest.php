@@ -43,7 +43,7 @@ it('D-123: pengalihan mengikuti izin, bukan nama role', function () {
     $user = User::factory()->withCurrentConsent()->create()->assignRole('doctor');
     Role::findByName('doctor')->revokePermissionTo('appointments.manage');
     $this->actingAs($user)->get('/dashboard')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('dashboard', false));
+        ->assertInertia(fn (Assert $page) => $page->component('dashboard'));
 });
 
 it('D-123: tamu diarahkan ke login dan tujuan pengalihan tetap meminta izin', function () {

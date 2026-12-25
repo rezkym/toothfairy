@@ -39,7 +39,7 @@ beforeEach(function () {
     $this->detail = fn (Appointment $appointment, ?User $user = null) => $this->actingAs($user ?? $this->assistant)
         ->getJson('/staff/calendar/appointments/'.$appointment->id)->assertOk()->json();
     $this->calendar = fn (string $date) => $this->actingAs($this->assistant)->get('/staff/dashboard?date='.$date)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard', false))->inertiaProps();
+        ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard'))->inertiaProps();
     $this->sessionOf = fn (array $props, int $id): array => collect($props['calendar']['columns'])->flatMap(fn (array $column): array => $column['sessions'])->firstWhere('id', $id);
 });
 

@@ -84,7 +84,7 @@ Keputusan: [06-testing.md](06-testing.md) §Keputusan & alasan.
 - `Feature` dengan `assertInertia` memeriksa nama komponen dan props. Pemeriksaan keberadaan berkas halaman sudah dijaga `config/inertia.php` (`testing.ensure_pages_exist` bernilai `true`).
 - `withoutVite()` hanya dipakai test yang menguji props tanpa memerlukan aset build (manifest Vite). Test yang merender halaman penuh membutuhkan hasil `npm run build` (lihat [06-testing.md](06-testing.md) §Cara menjalankan).
 - `component('nama', false)` tidak dipakai untuk halaman yang sudah ada: argumen `false` melemahkan asersi tanpa manfaat.
-- **Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** `component('…', false)` masih ada di test halaman yang sudah ada, contoh `tests/Feature/Calendar/AssistantCalendarPageTest.php:47,52,64,72`, `tests/Feature/Admin/WhatsappConnectionTest.php:52,83`, `tests/Feature/FollowUps/StaffFollowUpsPropsTest.php:59`, `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php:67`. Pelepasan `false` dikerjakan terpisah.
+- **Keadaan sekarang:** asersi `component()` di test halaman memakai pengaturan baku Inertia untuk memeriksa keberadaan berkas halaman.
 
 ### Status HTTP penolakan: 403 dan 404
 

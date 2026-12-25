@@ -59,7 +59,7 @@ function deliveryVerifyProps(): array
     $props = [];
     test()->get(route('password.otp.verify'))->assertOk()
         ->assertInertia(function (Assert $page) use (&$props): void {
-            $page->component('auth/verify-otp', false);
+            $page->component('auth/verify-otp');
             $props = $page->toArray()['props'];
         });
 

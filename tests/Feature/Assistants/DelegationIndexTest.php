@@ -30,7 +30,7 @@ beforeEach(function () {
 
 it('ACCESS-10, D-170: dokter dengan assistants.manage membuka halaman delegasi dengan kunci props lengkap', function () {
     $this->actingAs($this->owner)->get('/staff/delegations')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/delegations/index', false)->has('delegations.data', 0)->has('assistants', 1)->has('fields', 8));
+        ->component('staff/delegations/index')->has('delegations.data', 0)->has('assistants', 1)->has('fields', 8));
 });
 
 it('D-170, D-173: role selain dokter dan asisten dilarang', function (?string $role) {
@@ -58,7 +58,7 @@ it('D-170, DL-32: hanya delegasi milik dokter itu, terbaru dulu, dengan whitelis
     $second = ($this->delegate)(['allowed_fields' => ['odontogram']]);
     MedicalEditDelegation::factory()->create(); // dokter lain
     $this->actingAs($this->owner)->get('/staff/delegations')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/delegations/index', false)->has('delegations.data', 2)->where('delegations.data', [[
+        ->component('staff/delegations/index')->has('delegations.data', 2)->where('delegations.data', [[
             'id' => $second->id, 'assistant_name' => $this->assistant->name, 'branch_id' => $this->branch->id,
             'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
             'allowed_fields' => [['value' => 'odontogram', 'label' => 'Odontogram']], 'can_manage_visibility' => false,
@@ -155,7 +155,7 @@ it('ACCESS-10, D-173: asisten menerima hanya delegasi dan seluruh status permint
     ], array_reverse($requests));
     $this->assistant->givePermissionTo('assistants.manage');
     $this->actingAs($this->assistant)->get('/staff/delegations')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('staff/delegations/index', false)->where('delegations.data', [])->where('assistants', [])->where('requests.data', [])
+        ->component('staff/delegations/index')->where('delegations.data', [])->where('assistants', [])->where('requests.data', [])
         ->where('myDelegations.data', [[
             'id' => $delegation->id, 'assistant_name' => $this->assistant->name, 'branch_id' => $this->branch->id,
             'branch_name' => $this->branch->name, 'branch_timezone' => $this->branch->timezone,
