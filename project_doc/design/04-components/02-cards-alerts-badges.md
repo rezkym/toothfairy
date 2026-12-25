@@ -140,17 +140,17 @@ Gaya angka (30 px/600 pada dashboard vs 24 px/700 pada laporan dan antrean) belu
 
 | `tone` | Latar / teks (`badge.tsx`) |
 |---|---|
-| `neutral` | `muted` / `neutral-foreground` (`:23`) |
-| `info` | `info-soft` / `info-foreground` (`:24`) |
-| `success` | `success-soft` / `success-foreground` (`:25`) |
-| `warning` | `warning-soft` / `warning-foreground` (`:26`) |
-| `danger` | `danger-soft` / `danger-foreground` (`:27`) |
-| `brand` | `primary-soft` / `foreground` (`:28`) |
-| `brand-solid` | `primary` / `primary-foreground` (`:29`); khusus "Sedang Diperiksa" |
+| `neutral` | `muted` / `neutral-foreground` (`:17`) |
+| `info` | `info-soft` / `info-foreground` (`:18`) |
+| `success` | `success-soft` / `success-foreground` (`:19`) |
+| `warning` | `warning-soft` / `warning-foreground` (`:20`) |
+| `danger` | `danger-soft` / `danger-foreground` (`:21`) |
+| `brand` | `primary-soft` / `foreground` (`:22`) |
+| `brand-solid` | `primary` / `primary-foreground` (`:23`); khusus "Sedang Diperiksa" |
 
-Varian bawaan kit `default` (latar `primary`) tetap ada (`:12–13`). Varian `secondary`, `destructive`, dan `outline` kit saat ini masih ada di `badge.tsx:14–19` tetapi tidak dipakai: aturan disetujui bahwa varian kit yang tak terpakai dihapus berikut test khususnya; keadaan kode adalah ketiganya masih ada; belum diterapkan di kode; pekerjaan terpisah, lihat [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah). Bila `tone` dipakai, varian bawaan dimatikan (`variant: null`) agar kelasnya tidak bercampur (`:58–62`). Fokus dan `aria-invalid` mengikuti pola kontrol ([01-buttons-forms.md](01-buttons-forms.md) §1).
+Varian bawaan kit `default` memakai latar `primary` (`badge.tsx:11–14`). Bila `tone` dipakai, varian bawaan dimatikan (`variant: null`) agar kelasnya tidak bercampur (`:52–55`). Fokus dan `aria-invalid` mengikuti pola kontrol ([01-buttons-forms.md](01-buttons-forms.md) §1).
 
-**Atribut penanda.** `data-slot="badge"`; `data-tone` bila `tone` dipakai, selain itu `data-variant` (bawaan `default`; tidak ada bila `variant={null}`) (`badge.tsx:52–57`). Test membaca atribut ini, bukan kelas warna; warna yang ditimpa `className` pemakai tidak terbaca dari atribut.
+**Atribut penanda.** `data-slot="badge"`; `data-tone` bila `tone` dipakai, selain itu `data-variant` (bawaan `default`; tidak ada bila `variant={null}`) (`badge.tsx:46–51`). Test membaca atribut ini, bukan kelas warna; warna yang ditimpa `className` pemakai tidak terbaca dari atribut.
 
 **Penimpaan oleh pemakai.** Dua penimpaan warna yang disengaja, keduanya penanda "Baru" dengan latar `brand-pink-soft`: baris antrean baru di ringkasan pendaftaran memakai `tone="brand"` dengan `className="bg-brand-pink-soft"` (`booking/booking-summary-sheet.tsx:327–333`), dan kotak kalender asisten memakai varian bawaan dengan `className="shrink-0 border-transparent bg-brand-pink-soft text-foreground"` (`assistant-calendar/appointment-card.tsx:155–158`). Badge angka di panel notifikasi memakai `tone="neutral"` (`notifications/notification-bell.tsx:185–191`).
 
@@ -254,13 +254,12 @@ Tidak boleh ada klaim "real-time" atau "langsung" saat data basi.
 ## Hal terbuka
 
 - Gaya angka kartu angka (dashboard vs laporan dan antrean) dan evaluasi kontras teks pada titik gradien tombol: [../../09-open-items.md](../../09-open-items.md#oq-126).
-- Penghapusan varian Badge `secondary`, `destructive`, `outline`: pekerjaan kode terpisah, [../../09-open-items.md](../../09-open-items.md#pekerjaan-kode-terpisah).
 
 ## Keputusan & alasan
 
 - D-61 — Alert kit memakai varian `info`/`success`/`warning`/`danger` (latar `-soft`, teks `-foreground`, tepi `-border`, `role="alert"` hanya untuk `danger`); varian `default`/`destructive` tidak dipakai karena tidak punya pemakai.
 - D-139 — Badge berbentuk pil `rounded-full` setinggi 24 px, teks 12 px/500, `px-2`, `whitespace-nowrap`; sumber keputusan tidak menulis alasan selain menyamakan dengan pola yang sudah ada.
 - D-404 — Jenis Badge dan Alert dibaca test dari `data-tone`/`data-variant`, bukan dari kelas warna, karena jenis hanya terlihat dari kelas warna sehingga test terpaksa membaca kelas yang dilarang aturan asersi kelas.
-- D-422 — Varian Badge yang tak terpakai (`secondary`, `destructive`, `outline`) dihapus bersama test khususnya, varian bawaan `default` dipertahankan, agar kit hanya memuat yang dipakai.
+- D-422 — Badge menyediakan varian bawaan `default` dan tone semantik agar pilihan kit mencerminkan pemakaian di aplikasi.
 - D-423 — Ukuran arbitrer kit digantikan padanan skala atau token bernama supaya semua ukuran berasal dari satu skala.
 - D-473 — Ukuran atau bentuk yang belum diputuskan (gaya angka kartu angka, kontras gradien) dicatat sebagai butir terbuka, bukan ditebak.

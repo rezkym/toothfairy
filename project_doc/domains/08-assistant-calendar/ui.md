@@ -67,7 +67,7 @@ Galat sebaris memuat tautan "Muat ulang" (`resources/js/components/live/freshnes
 
 ### 2.5 Sumbu jam
 
-- Skala **80 px per jam**, satu-satunya skala (`--calendar-hour-height` = `--spacing(20)` di `resources/css/app.css:249`; padanan JS `CALENDAR_HOUR_PX` = 80 di `resources/js/components/assistant-calendar/calendar-geometry.ts:29`). Satu skala untuk pita, garis jam, dan garis waktu. Kira-kira 8 jam terlihat pada 1440×900.
+- Skala **80 px per jam**, satu-satunya skala (`--calendar-hour-height` = `--spacing(20)` di `resources/css/app.css:250`; padanan JS `CALENDAR_HOUR_PX` = 80 di `resources/js/components/assistant-calendar/calendar-geometry.ts:29`). Satu skala untuk pita, garis jam, dan garis waktu. Kira-kira 8 jam terlihat pada 1440×900.
 - Kolom sumbu jam selebar 56 px (`w-14`); label jam penuh 12 px `--muted-foreground` `tabular-nums`, rata kanan, 4–20 px di bawah garis jamnya; label penutup 4–20 px di atas garis akhir.
 - **Rentang tampil.** Minggu: `axis` dari server. Hari: dihitung di klien dari kolom yang tampil (`dayAxis`): jam bulat `floor(awal sesi pertama)` sampai `ceil(akhir sesi terakhir)` dari semua sesi kolom itu, termasuk sesi kosong yang disembunyikan, dipotong 0–24, tanpa jam tambahan. Tanpa sesi di kolom yang tampil = `axis` server. Celah panjang di antara sesi tetap tampil dengan skala yang sama (blok Tidak tersedia, §2.7).
 - **Label jam disembunyikan** (`invisible`, tetap di DOM) bila gelembung jam sekarang bertumpuk dengan kotak teks label: label biasa tersembunyi kira-kira 4 menit sebelum sampai 22 menit setelah jamnya; label penutup 0–22 menit sebelum jam akhir. Gelembung ±8 px + ruang kosong 2 px (`HOUR_LABEL_OFFSET_PX`, `HOUR_LABEL_HEIGHT_PX`, `NOW_BUBBLE_HALF_PX`, `NOW_LABEL_GAP_PX`, `nowCoversHourLabel`).

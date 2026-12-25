@@ -21,9 +21,9 @@
 
 ## Primitif paginasi
 
-- **Kapan dipakai / tidak.** Pola daftar berpaginasi dan aturan penghapusan primitif paginasi tanpa pemakai produksi dimiliki [Data Table](04-data-table.md) §Paginasi; bagian ini tidak mengulangnya. Dari kit hanya pembungkus `Pagination` yang dipakai produksi (`resources/js/components/data-table/data-table-pagination.tsx:18,86`).
-- **Anatomi.** `Pagination` adalah elemen `nav` (`resources/js/components/ui/pagination.tsx:14–22`).
-- **Varian & semua keadaan.** Tidak ada. Ekspor kit lain dan keadaan kodenya dirinci di [Data Table](04-data-table.md) §Paginasi, butir Path kode.
+- **Kapan dipakai / tidak.** Pembungkus kit `Pagination` dipakai oleh [Data Table](04-data-table.md) §Paginasi (`resources/js/components/data-table/data-table-pagination.tsx:18,86`).
+- **Anatomi.** `Pagination` adalah elemen `nav` (`resources/js/components/ui/pagination.tsx:6–14`).
+- **Varian & semua keadaan.** Tidak ada.
 - **Token.** Tidak ada. Ukuran tombol paginasi ada di [Data Table](04-data-table.md) §Paginasi, butir Token.
 - **Teks.** Tidak ada. Teks paginasi ada di [Data Table](04-data-table.md) §Paginasi, butir Teks.
 - **Aksesibilitas.** `nav` mendapat nama dari pemanggil; rincian di [Data Table](04-data-table.md) §Paginasi, butir Aksesibilitas.
@@ -79,7 +79,7 @@
 - D-289 — Daftar rekaman klinis dan operasional memakai tabel bergaris agar data dan aksi berada di kolom.
 - D-290 — Sel kosong menjadi blok selebar bingkai pada bentuk daftar agar pesannya terpusat.
 - D-297 — Tombol aksi kolom mengikuti ukuran kontrol baris menurut lebar layar.
-- D-420 — Primitif paginasi kit tanpa pemakai produksi dan tes khususnya dihapus melalui pekerjaan terpisah; aturan dan keadaan kode ada di [Data Table](04-data-table.md) §Paginasi.
+- D-420 — Kit menyediakan pembungkus navigasi yang dipakai [Data Table](04-data-table.md#paginasi) agar cakupan kit mengikuti pemakaian.
 - D-421 — Keadaan kosong umum memakai teks, dengan pengecualian animasi Data Table yang didokumentasikan pada [Data Table](04-data-table.md) §Keadaan kosong.
 - D-468 — Kata kerja “Unduh” dan “Ekspor” mengikuti asal berkas yang diberikan kepada pengguna.
 - D-473 — Ukuran dan bentuk yang belum diputuskan dicatat di Hal terbuka.

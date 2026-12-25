@@ -48,8 +48,7 @@ Keadaan: fokus = garis luar solid 2 px, offset 2 px, warna `ring` (`:8`); `disab
 
 **Varian kit yang tak terpakai.**
 - *Aturan:* varian dan ekspor kit yang terbukti tak terpakai dihapus beserta test khususnya. Varian Button `secondary` tidak termasuk karena terdaftar di kit dan masih dipakai.
-- *Keadaan kode:* varian `secondary` terdaftar di `ui/button.tsx:18–19` dengan warna token `--secondary` (`resources/css/app.css:152`) dan dipakai untuk penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`). Penanda itu bukan hal terbuka.
-- *Sisa penghapusan:* Badge `secondary`, `destructive`, `outline` dan `SidebarRail` beserta test khususnya dikerjakan sebagai [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah); Badge: [02-cards-alerts-badges.md](02-cards-alerts-badges.md) §7.
+- *Keadaan kode:* varian `secondary` terdaftar di `ui/button.tsx:18–19` dengan warna token `--secondary` (`resources/css/app.css:153`) dan dipakai untuk penanda pilihan cepat yang aktif di popover tanggal (`date-filter-popover.tsx:98–100`). Penanda itu bukan hal terbuka.
 
 ## 2. Toggle dan ToggleGroup
 
@@ -125,7 +124,7 @@ Dua pemakai terakhir menambah `md:py-1.5` agar satu baris tetap 40 px mulai 768 
 
 **Test penjaga.** `components/ui/select.test.tsx`; `components/form-sheet-control-size.test.tsx` (kelas `CONTROL_SIZE` pada `SelectTrigger` bukan redundan).
 
-**Hal terbuka kit.** Kit memakai ukuran arbitrer pada `min-w-[8rem]` dan dua tinggi/lebar berbasis variabel Radix (`select.tsx:69,91`). Aturan disetujui: ukuran arbitrer kit diganti padanan skala atau token bernama bila pemeriksaan visual menuntut ukuran tetap; keadaan kode adalah masih arbitrer; belum diterapkan di kode; pekerjaan terpisah, lihat [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Apakah dua nilai berbasis variabel Radix masuk lingkup aturan itu atau dikecualikan karena mengikuti pemicu belum diputuskan: [OQ-154](../../09-open-items.md#oq-154).
+**Hal terbuka kit.** Tinggi dan lebar daftar yang mengikuti pemicu memakai variabel Radix (`select.tsx:91`). Cakupan aturan ukuran kit untuk kedua nilai itu dicatat di [OQ-154](../../09-open-items.md#oq-154).
 
 ## 5. InputError dan penautan galat
 
@@ -151,7 +150,7 @@ Dua pemakai terakhir menambah `md:py-1.5` agar satu baris tetap 40 px mulai 768 
 
 **Kapan dipakai / tidak.** Checkbox: persetujuan, daftar centang, pilih beberapa (`booking/booking-checklist.tsx`, `patients/link-account-dialog.tsx`, `admin/user-access-sheet.tsx`). Switch: pengaturan yang hidup/mati dan langsung berlaku di layar yang menyimpannya (`visits/visibility-panel.tsx`, `odontogram/tooth-inspector-levels.tsx`). Jangan memakai Switch untuk pilihan yang baru berlaku setelah tombol Simpan; pakai Checkbox.
 
-**Anatomi.** Checkbox: kotak `size-4` berradius `rounded-[4px]` dengan tanda centang `size-3.5` (`checkbox.tsx:15,24`). Switch: `<button role="switch">` `h-6 w-11` berisi bulatan `size-4` yang bergeser (`switch.tsx:26–53`). Label di samping, terhubung dengan `htmlFor`; teks label membawa arti keadaan.
+**Anatomi.** Checkbox: kotak `size-4` dengan `rounded-checkbox` dari [token radius](../02-design-tokens-ukuran.md#73-radius) dengan tanda centang `size-3.5` (`checkbox.tsx:15,24`). Switch: `<button role="switch">` `h-6 w-11` berisi bulatan `size-4` yang bergeser (`switch.tsx:26–53`). Label di samping, terhubung dengan `htmlFor`; teks label membawa arti keadaan.
 
 **Varian dan keadaan.**
 
@@ -175,7 +174,6 @@ Switch yang sedang menyimpan tetap bisa difokus dengan `aria-disabled` dan `aria
 
 **Test penjaga.** `components/ui/switch.test.tsx`. Checkbox tidak punya test khusus; perilakunya diuji lewat halaman pemakai.
 
-**Hal terbuka kit.** Checkbox memakai radius arbitrer `rounded-[4px]` (`checkbox.tsx:15`). Aturan disetujui: ukuran arbitrer kit diganti padanan skala atau token bernama bila pemeriksaan visual menuntut ukuran tetap; keadaan kode adalah masih arbitrer; belum diterapkan di kode; pekerjaan terpisah, lihat [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah). Aturan yang sama untuk Select ada di §4.
 
 ## 7. PasswordInput dan isian khusus
 

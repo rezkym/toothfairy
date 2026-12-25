@@ -31,24 +31,26 @@ Semua nilai tinggal di blok `:root` `odontogram.css` (tidak ada hex di komponen 
 
 ## 14. Nilai turunan, cadangan dan pengecualian skala (keadaan saat ini)
 
-Bagian ini mencatat nilai di kode yang bukan token resmi supaya tidak dianggap kesalahan atau "dirapikan" tanpa keputusan. Kolom "Rencana" menyebut pekerjaan kode terpisah yang sudah diputuskan; belum diterapkan di kode, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
+Bagian ini mencatat ukuran kit, rumus tata letak dan pengecualian skala.
 
-### 14.1 Ukuran arbitrer berkas kit
+### 14.1 Ukuran kit
 
-Rencana penggantian ukuran arbitrer berlaku pada lima komponen kit yang disebut di tabel: tooltip, checkbox, select, dropdown-menu dan sidebar.
+| Berkas dan baris | Ukuran |
+|---|---|
+| `components/ui/tooltip.tsx:49` | `rounded-xs` dan pergeseran vertikal `calc(-50% - --spacing(0.5))` |
+| `components/ui/checkbox.tsx:15` | `rounded-checkbox`. Nilai ada di [Radius](02-design-tokens-ukuran.md#73-radius) |
+| `components/ui/select.tsx:69`, `components/ui/dropdown-menu.tsx:43,231` | Lebar minimum `min-w-32` |
 
-| Berkas:baris | Nilai | Rencana |
-|---|---|---|
-| `components/ui/tooltip.tsx:49` | `rounded-[2px]`, `translate-y-[calc(-50%_-_2px)]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
-| `components/ui/checkbox.tsx:15` | `rounded-[4px]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
-| `components/ui/select.tsx:69`, `components/ui/dropdown-menu.tsx:43,231` | `min-w-[8rem]` | Diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama |
-| `components/ui/sidebar.tsx:329` | `w-[2px]` (`SidebarRail`, tanpa pemakai) | Ikut dicopot bersama `SidebarRail` ([03-layout-navigation-sidebar.md](03-layout-navigation-sidebar.md) §2.1) |
-
-**Keadaan kode di luar rencana di atas:** `components/ui/dialog.tsx:58` juga memuat nilai arbitrer (`top-[50%] left-[50%] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%]`). Untuk berkas dialog tidak ada rencana tertulis.
+Ukuran pada `ui/dialog.tsx:58`, `ui/select.tsx:91` dan `ui/sidebar.tsx:240,249,250,253` tercatat di [OQ-154](../09-open-items.md#oq-154).
 
 ### 14.2 Grid dengan nilai kolom arbitrer
 
-`grid-cols-[…]` dipakai 32 kali di 29 berkas non-test (hitungan saat verifikasi; tersebar, bukan hanya di kalender). Contoh: `walk-in-panel.tsx:141`, `tooth-inspector-levels.tsx:227` (`grid-cols-[1fr_2fr]`), `ui/alert.tsx:9` (`grid-cols-[calc(var(--spacing)*4)_1fr]`), `ui/table.tsx:21`; `queue-today-card.tsx:28` memakai `text-[length:--spacing(8)]`. **Notasi yang berlaku (aturan penulisan token dan kelas tata letak):** nilai ditulis berbasis skala atau rumus (`--spacing(N)`, kelas skala Tailwind, `calc()` dari token) dan dipakai konsisten; **bila ada kelas grid standar yang setara, pakai kelas standar**; token bernama hanya bila tidak ada kelas skala setara. Perapian kode belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah), dan tidak memengaruhi nilai di berkas ini.
+Tulis nilai berbasis skala atau rumus, misalnya `--spacing(N)`, kelas skala Tailwind atau `calc()` dari token. Pakai kelas grid standar bila tata letaknya setara. Pakai token bernama bila ukuran yang harus dipertahankan tidak memiliki padanan skala.
+
+- Alert memakai dua kolom `grid-cols-[--spacing(4)_1fr]` (`ui/alert.tsx:9`).
+- Tabel memakai `grid-cols-[minmax(0,1fr)_auto]` (`ui/table.tsx:21`). Susunan kolom fleksibel dan kolom selebar isinya tidak memiliki kelas standar yang setara. Penjaganya `ui/table.test.tsx:135`.
+- Ukuran teks kartu antrean memakai `text-[length:--spacing(8)]` (`queue-today-card.tsx:28`).
+- Pekerjaan grid panel kalender dan odontogram yang tersisa tercatat di [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 
 ### 14.3 Odontogram
 
@@ -88,7 +90,7 @@ Isi, teks dan kolom tiap PDF dimiliki domain pemilik: ringkasan kunjungan di [..
 | Hal | Rujukan |
 |---|---|
 | Ambang container odontogram 17,5 rem | [OQ-120](../09-open-items.md#oq-120); §13 |
-| Perapian ukuran arbitrer kit, grid arbitrer, jeda animasi odontogram: belum diterapkan di kode; pekerjaan terpisah | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §14 |
+| Grid panel kalender dan odontogram, jeda animasi odontogram | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah), §14 |
 
 ## Keputusan & alasan
 
@@ -98,9 +100,10 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-261 — gerak odontogram mengikuti `prefers-reduced-motion`; nilai tetap berupa token atau konstanta bernama; nilai hasil hitung geometri atau urutan animasi boleh lewat `style`. Alasan: gerak berkurang mengikuti eksperimen tampilan yang disetujui user; alasan untuk pengecualian `style` tidak tertulis.
 - D-278 — `style` boleh memuat `fill`, `opacity`, `height` dan `strokeWidth` hasil hitungan atau data odontogram; alasan tidak tertulis selain nilai berasal dari data atau ukuran terukur.
 - D-220 (butir 7), D-228 — warna kondisi gigi di odontogram berasal dari data kondisi lewat `--condition-color` dan `fill` (§13); alasan tidak tertulis.
-- D-423 — ukuran arbitrer di komponen kit (tooltip, checkbox, select, dropdown-menu, sidebar) diganti skala setara; bila cek visual menuntut ukuran tetap, dijadikan token bernama (pekerjaan kode terpisah); alasan tidak tertulis.
+- D-423 — Ukuran arbitrer kit memakai skala setara atau token bernama bila pemeriksaan visual menuntut ukuran tetap.
 - D-424 — kontrak cetak PDF netral dan bersama sesuai kedua PDF yang ada; alasan tidak tertulis.
 - D-425 — transisi tinggi odontogram akan memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan kode terpisah); alasan tidak tertulis.
 - D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara; alasan tidak tertulis.
 - D-449 — bayangan 1 px dan rumus jarak grafik gigi akan memakai token resmi (pekerjaan kode terpisah); ambang lebar panel tetap keputusan tersendiri ([OQ-120](../09-open-items.md#oq-120)); alasan tidak tertulis.
 - D-450 — nilai cadangan 5 px, jeda animasi 420/480/600 ms dan rumus turunan dicatat sesuai kode (§14.3); alasan tidak tertulis.
+- D-1080 — Token `--radius-checkbox` bernilai 4 px. `rounded-sm` di proyek bernilai 8 px sehingga skala tema memerlukan token tersendiri untuk mempertahankan radius kotak centang.

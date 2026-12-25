@@ -36,7 +36,7 @@ Sumber gutter dan padding lembar: `layouts/app/app-sidebar-layout.tsx` (`px-2 md
 | Tombol ikon | 40×40 px | 44×44 px |
 | Baris tabel satu baris | 48 px mulai 768 px (`ui/table`, sel `md:h-12`) | di bawah 768 px menjadi daftar dua baris, tinggi **minimal 64 px** (`min-h-16`); **diukur pada baris (`tr`)**, bukan pada tautan atau tombol di dalamnya |
 | Tombol aksi di baris tabel | 32 px mulai 768 px (`h-11 md:h-8`) | 44 px |
-| Sel kalender pemilih tanggal | 36 px (`--cell-size` = `--spacing(9)`, `components/ui/calendar.tsx:32`), di bawah tinggi kontrol 40 px tetapi ≥24 px (WCAG 2.2 AA 2.5.8) | 44 px (`--spacing(11)`) |
+| Sel kalender pemilih tanggal | 36 px (`--cell-size` = `--spacing(9)`, `components/ui/calendar.tsx:33`), di bawah tinggi kontrol 40 px tetapi ≥24 px (WCAG 2.2 AA 2.5.8) | 44 px (`--spacing(11)`) |
 | Tombol paginasi (`data-table-pagination`, `ICON_BUTTON_CLASS`) | 32 px mulai 768 px (`md:size-8`) | 44 px (`size-11`) |
 | Pemilih "Baris per halaman" (`data-table-per-page`) | 40 px (tinggi bawaan kit Select, `md:data-[size=default]:h-10`) | 44 px (`data-[size=default]:h-11`) |
 | Baris daftar dua baris (ikon, judul, deskripsi) | 64–72 px | 64–72 px |
@@ -56,6 +56,7 @@ Radius bertingkat turun dari wadah ke isi. Nilai dasar: `--radius: 12px` (`app.c
 | `rounded-xl` (bawaan Tailwind) | 12 px | Tombol `default` (`ui/button`); sama dengan `rounded-lg`; untuk kode baru pakai `rounded-lg` |
 | `--radius-md` (`rounded-md`) | 10 px | Input, select, tombol `sm`/`lg`, wadah menu dropdown dan daftar pilihan |
 | `--radius-sm` (`rounded-sm`) | 8 px | Item di menu dropdown dan daftar pilihan |
+| `--radius-checkbox` (`rounded-checkbox`) | 4 px | Kotak centang |
 | `rounded-full` | 9999 px | Badge, chip, tab pil, avatar, pil dan tombol bulat |
 
 **Istilah dokumen → kelas:** "radius kontrol" di dokumen komponen dibaca sebagai radius tombol/isian di tabel di atas (12 px tombol `default`, 10 px input/select), "radius kartu" = `rounded-2xl` 16 px, "lembar" = `--radius-sheet` / `rounded-3xl`. Tidak ada variabel CSS bernama `--radius-card`, `--radius-control` atau `--radius-chip`.
@@ -70,7 +71,7 @@ Semua ukuran dari skala spasi Tailwind (kelipatan 4 px); aturan muat, tinggi tia
 
 | Token / kelas | Nilai | Pemakaian |
 |---|---|---|
-| `--calendar-hour-height` | `--spacing(20)` = **80 px** per jam (`resources/css/app.css:249`; padanan JS `CALENDAR_HOUR_PX` = 80 di `calendar-geometry.ts`) | Tinggi satu jam di sumbu; **skala tetap, satu-satunya skala** untuk pita, garis jam dan garis waktu; sekitar 8 jam terlihat di 1440×900 |
+| `--calendar-hour-height` | `--spacing(20)` = **80 px** per jam (`resources/css/app.css:250`; padanan JS `CALENDAR_HOUR_PX` = 80 di `calendar-geometry.ts`) | Tinggi satu jam di sumbu; **skala tetap, satu-satunya skala** untuk pita, garis jam dan garis waktu; sekitar 8 jam terlihat di 1440×900 |
 | `--slot-top`, `--slot-height` | hasil `menit × --calendar-hour-height ÷ 60`, ditulis lewat `style` | Posisi dan tinggi blok sesi, blok Tidak tersedia, blok Cuti dan garis waktu sekarang. Satu-satunya nilai yang boleh lewat `style` di kalender (selain `transform`/`transition` dari `@dnd-kit`); tidak ada warna atau ukuran mentah ([../05-code-style-react.md](../05-code-style-react.md) §4.4 Atribut `style`) |
 | Lebar kolom sumbu jam | `w-14` (56 px) | Label jam 12 px `--muted-foreground` `tabular-nums` ("08.00") rata kanan |
 | Lebar minimum kolom dokter | `min-w-64` (256 px) | Di bawah itu bingkai kalender bergulir mendatar; kolom sumbu jam menempel |
@@ -90,7 +91,7 @@ Semua ukuran dari skala spasi Tailwind (kelipatan 4 px); aturan muat, tinggi tia
 |---|---|---|
 | `--motion-panel-duration` | 300 ms | Masuk, geser dan tutup panel bertumpuk |
 | `--motion-panel-ease` | `cubic-bezier(0.22, 1, 0.36, 1)` | Kurva keluar-lembut (nilai sama dengan `--odo-ease-enter` §13, tetapi token sendiri agar kalender tidak bergantung pada `odontogram.css`) |
-| `--motion-step-duration` | 150 ms | Pergantian langkah wizard: **setengah** `--motion-panel-duration`, karena pergantian terdiri dari fade keluar lalu fade masuk (2 × 150 ms = 300 ms; batas ≤ 0,5 detik). Dipakai `exam-wizard-panel` lewat `duration-(--motion-step-duration)`; geser panel tetap memakai `--motion-panel-duration`. `resources/css/app.css:251`, penjaga `resources/js/lib/design-tokens.test.tsx:234–235` |
+| `--motion-step-duration` | 150 ms | Pergantian langkah wizard: **setengah** `--motion-panel-duration`, karena pergantian terdiri dari fade keluar lalu fade masuk (2 × 150 ms = 300 ms; batas ≤ 0,5 detik). Dipakai `exam-wizard-panel` lewat `duration-(--motion-step-duration)`; geser panel tetap memakai `--motion-panel-duration`. `resources/css/app.css:252`, penjaga `resources/js/lib/design-tokens.test.tsx:234–235` |
 | `--motion-stepper-duration` | **200 ms** | Crossfade lingkaran stepper (latar, border, warna ikon), centang tergambar (`stroke-dashoffset`) dan `scale` 0,92→1 lingkaran aktif; kurva `--motion-panel-ease` |
 | `--motion-stepper-fill` | **300 ms** = alias `var(--motion-panel-duration)` | Pengisian garis penghubung stepper (`scaleX` 0→1, `origin-left`); kurva `--motion-panel-ease`. Total gerak "Lanjut" sekitar 450 ms dengan jeda antar-bagian |
 | `--motion-drop-duration` | **200 ms** = alias `var(--motion-stepper-duration)` | Kotak kembali ke asal saat drag dibatalkan atau dilepas di tujuan terlarang, dan `dropAnimation` `DragOverlay`; kurva `--motion-panel-ease` |
