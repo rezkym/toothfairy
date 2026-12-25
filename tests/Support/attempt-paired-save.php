@@ -1,15 +1,27 @@
 <?php
 
+use App\Actions\Admin\ChangeInactiveUserPhone;
 use App\Actions\Admin\UpdateDoctorBranches;
 use App\Actions\Admin\UpdateDoctorBranchStatus;
+use App\Actions\Appointments\CreateOnlineAppointment;
 use App\Actions\Assistants\AcceptAssistantInvite;
 use App\Actions\Assistants\CompleteAssignmentOnboarding;
 use App\Actions\Assistants\CreateAssistantInvite;
 use App\Actions\Assistants\RevokeAssignment;
+use App\Actions\Auth\ChangePhone;
+use App\Actions\Auth\ChangeProfileName;
+use App\Actions\Patients\AddFamilyMember;
+use App\Actions\Periodontal\SetPatientDentition;
+use App\Actions\Schedules\UpdateSession;
+use App\Enums\Dentition;
+use App\Models\AppointmentSession;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
+use App\Models\Patient;
 use App\Models\User;
+use App\Models\Visit;
+use App\Support\WhatsappSendChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Console\Kernel;
@@ -83,6 +95,13 @@ try {
         'create-invite' => app(CreateAssistantInvite::class)->handle($data, $actor),
         'practice-status' => app(UpdateDoctorBranchStatus::class)->handle(Doctor::findOrFail($data['doctor_id']), Branch::findOrFail($data['branch_id']), false, $actor),
         'revoke-assignment' => app(RevokeAssignment::class)->handle(DoctorAssistantAssignment::findOrFail($data['assignment_id']), $actor),
+        'change-name' => app(ChangeProfileName::class)->handle($actor, $data['name']),
+        'change-phone' => app(ChangePhone::class)->handle($actor, $data['phone']),
+        'inactive-phone' => app(ChangeInactiveUserPhone::class)->handle(User::findOrFail($data['user_id']), $data['phone'], 'Uji', $actor),
+        'online-booking' => app(CreateOnlineAppointment::class)->handle($actor, Patient::findOrFail($data['patient_id']), AppointmentSession::findOrFail($data['session_id'])),
+        'add-family' => app(AddFamilyMember::class)->handle(User::findOrFail($data['user_id']), $data['attributes'], $actor, AppointmentSession::findOrFail($data['session_id'])),
+        'set-dentition' => app(SetPatientDentition::class)->handle(Visit::findOrFail($data['visit_id']), Dentition::from($data['dentition']), $actor),
+        'shift-session' => app(UpdateSession::class)->handle(AppointmentSession::findOrFail($data['session_id']), ['start_time' => '15:00', 'end_time' => '16:00'], $actor, fn (): WhatsappSendChoice => new WhatsappSendChoice(false, null)),
     };
     $accepted = true;
 } catch (ValidationException $exception) {
