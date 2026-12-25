@@ -161,17 +161,17 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 | PK-44.13 | Masa simpan Pengiriman WhatsApp | WhatsApp dan notifikasi | G5 | G5-masa-simpan | PK-44.5 | di staging |
 | PK-44.14 | Dokumen setup, env, dan compose | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
 | PK-45 | Pemberitahuan WhatsApp jadwal mundur (teks pesan satu pola dengan PK-44.9) | WhatsApp dan notifikasi | G5 | G5-jadwal-mundur | PK-30, PK-44.8, PK-44.4 (PK-44.2 ikut), PK-44.9, PK-44.11, PK-14 | di staging |
-| PK-46 | Hapus primitif paginasi tak terpakai (digabung dengan PK-47) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-47 | Hapus varian Badge dan SidebarRail (digabung dengan PK-46) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-48 | Ukuran arbitrer kit diganti token | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-46 | Hapus primitif paginasi tak terpakai (digabung dengan PK-47) | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
+| PK-47 | Hapus varian Badge dan SidebarRail (digabung dengan PK-46) | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
+| PK-48 | Ukuran arbitrer kit diganti token | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
 | PK-49 | Nama transisi tinggi odontogram (digabung dengan PK-52) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-50a | Grid arbitrer di kit alert dan table | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-50a | Grid arbitrer di kit alert dan table | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
 | PK-50b | Grid arbitrer di odontogram | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-50c | Grid panel walk-in dan penjaga token panels | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-51 | Hapus cadangan nama Laravel ganda | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-51 | Hapus cadangan nama Laravel ganda | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
 | PK-52 | Bayangan dan jarak gigi memakai token (digabung dengan PK-49) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-53 | Konstanta piksel kalender tahap 1 | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
 | PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-57 | Seeder patuh aturan dan isi ulang basis data | Desain dan engineering | Terakhir | ditetapkan sebelum gelombang dimulai | PK-15, PK-58, PK-22, PK-24, PK-31 | belum |

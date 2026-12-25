@@ -313,7 +313,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-469 — zona waktu aplikasi langsung UTC di `config/app.php` (`APP_TIMEZONE` tidak dipakai), jam sesi memakai zona cabang, pembersihan memakai zona klinik, dan peta folder serta contoh kelas milik [02-architecture.md](02-architecture.md) §Struktur folder (alasan tidak tertulis di sumber).
 - D-475 — tempat pasien Tidak Hadir dikembalikan ke kuota dan petugas boleh memulihkan melebihi kuota dengan peringatan; diterapkan D-639 dan D-640, rujukannya di [05-code-style-laravel.md](05-code-style-laravel.md) §3.10 (alasan tidak tertulis di sumber).
 - D-473 — dokumen mengikuti keadaan aplikasi (mis. skala kalender 80 px, bukan 96 px) dan aturan yang masih berlaku dari keputusan lama dibawa; ambang inspector odontogram 17,5 rem diputuskan terpisah.
-- D-468 — format bulan pendek dipusatkan di `format-date.ts` (kode terpisah, tampilan tetap); sumber dilebur ditautkan per topik.
+- D-468 — format bulan pendek dipusatkan di `format-date.ts` (tampilan tetap); sumber dilebur ditautkan per topik.
 - D-549 — rujukan dokumen di komentar dan judul test memakai path berkas lengkap dan bagiannya (§1.4), karena nomor pendek berpindah arti saat dokumen dinomori ulang, sedangkan nama berkas lengkap akan putus terang-terangan.
 - D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch, serta tangani penghapusan `inspire` dan koreksi komentar PHPStan dalam pekerjaan kode terpisah.
 
@@ -348,9 +348,9 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-389 — aturan pindah jadwal, pengganti menunggu, dan syarat setujui sesi dipusatkan satu konstanta, relasi, dan method; pengecualian `setInterval` kalender dicatat.
 - D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara, agar peninjau tidak menganggap semua tanda kurung siku melanggar.
 - D-420 — penghapusan primitif paginasi tanpa pemakai dan test khususnya mencegah pola navigasi yang sudah ditinggalkan masuk ke tabel baru.
-- D-422 — varian dan ekspor kit yang terbukti tidak terpakai dihapus; varian bawaan Badge tetap (pekerjaan terpisah).
+- D-422 — varian dan ekspor kit yang terbukti tidak terpakai dihapus; varian bawaan Badge tetap.
 - D-532 — varian Button `secondary` dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal); sisa D-422 tetap.
-- D-423 — ukuran arbitrer kit diganti skala setara, atau token bernama bila cek visual menuntut ukuran tetap (pekerjaan terpisah).
+- D-423 — ukuran arbitrer kit diganti skala setara, atau token bernama bila cek visual menuntut ukuran tetap; ukuran lain di `sidebar.tsx` menunggu [OQ-154](09-open-items.md#oq-154).
 - D-425 — transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan terpisah).
 - D-449 — bayangan 1 px dan rumus jarak grafik gigi dirapikan memakai token resmi (pekerjaan terpisah); D-450 — nilai cadangan, jeda animasi, dan rumus turunan dicatat sesuai kode di dokumen token.
 - D-454 — konstanta piksel kalender dirapikan bertahap: kelipatan 4 dari token tanpa ubah perilaku, lalu pengukuran teks DOM setelah user setuju.

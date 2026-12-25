@@ -137,19 +137,15 @@ Item Administrasi dan Laporan hanya memeriksa hak pada `auth.user.permissions`. 
 | `NavMain` (diekspor); `NavLeafItem`, `NavParentItem`, `NavChildItem`, `NavBadge` (internal) | `components/nav-main.tsx` | Merender satu grup: item biasa, induk dengan anak, anak, badge; mengelola state buka/tutup induk dan badge gabungan |
 | `useNavGroups`, `nest` | `components/nav-groups.ts` | Menyusun grup dan induk-anak dari peran dan hak pengguna |
 | `NavLeaf`, `NavParent`, `NavEntry` (tipe) | `components/nav-main.tsx` | Item biasa; induk (`children`, `href` opsional); gabungan keduanya |
-| `SidebarRail` | `components/ui/sidebar.tsx` | Ada di berkas kit tetapi tidak dipakai di aplikasi; rencana pencopotan bersama bagian kit lain yang tidak terpakai |
 
 - Induk berisi dua kontrol terpisah: tautan ke halamannya (`SidebarMenuButton` `asChild` + `Link`) dan tombol chevron (`SidebarMenuAction`). Induk tanpa hak halaman memakai `SidebarMenuButton` sebagai `button` (`aria-expanded`) dan chevron keluar dari urutan Tab.
 - Anak hanya dirender saat induk terbuka; saat sidebar diciutkan, anak, chevron dan badge disembunyikan lewat `group-data-[collapsible=icon]:hidden`.
 - State buka/tutup induk ada di komponen (`useState`), awalnya mengikuti item aktif; tidak ada cookie atau paket baru.
 - State yang wajib ada: default, hover (`--sidebar-hover`), fokus keyboard, aktif, diciutkan (rail), terbuka/tertutup (induk). Teks label dan aksesibilitas menu bersarang: [05-ux-writing.md](05-ux-writing.md) dan [06-accessibility.md](06-accessibility.md).
-- Pencopotan bagian kit yang terbukti tidak terpakai (varian `secondary`, `destructive`, `outline` `Badge`; `SidebarRail`) dan test khususnya dikerjakan sebagai pekerjaan kode terpisah (keadaan kode: `components/ui/sidebar.tsx`, `components/ui/badge.tsx`); varian bawaan `Badge` tetap. Varian `secondary` `Button` dipertahankan: [04-components/01-buttons-forms.md](04-components/01-buttons-forms.md) §1 Varian kit yang tak terpakai. Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 
 ## Hal terbuka
 
-| Hal | Rujukan |
-|---|---|
-| Pencopotan bagian kit tak terpakai (Badge secondary/destructive/outline, SidebarRail) | pekerjaan kode terpisah, [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §2.1 Komponen sidebar |
+Ukuran pada `ui/sidebar.tsx:240,249,250,253` tidak diganti: belum diputuskan apakah masuk lingkup aturan ukuran kit. Pertanyaannya ada di [Tombol dan form](04-components/01-buttons-forms.md#hal-terbuka) ([OQ-154](../09-open-items.md#oq-154)).
 
 ## Keputusan & alasan
 
@@ -169,7 +165,7 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-259 — menu dikurangi dengan menu bersarang (pasangan topik jadi anak dari satu induk di sidebar, bukan tab di halaman); alasan: agar pengguna tidak kewalahan oleh banyak menu (D-256).
 - D-262 — pohon menu bersarang final, tombol "Pengaturan akun" dan "Keluar" di bawah sidebar dihapus, judul grup berisi satu item disembunyikan, badge gabungan di induk tertutup; alasan: mengurangi menu ganda dan pilihan.
 - D-266 — dokter murni tidak punya "Daftar walk-in" (syarat `can_walk_in`); alasan tidak tertulis di sini.
-- D-422 — bagian kit yang terbukti tak terpakai (Badge secondary/destructive/outline, SidebarRail) akan dicopot beserta test khususnya; varian bawaan Badge tetap. Alasan: terbukti tidak terpakai; pekerjaan kode terpisah.
+- D-422 — bagian kit yang terbukti tak terpakai (Badge secondary/destructive/outline, SidebarRail) dihapus beserta test khususnya; varian bawaan Badge tetap. Alasan: terbukti tidak terpakai.
 - D-532 — varian Button secondary dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal).
 - D-440 — arah user: Admin cabang "seharusnya boleh melakukan apa pun di sistem cabangnya"; dirinci di D-546 dan diterapkan di kode (D-627, D-628) tanpa menu baru; satu-satunya perubahan menu Admin cabang adalah "Pengaturan sistem" tanpa anak (D-625; untuk WhatsApp ada aturan: D-481). Diubah D-891.
 - D-625 — Admin cabang melihat "Pengaturan sistem" tanpa anak karena halamannya memuat seksi kuota cabangnya; keputusan lengkap di [../domains/03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md) §7; alasan: Admin cabang mengatur kuota cabangnya sendiri. Diubah D-891.

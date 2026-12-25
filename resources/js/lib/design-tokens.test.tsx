@@ -120,6 +120,7 @@ describe('D-252: token tema dan CSS odontogram terpisah', () => {
         expect(tokens.get('--background')).toBe('#dbe2da');
         expect(tokens.get('--primary')).toBe('#c94500');
         expect(tokens.get('--radius')).toBe('12px');
+        expect(appCss).toMatch(/--radius-checkbox:\s*4px;/);
         expect(tokens.get('--sidebar')).toBe('transparent');
 
         for (const name of [

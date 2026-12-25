@@ -19,7 +19,7 @@ const toneClasses: Record<BadgeTone, string[]> = {
 };
 
 const tones = Object.keys(toneClasses) as BadgeTone[];
-const variants = ['default', 'secondary', 'destructive', 'outline'] as const;
+const variants = ['default'] as const;
 
 describe('Badge tone (D-37, design/04-components/02-cards-alerts-badges.md §7)', () => {
     it.each(tones)('tone %s menampilkan teks label', (tone) => {
