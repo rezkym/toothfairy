@@ -4,6 +4,8 @@ use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\User;
 
+require_once __DIR__.'/ExpandableTextHelpers.php';
+
 /**
  * PK-15, domains/02-access-organization/ui.md §2.1, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, design/03-layout-navigation.md §6,
  * pola K1 di 06-testing-pola-browser.md: satu menu titik tiga per baris (butir "Ubah" dan "Jam buka", seperti tabel Dokter dan Pengguna) tidak boleh menyempitkan nama cabang
@@ -54,31 +56,13 @@ it('PK-15, ui.md §2.1: nama cabang pendek tetap utuh per kata dengan satu menu 
     }
 });
 
-const BRANCH_BUTTON_POSITION_FRAMES = <<<'JS'
-(id) => new Promise((resolve) => {
-    const seen = new Set();
-    let frames = 0;
-    const tick = () => {
-        const box = document.querySelector(`[data-test="branch-${id}-menu"]`).getBoundingClientRect();
-        seen.add([Math.round(box.x * 10), Math.round(box.y * 10), Math.round(box.width * 10), Math.round(box.height * 10)].join(','));
-
-        if (++frames < 40) {
-            requestAnimationFrame(tick);
-        } else {
-            resolve([...seen]);
-        }
-    };
-    tick();
-})
-JS;
-
 it('PK-15, design/04-components/03-tables-lists.md §Tabel: pemicu menu aksi tidak bergeser antar frame untuk nama panjang dan alamat sedang di 390/768/1440', function () {
     $clinic = Clinic::factory()->create();
     $branch = Branch::factory()->create([
         'clinic_id' => $clinic->id,
         'name' => str_repeat('Cabang Nama Sangat Panjang ', 2),
-        // Alamat sedang (44 huruf): di 768 px tepat di batas dua baris, tempat tombol "Tampilkan selengkapnya" muncul dan hilang.
-        'address' => 'Jalan Merdeka Raya Nomor 12 Kota Padang Jala',
+        // Alamat di batas dua baris kolom Alamat pada 768 px, tempat tombol "Tampilkan selengkapnya" muncul dan hilang.
+        'address' => 'Jalan Merdeka Raya Nomor 12 Kelurahan Pasar Kota Sumatera Kalumbuk',
         'timezone' => 'Asia/Jakarta',
     ]);
     $admin = User::factory()->withCurrentConsent()->create();
@@ -89,6 +73,10 @@ it('PK-15, design/04-components/03-tables-lists.md §Tabel: pemicu menu aksi tid
     foreach ([390, 768, 1440] as $width) {
         $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("@branch-{$branch->id}-menu");
 
-        expect($page->script('() => ('.BRANCH_BUTTON_POSITION_FRAMES.")({$branch->id})"))->toHaveCount(1, "lebar {$width}: posisi pemicu menu berganti antar frame");
+        expect(expandableTextPositions($page, "[data-test=\"branch-{$branch->id}-menu\"]"))->toHaveCount(1, "lebar {$width}: posisi pemicu menu berganti antar frame");
+
+        if ($width === 768) {
+            expect(expandableTextLines($page, "[data-test=\"branch-{$branch->id}\"] td:nth-child(2) p.break-words"))->toBe([3, 2], "lebar {$width}: alamat bukan di batas dua baris");
+        }
     }
 });

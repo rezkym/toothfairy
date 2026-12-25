@@ -163,7 +163,9 @@ describe('UserAccessSheet — cabang Admin (D-244)', () => {
         );
         expect(error.closest('p')?.getAttribute('id')).toBe('branch_ids-error');
         const first = screen.getByLabelText('Cabang Alpha');
-        expect(first.getAttribute('aria-describedby')).toBe('branch_ids-error');
+        expect(first.getAttribute('aria-describedby')).toBe(
+            'branch_ids-error branch_ids-help',
+        );
         expect(first.getAttribute('aria-invalid')).toBe('true');
     });
 

@@ -15,7 +15,11 @@ import {
 } from 'vite-plus/test';
 
 import { UserAccessSheet } from '@/components/admin/user-access-sheet';
-import type { AdminUser, RoleOption } from '@/components/admin/user-options';
+import type {
+    AdminBranch,
+    AdminUser,
+    RoleOption,
+} from '@/components/admin/user-options';
 
 const put = vi.hoisted(() => vi.fn());
 
@@ -78,17 +82,35 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function renderSheet(target: AdminUser = user()) {
+function renderSheet(
+    target: AdminUser = user(),
+    branchOptions: AdminBranch[] = [],
+) {
     return render(
         <UserAccessSheet
             user={target}
             roleOptions={ROLE_OPTIONS}
-            branchOptions={[]}
+            branchOptions={branchOptions}
             open
             onOpenChange={onOpenChange}
             onCloseAutoFocus={() => {}}
         />,
     );
+}
+
+function describedBy(label: string): string | null {
+    return screen.getByLabelText(label).getAttribute('aria-describedby');
+}
+
+/** Id yang menunjuk elemen yang tidak ada membuat keterangan hilang tanpa terlihat. */
+function expectDescriptionsExist() {
+    const ids = [...document.querySelectorAll('[aria-describedby]')].flatMap(
+        (element) => element.getAttribute('aria-describedby')!.split(' '),
+    );
+
+    for (const id of ids) {
+        expect(document.getElementById(id), id).not.toBeNull();
+    }
 }
 
 function submit() {
@@ -287,5 +309,78 @@ describe('UserAccessSheet (D-213, D-214 c)', () => {
         });
 
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    // Harapan: design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis (alasan terkunci dan bantuan
+    // cabang dibacakan lewat `aria-describedby`; galat lalu bantuan).
+    const DOCTOR = user({
+        roles: [
+            { name: 'doctor', label: 'Dokter' },
+            { name: 'assistant', label: 'Asisten' },
+        ],
+    });
+    const ACTIVE_BRANCHES: AdminBranch[] = [
+        { id: 1, name: 'Cabang Utara' },
+        { id: 2, name: 'Cabang Selatan' },
+    ];
+    const INACTIVE_BRANCH: AdminBranch = { id: 3, name: 'Cabang Lama' };
+
+    function admin(branches: AdminBranch[]): AdminUser {
+        return user({
+            roles: [{ name: 'admin', label: 'Admin' }],
+            branches,
+        });
+    }
+
+    it('PK-63: kotak role terkunci membacakan alasannya, kotak lain tidak menunjuk apa pun', () => {
+        renderSheet(DOCTOR);
+
+        expect(describedBy('Dokter')).toBe('roles-help');
+        expect(describedBy('Asisten')).toBeNull();
+        expectDescriptionsExist();
+    });
+
+    it('PK-63: galat roles pada kotak terkunci dibacakan sebelum alasannya', () => {
+        renderSheet(DOCTOR);
+        submit();
+
+        act(() => {
+            lastOptions().onStart();
+            lastOptions().onError({ roles: 'Peran tidak valid.' });
+            lastOptions().onFinish();
+        });
+
+        expect(describedBy('Dokter')).toBe('roles-error roles-help');
+        expectDescriptionsExist();
+    });
+
+    it('PK-63: tiap cabang aktif membacakan bantuan cabang, cabang nonaktif membacakan alasan terkunci', () => {
+        renderSheet(
+            admin([ACTIVE_BRANCHES[0], INACTIVE_BRANCH]),
+            ACTIVE_BRANCHES,
+        );
+
+        expect(describedBy('Cabang Utara')).toBe('branch_ids-help');
+        expect(describedBy('Cabang Selatan')).toBe('branch_ids-help');
+        expect(describedBy('Cabang Lama (nonaktif)')).toBe(
+            'branch_ids-locked-help',
+        );
+        expectDescriptionsExist();
+    });
+
+    it('PK-63: simpan Admin tanpa cabang aktif: galat lalu bantuan di tiap cabang', () => {
+        renderSheet(admin([INACTIVE_BRANCH]), ACTIVE_BRANCHES);
+        submit();
+
+        expect(put).not.toHaveBeenCalled();
+        for (const branch of ['Cabang Utara', 'Cabang Selatan']) {
+            expect(describedBy(branch)).toBe(
+                'branch_ids-error branch_ids-help',
+            );
+        }
+        expect(describedBy('Cabang Lama (nonaktif)')).toBe(
+            'branch_ids-error branch_ids-locked-help',
+        );
+        expectDescriptionsExist();
     });
 });
