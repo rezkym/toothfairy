@@ -66,7 +66,7 @@ Standar proyek adalah **WCAG 2.1 AA**. PRD §11.5 dan NFR-01 menjadi dasar pemer
 ## Gerak yang dikurangi
 
 - Animasi bawaan komponen boleh dipakai. Pembaruan angka dari polling tidak dianimasikan. Token gerak kalender ada di [02-design-tokens-ukuran.md](02-design-tokens-ukuran.md) §7.5 Gerak panel bertumpuk dan stepper kalender.
-- Odontogram mengikuti `prefers-reduced-motion` pada CSS dan transisi antartampilan. Panel bertumpuk, stepper wizard, hantu seret, dan gerak pengembalian kartu kalender mengikuti preferensi yang sama. Lihat `resources/css/odontogram.css:688`, `resources/js/components/odontogram/odontogram-transition.ts:17–25`, `resources/js/components/assistant-calendar/panels/panel-layer.tsx:37`, `panels/exam-stepper.tsx:55–62`, dan `calendar-drag.ts:216–220` dalam folder kalender.
+- Odontogram mengikuti `prefers-reduced-motion` pada CSS dan transisi antartampilan. Panel bertumpuk, stepper wizard, hantu seret, dan gerak pengembalian kartu kalender mengikuti preferensi yang sama. Lihat `resources/css/odontogram.css:703`, `resources/js/components/odontogram/odontogram-transition.ts:17–25`, `resources/js/components/assistant-calendar/panels/panel-layer.tsx:37`, `panels/exam-stepper.tsx:55–62`, dan `calendar-drag.ts:216–220` dalam folder kalender.
 - Lottie Data Table kosong bersifat dekoratif dan diberi `aria-hidden`. Kalimat kosong tetap menyampaikan keadaan. Kode menjalankan animasi berulang secara otomatis tanpa cabang `prefers-reduced-motion` (`resources/js/components/data-table/data-table-empty-animation.tsx:7–12`). Lihat [04-data-table.md](04-components/04-data-table.md) §Keadaan kosong dan [05-ux-writing.md](05-ux-writing.md) §Keadaan kosong.
 
 ## Bahasa dan judul halaman
