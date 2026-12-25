@@ -61,7 +61,18 @@
 - **Teks.** “Tampilkan selengkapnya” saat terlipat dan “Tampilkan lebih sedikit” saat terbuka. `expandable-text.tsx:52–54` dan [Teks UI](../05-ux-writing.md) §Kata baku tindakan.
 - **Aksesibilitas.** Teks lengkap tetap di DOM. Tombol memakai `aria-expanded` dan `aria-controls` yang menunjuk id paragraf. `expandable-text.tsx:36–54`.
 - **Path kode.** `resources/js/components/expandable-text.tsx`.
-- **Test penjaga.** `resources/js/components/expandable-text.test.tsx:47–165` memeriksa pengukuran, buka-tutup, asosiasi ARIA, isi DOM, target sentuh dan fokus. Kestabilan tata letak hanya dapat dibuktikan di Browser (jsdom tidak punya lebar kolom): `tests/Browser/BranchManagementFlowTest.php`, test D-955 (posisi tombol ⋮ baris tetap selama 60 frame di 768, 800 dan 1024 untuk dua alamat tetap yang mendekati batas dua baris, lalu menu Ubah membuka sheet).
+- **Test penjaga.** `resources/js/components/expandable-text.test.tsx:47–165` memeriksa pengukuran, buka-tutup, asosiasi ARIA, isi DOM, target sentuh dan fokus. Kestabilan tata letak hanya dapat dibuktikan di Browser (jsdom tidak punya lebar kolom), dengan [pembantu ukur](../../06-testing-pola-browser.md#teks-panjang-di-daftar). Test di bawah ada di `tests/Browser/`. Kolom "Terbukti goyang" menyebut lebar tempat test terbukti menangkap goyang bila perbaikan D-955 dicabut, jadi lebar di kolom itu tidak boleh dibuang dari test. Lebar lain tidak terbukti: tetap diam walau perbaikannya dicabut, atau, pada test D-955 di 800 px, goyangnya hanya terukur di Mac dan di mesin CI alamatnya tidak berada di batas dua baris.
+
+| Daftar | Berkas test | Diperiksa (px) | Terbukti goyang (px) |
+|---|---|---|---|
+| Cabang, menu baris lalu sheet Ubah (test D-955, dua alamat; syarat batas di 768) | `BranchManagementFlowTest.php` | 768, 800, 1024 | 768 |
+| Cabang, menu baris (syarat batas di 768) | `BranchTableActionsLayoutTest.php` | 390, 768, 1440 | 768 |
+| Permintaan perubahan, kolom Pasien | `StaffChangeRequestsIndexTest.php` | 768, 800, 1024 | 768 |
+| Pengecualian jadwal, dengan kolom Dokter | `ScheduleManagementFlowTest.php` | 768, 800, 1024 | 768, 800 |
+| Permintaan delegasi, tampilan dokter | `StaffDelegationsIndexTest.php` | 768, 800, 1024 | 768, 800, 1024 |
+| Permintaan delegasi, tampilan asisten | `AssistantDelegationsIndexTest.php` | 768, 800, 1024 | 768 |
+| Kontrol di halaman pasien petugas | `StaffPatientShowTest.php` | 768, 800, 1024 | 768, 1024 |
+| Kontrol sisi pasien | `PatientFollowUpsTest.php` | 768, 800, 1024 | 768, 800, 1024 |
 
 ## Hal terbuka
 
