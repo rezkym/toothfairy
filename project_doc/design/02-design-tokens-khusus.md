@@ -41,7 +41,7 @@ Bagian ini mencatat nilai di kode yang bukan token resmi supaya tidak dianggap k
 | `components/ui/checkbox.tsx:15` | `rounded-checkbox`. Nilai ada di [Radius](02-design-tokens-ukuran.md#73-radius) |
 | `components/ui/select.tsx:69`, `components/ui/dropdown-menu.tsx:43,231` | Lebar minimum `min-w-32` |
 
-Ukuran pada `ui/dialog.tsx:58`, `ui/select.tsx:91` dan `ui/sidebar.tsx:240,249,250,253` tercatat di [OQ-154](../09-open-items.md#oq-154).
+Ukuran pada `ui/dialog.tsx:58`, `ui/select.tsx:91` dan `ui/sidebar.tsx:240,249,250,253` tidak diganti: belum diputuskan apakah masuk lingkup aturan ukuran kit. Pertanyaannya ada di [Tombol dan form](04-components/01-buttons-forms.md#hal-terbuka) ([OQ-154](../09-open-items.md#oq-154)).
 
 ### 14.2 Grid dengan nilai kolom arbitrer
 

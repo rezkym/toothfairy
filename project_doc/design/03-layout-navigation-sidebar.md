@@ -145,7 +145,7 @@ Item Administrasi dan Laporan hanya memeriksa hak pada `auth.user.permissions`. 
 
 ## Hal terbuka
 
-Ukuran arbitrer sidebar yang masih dibahas tercatat di [OQ-154](../09-open-items.md#oq-154).
+Ukuran pada `ui/sidebar.tsx:240,249,250,253` tidak diganti: belum diputuskan apakah masuk lingkup aturan ukuran kit. Pertanyaannya ada di [Tombol dan form](04-components/01-buttons-forms.md#hal-terbuka) ([OQ-154](../09-open-items.md#oq-154)).
 
 ## Keputusan & alasan
 

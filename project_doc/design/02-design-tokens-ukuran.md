@@ -57,6 +57,7 @@ Radius bertingkat turun dari wadah ke isi. Nilai dasar: `--radius: 12px` (`app.c
 | `--radius-md` (`rounded-md`) | 10 px | Input, select, tombol `sm`/`lg`, wadah menu dropdown dan daftar pilihan |
 | `--radius-sm` (`rounded-sm`) | 8 px | Item di menu dropdown dan daftar pilihan |
 | `--radius-checkbox` (`rounded-checkbox`) | 4 px | Kotak centang |
+| `rounded-xs` (bawaan Tailwind) | 2 px | Panah tooltip dan tombol tutup dialog (`ui/dialog.tsx:64`) |
 | `rounded-full` | 9999 px | Badge, chip, tab pil, avatar, pil dan tombol bulat |
 
 **Istilah dokumen → kelas:** "radius kontrol" di dokumen komponen dibaca sebagai radius tombol/isian di tabel di atas (12 px tombol `default`, 10 px input/select), "radius kartu" = `rounded-2xl` 16 px, "lembar" = `--radius-sheet` / `rounded-3xl`. Tidak ada variabel CSS bernama `--radius-card`, `--radius-control` atau `--radius-chip`.
@@ -91,7 +92,7 @@ Semua ukuran dari skala spasi Tailwind (kelipatan 4 px); aturan muat, tinggi tia
 |---|---|---|
 | `--motion-panel-duration` | 300 ms | Masuk, geser dan tutup panel bertumpuk |
 | `--motion-panel-ease` | `cubic-bezier(0.22, 1, 0.36, 1)` | Kurva keluar-lembut (nilai sama dengan `--odo-ease-enter` §13, tetapi token sendiri agar kalender tidak bergantung pada `odontogram.css`) |
-| `--motion-step-duration` | 150 ms | Pergantian langkah wizard: **setengah** `--motion-panel-duration`, karena pergantian terdiri dari fade keluar lalu fade masuk (2 × 150 ms = 300 ms; batas ≤ 0,5 detik). Dipakai `exam-wizard-panel` lewat `duration-(--motion-step-duration)`; geser panel tetap memakai `--motion-panel-duration`. `resources/css/app.css:252`, penjaga `resources/js/lib/design-tokens.test.tsx:234–235` |
+| `--motion-step-duration` | 150 ms | Pergantian langkah wizard: **setengah** `--motion-panel-duration`, karena pergantian terdiri dari fade keluar lalu fade masuk (2 × 150 ms = 300 ms; batas ≤ 0,5 detik). Dipakai `exam-wizard-panel` lewat `duration-(--motion-step-duration)`; geser panel tetap memakai `--motion-panel-duration`. `resources/css/app.css:252`, penjaga `resources/js/lib/design-tokens.test.tsx:235–236` |
 | `--motion-stepper-duration` | **200 ms** | Crossfade lingkaran stepper (latar, border, warna ikon), centang tergambar (`stroke-dashoffset`) dan `scale` 0,92→1 lingkaran aktif; kurva `--motion-panel-ease` |
 | `--motion-stepper-fill` | **300 ms** = alias `var(--motion-panel-duration)` | Pengisian garis penghubung stepper (`scaleX` 0→1, `origin-left`); kurva `--motion-panel-ease`. Total gerak "Lanjut" sekitar 450 ms dengan jeda antar-bagian |
 | `--motion-drop-duration` | **200 ms** = alias `var(--motion-stepper-duration)` | Kotak kembali ke asal saat drag dibatalkan atau dilepas di tujuan terlarang, dan `dropAnimation` `DragOverlay`; kurva `--motion-panel-ease` |

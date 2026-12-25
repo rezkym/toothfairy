@@ -374,7 +374,7 @@ Pemilih tanggal filter (`DatePickerFilter`, `DateRangeFilter`, dan Kalender) dim
 ## Hal terbuka
 
 - [OQ-153](../../09-open-items.md#oq-153): penyeragaman Input dan Textarea (placeholder, nonaktif, tinggi, radius); §3.
-- [OQ-154](../../09-open-items.md#oq-154): apakah dua nilai berbasis variabel Radix di `ui/select.tsx` masuk lingkup aturan ukuran arbitrer kit; §4.
+- [OQ-154](../../09-open-items.md#oq-154): apakah ukuran kit berikut masuk lingkup aturan ukuran arbitrer kit atau dikecualikan karena mengikuti elemen lain: dua nilai berbasis variabel Radix di `ui/select.tsx:91` (§4), `ui/dialog.tsx:58` (`max-w-[calc(100%-2rem)]` dan posisi 50%), serta `ui/sidebar.tsx:240,249,250,253`. Belum diputuskan.
 - Penggantian ukuran arbitrer kit: [pekerjaan kode terpisah](../../09-open-items.md#pekerjaan-kode-terpisah); §4, §6.
 
 ## Keputusan & alasan

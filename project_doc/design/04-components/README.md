@@ -123,7 +123,7 @@ Butir di bawah merujuk aturan dan keadaan tiap komponen. Pekerjaan kode yang mas
 
 - **Primitif paginasi kit.** Pembungkus `Pagination` dipakai untuk navigasi [Data Table](04-data-table.md#paginasi).
 - **Varian kit.** Pemakaian varian `secondary` pada Button dirinci di [Tombol dan form](01-buttons-forms.md#1-button). Varian bawaan Badge dan tone semantik dirinci di [Badge status](02-cards-alerts-badges.md#7-badge-status).
-- **Ukuran kit.** Padanan skala, radius Checkbox dan pengecualian ukuran dicatat di [Token khusus](../02-design-tokens-khusus.md#141-ukuran-kit). Ukuran yang mengikuti elemen lain masih dibahas di [OQ-154](../../09-open-items.md#oq-154).
+- **Ukuran kit.** Padanan skala, radius Checkbox dan pengecualian ukuran dicatat di [Token khusus](../02-design-tokens-khusus.md#141-ukuran-kit). Ukuran di dialog, Select dan sidebar yang mengikuti elemen lain belum diputuskan: [Tombol dan form](01-buttons-forms.md#hal-terbuka) ([OQ-154](../../09-open-items.md#oq-154)).
 - **Notasi token dan kelas tata letak.** Aturan: lihat bagian 4, butir notasi ukuran; bentuk berumus diganti kelas standar bila setara. Keadaan kode: tiga contoh di bagian 4 masih berumus.
 - **Keadaan kosong.** Aturan umum tanpa ilustrasi dengan satu pengecualian animasi Data Table: [05-overlays-feedback.md](05-overlays-feedback.md) §8.
 
