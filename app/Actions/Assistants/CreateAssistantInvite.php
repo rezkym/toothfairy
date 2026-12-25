@@ -23,8 +23,11 @@ class CreateAssistantInvite
      */
     public function handle(array $attributes, User $actor, ?Doctor $doctor = null): string
     {
-        return DB::transaction(function () use ($attributes, $actor, $doctor): string {
-            $doctor = $doctor === null ? $actor->doctor()->firstOrFail() : Doctor::query()->findOrFail($doctor->id);
+        $doctorId = ($doctor ?? $actor->doctor()->firstOrFail())->id;
+
+        return DB::transaction(function () use ($attributes, $actor, $doctorId): string {
+            // D-1065: kunci dokter sebelum praktik dan sebelum bacaan biasa membuka snapshot.
+            $doctor = Doctor::query()->sharedLock()->findOrFail($doctorId);
             $practice = DoctorBranch::query()->where('doctor_id', $doctor->id)
                 ->where('branch_id', $attributes['branch_id'])->lockForUpdate()->first();
             if (! $doctor->is_active || ! $practice?->is_active || ! $practice->branch()->where('is_active', true)->exists()) {

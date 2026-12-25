@@ -203,6 +203,8 @@ Skrip pendukung hanya ada di `tests/Support/`, tidak ikut kode produksi. Detail 
 | `DeadlockRetryTest.php` | tanpa skrip (galat deadlock dipicu sekali di proses test, tanpa transaksi test) | [06-clinical-records](domains/06-clinical-records/tests.md) |
 | `PatientNikUniqueMigrationTest.php` | tanpa skrip (migration dijalankan dari test; perintah ubah tabel MySQL langsung commit) | [01-auth-account](domains/01-auth-account/tests.md) |
 | `ParallelAppointmentLockOrderTest.php` | `attempt-appointment-lock-order.php` (urutan antarproses lewat berkas penanda dengan batas tunggu satu detik) | [04-booking](domains/04-booking/tests.md) |
+| `ParallelPracticeLockOrderTest.php` | `attempt-paired-save.php` lewat `PairedSaves.php` (urutan antarproses lewat berkas penanda dengan batas tunggu) | [02-access-organization](domains/02-access-organization/tests.md) |
+| `ParallelAccountLockOrderTest.php` | `attempt-paired-save.php` lewat `PairedSaves.php` (urutan antarproses lewat berkas penanda dengan batas tunggu) | [01-auth-account](domains/01-auth-account/tests.md) |
 | `ParallelScheduleReconciliationTest.php` | `attempt-schedule-reconciliation.php` (urutan antarproses tetap lewat berkas penanda; percobaan habis memakai koneksi kedua) | [03-schedule-sessions](domains/03-schedule-sessions/tests.md) |
 | `ParallelSessionDelayTest.php` | `attempt-session-delay.php` (urutan antarproses lewat berkas penanda) | [05-queue](domains/05-queue/tests.md), [03-schedule-sessions](domains/03-schedule-sessions/tests.md) |
 | `FactoryNumberingTest.php` | tanpa skrip (factory dipanggil dari test, tanpa transaksi test) | [04-booking](domains/04-booking/tests.md), [06-clinical-records](domains/06-clinical-records/tests.md), [11-admin-settings](domains/11-admin-settings/tests.md) |

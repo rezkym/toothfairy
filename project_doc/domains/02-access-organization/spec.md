@@ -388,6 +388,7 @@ Keputusan lama yang masih berlaku:
 - D-473 — dokumen mengikuti aplikasi saat ini: jumlah izin role Admin dan perilaku test Browser kelola pengguna ditulis sesuai kode, bukan sesuai rancangan lama.
 - D-560 — Aturan dan isi layar hak Admin cabang (akun dokter dan asisten, dokter, zona waktu dan status cabang, undangan asisten) dan layar jam buka cabang disetujui user, dan susunan layar serta menunya dibuat mengikuti design system saat tiket lalu diperiksa user saat meninjau hasil paket; alasan: keputusan user 13 Des 2026 (rancangan tidak perlu dibahas dua kali).
 - D-540 — Istilah “Toleransi pasien terlambat (pengaturan dokter)” didefinisikan di domain 03; domain ini hanya menautkannya, karena kolomnya milik tabel dokter dan arti istilahnya milik jadwal dan sesi.
+- D-1065 — Onboarding, terima undangan, buat undangan, aktif/nonaktif praktik, dan cabut penugasan mengunci dokter sebelum praktik dan penugasan; alasan: keputusan user 25 Des 2026; membalik onboarding saja membuat tiga jalur lain berlawanan dengannya, dan cabut penugasan sudah terbalik.
 
 ## 8. Hal terbuka
 

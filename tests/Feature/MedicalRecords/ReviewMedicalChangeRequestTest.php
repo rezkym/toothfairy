@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\Consent;
 use App\Models\DoctorAssistantAssignment;
+use App\Models\DoctorBranch;
 use App\Models\MedicalChangeRequest;
 use App\Models\MedicalRecord;
 use App\Models\User;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->travelTo(now('UTC')->startOfSecond());
@@ -259,3 +261,53 @@ it('D-175: rollback luar atau audit gagal membatalkan keputusan nilai versi upda
     ['approved', true], ['rejected', true], ['conflict', true],
     ['approved', false], ['rejected', false], ['conflict', false],
 ]);
+
+// Karakterisasi: hijau sebelum dan sesudah penyatuan pemeriksaan pemilik kunjungan di `MedicalChangeRequestPolicy::approve`.
+it('D-175, D-599: hak setujui dan tolak per peran akun', function (string $actorKind, int $status, string $action) {
+    $request = ($this->pending)();
+    $visit = $this->visit;
+    DoctorBranch::query()->firstOrCreate(['doctor_id' => $visit->doctor_id, 'branch_id' => $visit->branch_id]);
+    $dualAccount = function () use ($visit): User {
+        $user = User::factory()->doctor()->assistantOf($visit->doctor, $visit->branch)->withCurrentConsent()->create();
+        expect($user->hasRole('assistant'))->toBeTrue()->and($user->canOperatePractice($visit->doctor, $visit->branch))->toBeTrue();
+
+        return $user;
+    };
+    $ownerAlsoAssistant = function (): User {
+        $practice = DoctorBranch::factory()->create();
+        DoctorAssistantAssignment::factory()->create([
+            'doctor_id' => $practice->doctor_id, 'branch_id' => $practice->branch_id, 'assistant_user_id' => $this->owner->id,
+            'status' => AssignmentStatus::Active, 'configured_at' => now(),
+        ]);
+        expect($this->owner->refresh()->hasRole('assistant'))->toBeTrue()
+            ->and($this->owner->canOperatePractice($practice->doctor, $practice->branch))->toBeTrue();
+
+        return $this->owner;
+    };
+    $actor = match ($actorKind) {
+        'pemilik merangkap asisten dokter lain' => $ownerAlsoAssistant(),
+        'dokter lain merangkap asisten di praktik kunjungan' => $dualAccount(),
+        'pemilik tanpa izin edit' => tap($this->owner, fn () => Role::findByName('doctor')->revokePermissionTo('medical-records.edit')),
+        'pemilik merangkap superadmin' => $this->owner->assignRole('superadmin'),
+        'dokter lain' => User::factory()->doctor()->withCurrentConsent()->create(),
+        'asisten' => $this->assistant,
+        'superadmin' => User::factory()->withCurrentConsent()->create()->assignRole('superadmin'),
+    };
+    $recordBefore = $this->record->refresh()->getRawOriginal();
+
+    $this->actingAs($actor)->postJson('/staff/change-requests/'.$request->id.'/'.$action, ['review_note' => 'Alasan'])->assertStatus($status);
+
+    if ($status === 302) {
+        expect($request->refresh()->status)->toBe($action === 'approve' ? ChangeRequestStatus::Approved : ChangeRequestStatus::Rejected);
+    } else {
+        expect($request->refresh()->status)->toBe(ChangeRequestStatus::Pending)->and($this->record->refresh()->getRawOriginal())->toBe($recordBefore);
+    }
+})->with([
+    ['pemilik merangkap asisten dokter lain', 302],
+    ['dokter lain merangkap asisten di praktik kunjungan', 404],
+    ['pemilik tanpa izin edit', 403],
+    ['pemilik merangkap superadmin', 403],
+    ['dokter lain', 404],
+    ['asisten', 403],
+    ['superadmin', 403],
+])->with(['approve', 'reject']);

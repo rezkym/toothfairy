@@ -95,7 +95,7 @@ class VisitPolicy
         return $user->hasRole('doctor') && ! $this->actsAsAssistant($user, $visit);
     }
 
-    /** Satu titik keputusan kepemilikan kunjungan (D-599); dipakai juga `MedicalChangeRequestPolicy::create`. */
+    /** Satu titik keputusan kepemilikan kunjungan (D-599); dipakai juga `MedicalChangeRequestPolicy`. */
     public function ownsVisit(User $user, Visit $visit): bool
     {
         return $visit->doctor()->where('user_id', $user->id)->exists();
