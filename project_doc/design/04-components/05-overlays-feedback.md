@@ -185,7 +185,7 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Spinner.** Ikon `Loader2Icon` `size-4 animate-spin` dengan `role="status"` dan nama aksesibel bawaan "Loading" (`ui/spinner.tsx:5–12`); dipakai di dalam tombol yang sedang memproses (`form-sheet.tsx:146`) dan di kolom cari (nama diganti "Memuat hasil", `search-field.tsx:92`). Nama bawaan berbahasa Inggris dan belum diganti: [OQ-150](../../09-open-items.md#oq-150), sama dengan label bawaan Sonner (§7).
 
-**Kosong (aturan umum).** Bingkai dan judul kartu atau tabel tetap; satu kalimat penjelas dan, bila ada, satu aksi. Tanpa ilustrasi dan tanpa emoji. Contoh dari kode: "Belum ada notifikasi." (panel notifikasi), "Tidak ada permintaan perubahan yang menunggu persetujuan." (`pages/staff/change-requests/index.tsx:24`). **Pengecualian:** tabel kosong pada Data Table memakai animasi; aturannya dimiliki [04-data-table.md](04-data-table.md). Pada tabel `ui/table` biasa, keadaan kosong = tabel tidak hilang, judul semua kolom tetap ada, tepat satu baris isi, dan sel pesan menjangkau semua kolom (harapan test di `components/ui/empty-table-expectation.ts:6–25`); pola tabel dan daftar: [03-tables-lists.md](03-tables-lists.md).
+**Kosong (aturan umum).** Bingkai dan judul kartu atau tabel tetap; satu kalimat penjelas dan, bila ada, satu aksi. Tanpa ilustrasi dan tanpa emoji. Contoh dari kode: "Belum ada notifikasi." (panel notifikasi), "Tidak ada permintaan perubahan yang menunggu persetujuan." (`pages/staff/change-requests/index.tsx:24`). **Pengecualian:** tabel kosong pada Data Table memakai animasi; aturannya dimiliki [04-data-table.md](04-data-table.md). Pada tabel `ui/table` biasa, keadaan kosong = tabel tidak hilang, judul semua kolom tetap ada, tepat satu baris isi, dan sel pesan menjangkau semua kolom (harapan test di `test-support/ui/empty-table-expectation.ts:6–25`); pola tabel dan daftar: [03-tables-lists.md](03-tables-lists.md).
 
 **Nol yang nyata.** Ditulis "0" biasa, bukan "—" (kartu angka: `pages/staff/reports/index.tsx:127,138,143`). "—" hanya untuk nilai yang tidak ada ([02-cards-alerts-badges.md](02-cards-alerts-badges.md) §6).
 
@@ -195,7 +195,7 @@ Toast yang menyangkut pasien tertentu menyebut nama pasien agar tidak tertukar a
 
 **Aksesibilitas.** Skeleton dan spinner membawa teks atau `role="status"` agar pembaca layar tahu sedang memuat; keadaan kosong dan galat selalu berupa teks.
 
-**Path kode.** `components/ui/skeleton.tsx`, `components/ui/spinner.tsx`, `components/ui/empty-table-expectation.ts`, `components/clinical-version-alert.tsx`. **Test penjaga.** `components/live/freshness-indicator.test.tsx`, `tests/Browser/ClinicalVersionConflictTest.php`; harapan kosong tabel dipakai test tabel (`components/ui/table.test.tsx`).
+**Path kode.** `components/ui/skeleton.tsx`, `components/ui/spinner.tsx`, `test-support/ui/empty-table-expectation.ts`, `components/clinical-version-alert.tsx`. **Test penjaga.** `components/live/freshness-indicator.test.tsx`, `tests/Browser/ClinicalVersionConflictTest.php`; harapan kosong tabel dipakai test tabel (`components/ui/table.test.tsx`).
 
 ## 9. Halaman galat global
 

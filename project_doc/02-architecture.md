@@ -171,6 +171,7 @@ Pembagian tugas per kelas dan nama kelas per domain ada di bagian `backend.md` t
 | `components/` | Komponen per fitur (`appointments/`, `assistant-calendar/`, `booking/`, `data-table/`, `live/`, `notifications/`, `odontogram/`, `queue/`, dan lain-lain) dan kit `ui/`. Aturan komponen: [design/04-components](design/04-components/README.md). |
 | `hooks/` | Hook bersama, termasuk `use-polling.ts` dan `use-flash-toast.ts`. |
 | `lib/` | Pembantu murni (format tanggal, nomor HP, ukuran berkas, dan lain-lain). |
+| `test-support/` | Berkas pendukung test frontend per domain. Aturan: [06-testing-konvensi.md](06-testing-konvensi.md#fixture-harness-dan-data-golden). |
 | `types/` | Tipe bersama (`auth`, `navigation`, `ui`, `assistant-calendar`). |
 | `actions/`, `routes/`, `wayfinder/` | Keluaran generator Wayfinder; tidak di git (diabaikan `.gitignore`). Jangan diedit. |
 

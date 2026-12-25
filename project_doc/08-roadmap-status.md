@@ -172,8 +172,8 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 | PK-52 | Bayangan dan jarak gigi memakai token (digabung dengan PK-49) | Desain dan engineering | G7 | G7-gigi-kalender | — | di pre-staging |
 | PK-53 | Konstanta piksel kalender tahap 1 | Desain dan engineering | G7 | G7-gigi-kalender | — | di pre-staging |
 | PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
-| PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | G7-bersih-bersih | — | di pre-staging |
+| PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | G7-bersih-bersih | — | di pre-staging |
 | PK-57 | Seeder patuh aturan dan isi ulang basis data | Desain dan engineering | Terakhir | ditetapkan sebelum gelombang dimulai | PK-15, PK-58, PK-22, PK-24, PK-31 | belum |
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | di staging |
 | PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di staging |
@@ -184,7 +184,7 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 | PK-64 | Periksa daftar lain berteks "Tampilkan selengkapnya" terhadap lebar kolom yang berubah | Desain dan engineering | G7 | G7-aksesibilitas | — | di pre-staging |
 | PK-65 | Isian tanggal di formulir memakai pemilih tanggal kit | Desain dan engineering | G4 | G4-laporan | — | di staging |
 | PK-66 | Urutan kunci basis data ganti nama Profil, ubah nomor HP, dan simpan jenis gigi disamakan | Jadwal, sesi, dan pendaftaran | G7 | G7-simpan-bersamaan | — | di pre-staging |
-| PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | — | — | — | belum |
+| PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | G7 | G7-bersih-bersih | — | di pre-staging |
 | PK-68 | Celah `ws` di layanan WhatsApp (lewat Baileys) diperbaiki | Keamanan dan konfigurasi | G5 | G5-otp | — | di staging |
 | PK-69 | Pemeriksaan "masih berlaku" tepat sebelum kirim pemberitahuan WhatsApp | WhatsApp dan notifikasi | G5 | G5-periksa-kirim | PK-45, PK-44.8 | di staging |
 | PK-70 | Lonceng saat layanan WhatsApp mati total | WhatsApp dan notifikasi | — | — | — | belum |
@@ -209,7 +209,7 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 Yang tertulis di bahan sebagai langkah lanjutan:
 
 - Keputusan user atas pertanyaan di [09-open-items.md](09-open-items.md#oq); sebagian wajib diputuskan sebelum data nyata dipakai.
-- Pekerjaan kode di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah), per gelombang menurut [tabel pelacakan](#pelacakan-pekerjaan-kode-terpisah) atas perintah user. Sesudah gelombang 6 yang tersisa: gelombang 7 (desain dan engineering), PK-57 sebagai butir terakhir, dan PK-67, PK-70, serta PK-74 yang belum punya gelombang. PK-70 menunggu aturan dan teksnya diputuskan user.
+- Pekerjaan kode di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah), per gelombang menurut [tabel pelacakan](#pelacakan-pekerjaan-kode-terpisah) atas perintah user. Sesudah gelombang 6 yang tersisa: gelombang 7 (desain dan engineering), PK-57 sebagai butir terakhir, dan PK-70 serta PK-74 yang belum punya gelombang. PK-70 menunggu aturan dan teksnya diputuskan user.
 - Penggabungan `experimental/google-analytics-cabang` oleh user.
 - Butir di [Yang ditunda](#yang-ditunda).
 
