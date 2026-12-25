@@ -81,6 +81,16 @@ describe('arch-layout: rumus jarak grafik ada di kelas bernama', () => {
         );
     });
 
+    // Karakterisasi, hijau sejak awal: rumus di atas hanya berlaku bila komponen grafik memakai kelasnya.
+    it('komponen grafik memakai kelas jarak gigi', () => {
+        const component = (file: string) =>
+            readFileSync(`resources/js/components/odontogram/${file}`, 'utf8');
+
+        expect(component('arch-tooth.tsx')).toContain('odo-tooth-stack');
+        expect(component('odontogram-arch.tsx')).toContain('odo-midline-end');
+        expect(component('odontogram-arch.tsx')).toContain('odo-midline-start');
+    });
+
     // Penjaga jebakan, hijau sejak awal: `--odo-mm` baru ditentukan di grafik, sehingga token `:root` yang memakainya
     // menghasilkan jarak yang salah tanpa galat.
     it('tidak ada token :root yang dihitung dari --odo-mm', () => {
