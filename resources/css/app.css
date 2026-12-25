@@ -248,6 +248,7 @@
         var(--muted) 1px 12px
     );
     --calendar-hour-height: --spacing(20);
+    --calendar-label-value-columns: auto minmax(0, 1fr);
     --motion-panel-duration: 300ms;
     --motion-step-duration: 150ms;
     --motion-stepper-duration: 200ms;

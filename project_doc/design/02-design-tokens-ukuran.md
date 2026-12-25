@@ -73,6 +73,7 @@ Semua ukuran dari skala spasi Tailwind (kelipatan 4 px); aturan muat, tinggi tia
 | Token / kelas | Nilai | Pemakaian |
 |---|---|---|
 | `--calendar-hour-height` | `--spacing(20)` = **80 px** per jam (`resources/css/app.css:250`; padanan JS `CALENDAR_HOUR_PX` = 80 di `calendar-geometry.ts`) | Tinggi satu jam di sumbu; **skala tetap, satu-satunya skala** untuk pita, garis jam dan garis waktu; sekitar 8 jam terlihat di 1440×900 |
+| `--calendar-label-value-columns` | `auto minmax(0, 1fr)` | Kolom "label dan isi" ringkasan sesi di panel "Daftarkan pasien", lewat kelas `grid-cols-(--calendar-label-value-columns)` |
 | `--slot-top`, `--slot-height` | hasil `menit × --calendar-hour-height ÷ 60`, ditulis lewat `style` | Posisi dan tinggi blok sesi, blok Tidak tersedia, blok Cuti dan garis waktu sekarang. Satu-satunya nilai yang boleh lewat `style` di kalender (selain `transform`/`transition` dari `@dnd-kit`); tidak ada warna atau ukuran mentah ([../05-code-style-react.md](../05-code-style-react.md) §4.4 Atribut `style`) |
 | Lebar kolom sumbu jam | `w-14` (56 px) | Label jam 12 px `--muted-foreground` `tabular-nums` ("08.00") rata kanan |
 | Lebar minimum kolom dokter | `min-w-64` (256 px) | Di bawah itu bingkai kalender bergulir mendatar; kolom sumbu jam menempel |
@@ -84,7 +85,7 @@ Semua ukuran dari skala spasi Tailwind (kelipatan 4 px); aturan muat, tinggi tia
 
 **Konstanta piksel di kode (keadaan saat ini):** `resources/js/components/assistant-calendar/calendar-geometry.ts` memuat 28 deklarasi `const …_PX` (mis. `CALENDAR_HOUR_PX` 80, `HEAD_PX` 16, `PADDING_PX` 8, `GAP_PX` 4, `BOX_PX` 32/44, `MORE_PX` 16/44, `SLOT_PX` 24/44, `NAME_MIN_PX` 48, `TEXT_XS_CHAR_PX` 5,6, `CARD_CHROME_PX` 62, `STATUS_TEXT_PX` {53, 62, 101, 58, 42, 64}). Beberapa nilai itu adalah hasil ukur lebar teks, bukan kelipatan 4 dari token. Komentar di baris 85 menyebut pengukuran dengan "font Lexend 12px/500", padahal font aplikasi Plus Jakarta Sans (§6.1) dan Lexend tidak ada di repo `[VERIFIKASI: pengukuran ulang dengan font aplikasi]`. Rencana perapian dua tahap (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah)): **tahap 1** menjadikan konstanta kelipatan 4 dari token desain tanpa mengubah perilaku; **tahap 2** mengukur lebar teks lewat DOM dan baru dijadwalkan setelah persetujuan user.
 
-**Penjaga token kalender (keadaan saat ini):** `calendar-source.test.tsx:8–21` memindai berkas langsung di folder `components/assistant-calendar/` dan `pages/staff/assistant-dashboard.tsx`, **tidak** memindai `panels/`. Perluasan penjaga ke `panels/` (rekursif) dan perbaikan grid arbitrer `walk-in-panel.tsx:141` (`grid-cols-[…]`) direncanakan sebagai satu pekerjaan kode terpisah dengan cek 390/768/1440 (belum diterapkan di kode; lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah)); bentuk akhir grid (kelas skala setara atau token bernama) belum diputuskan.
+**Penjaga token kalender (keadaan saat ini):** `calendar-source.test.tsx:9–31` memindai folder `components/assistant-calendar/` beserta subfoldernya (termasuk `panels/`) dan `pages/staff/assistant-dashboard.tsx`; berkas test dan berkas pendukung test dilewati. Berkas yang dipindai tidak boleh memuat warna mentah, kelas varian gelap, atau nilai arbitrer, dan `style` hanya untuk variabel `--slot-*`, dengan satu pengecualian sempit untuk `transform`/`transition` dari `@dnd-kit` ([../domains/08-assistant-calendar/tests.md](../domains/08-assistant-calendar/tests.md) §2).
 
 ### 7.5 Gerak panel bertumpuk dan stepper kalender
 
@@ -92,7 +93,7 @@ Semua ukuran dari skala spasi Tailwind (kelipatan 4 px); aturan muat, tinggi tia
 |---|---|---|
 | `--motion-panel-duration` | 300 ms | Masuk, geser dan tutup panel bertumpuk |
 | `--motion-panel-ease` | `cubic-bezier(0.22, 1, 0.36, 1)` | Kurva keluar-lembut (nilai sama dengan `--odo-ease-enter` §13, tetapi token sendiri agar kalender tidak bergantung pada `odontogram.css`) |
-| `--motion-step-duration` | 150 ms | Pergantian langkah wizard: **setengah** `--motion-panel-duration`, karena pergantian terdiri dari fade keluar lalu fade masuk (2 × 150 ms = 300 ms; batas ≤ 0,5 detik). Dipakai `exam-wizard-panel` lewat `duration-(--motion-step-duration)`; geser panel tetap memakai `--motion-panel-duration`. `resources/css/app.css:252`, penjaga `resources/js/lib/design-tokens.test.tsx:235–236` |
+| `--motion-step-duration` | 150 ms | Pergantian langkah wizard: **setengah** `--motion-panel-duration`, karena pergantian terdiri dari fade keluar lalu fade masuk (2 × 150 ms = 300 ms; batas ≤ 0,5 detik). Dipakai `exam-wizard-panel` lewat `duration-(--motion-step-duration)`; geser panel tetap memakai `--motion-panel-duration`. `resources/css/app.css:253`, penjaga `resources/js/lib/design-tokens.test.tsx:241–242` |
 | `--motion-stepper-duration` | **200 ms** | Crossfade lingkaran stepper (latar, border, warna ikon), centang tergambar (`stroke-dashoffset`) dan `scale` 0,92→1 lingkaran aktif; kurva `--motion-panel-ease` |
 | `--motion-stepper-fill` | **300 ms** = alias `var(--motion-panel-duration)` | Pengisian garis penghubung stepper (`scaleX` 0→1, `origin-left`); kurva `--motion-panel-ease`. Total gerak "Lanjut" sekitar 450 ms dengan jeda antar-bagian |
 | `--motion-drop-duration` | **200 ms** = alias `var(--motion-stepper-duration)` | Kotak kembali ke asal saat drag dibatalkan atau dilepas di tujuan terlarang, dan `dropAnimation` `DragOverlay`; kurva `--motion-panel-ease` |
@@ -115,7 +116,7 @@ Dengan itu geser panel, pergantian langkah, stepper dan kotak kembali ke asal ti
 | Tinggi pil odontogram 32 px di bawah tinggi kontrol 40 px | [OQ-121](../09-open-items.md#oq-121); §7.2 |
 | Pengukuran gutter, padding dan jarak (selain gutter dan padding lembar) | [OQ-143](../09-open-items.md#oq-143); §7.1 |
 | Penyeragaman tinggi tab ponsel 44/40 px | [OQ-144](../09-open-items.md#oq-144); §7.2 |
-| Perapian konstanta piksel kalender tahap 2 (ukur lebar teks lewat DOM) menunggu persetujuan user; tahap 1 dan perbaikan penjaga token kalender: pekerjaan kode terpisah | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §7.4 |
+| Perapian konstanta piksel kalender tahap 2 (ukur lebar teks lewat DOM) menunggu persetujuan user; tahap 1: pekerjaan kode terpisah | [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah); §7.4 |
 
 ## Keputusan & alasan
 
@@ -135,4 +136,5 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-325 — lebar minimum kolom hari 144 px (`min-w-36`); alasan: 56 + 7 × 144 = 1064 px muat di bingkai sekitar 1102 px pada 1440.
 - D-330, D-332 — `--container-table` 560 px; alasan: tabel Asisten dan Undangan butuh 507–546 px dan kolom di layar 1024 px hanya 336 px.
 - D-454 — konstanta piksel kalender dirapikan bertahap sebagai pekerjaan kode terpisah: tahap 1 kelipatan 4 dari token tanpa mengubah perilaku, tahap 2 (ukur lebar teks lewat DOM) menunggu persetujuan user. Sejalan dengan D-423; alasan tidak tertulis.
-- D-457 — penjaga token kalender diperluas ke `panels/` dan grid arbitrer `walk-in-panel.tsx:141` diperbaiki dalam satu pekerjaan kode terpisah dengan cek 390/768/1440; bentuk akhir grid belum diputuskan (D-423, D-426); alasan tidak tertulis.
+- D-457 — penjaga token kalender mencakup `panels/` dan ringkasan sesi panel "Daftarkan pasien" tidak memakai grid arbitrer, dengan cek 390/768/1440; alasan tidak tertulis.
+- D-1090 — kolom "label dan isi" di panel kalender memakai token `--calendar-label-value-columns`; alasan: tidak ada kelas skala yang setara dan penjaga kalender melarang kurung siku.

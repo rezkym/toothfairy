@@ -232,6 +232,12 @@ describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
         );
     });
 
+    it('--calendar-label-value-columns: kolom selebar label lalu kolom isi yang boleh menyusut (D-1090)', () => {
+        expect(tokens.get('--calendar-label-value-columns')).toBe(
+            'auto minmax(0, 1fr)',
+        );
+    });
+
     it('--motion-step-duration 150ms = setengah durasi panel (keputusan orchestrator P-#4): fade keluar + masuk = 300ms', () => {
         expect(tokens.get('--motion-step-duration')).toBe('150ms');
         expect(

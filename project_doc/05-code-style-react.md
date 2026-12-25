@@ -73,7 +73,6 @@ Definisi token (warna, ukuran, radius, bayangan, gerak) milik [design/02-design-
 
 | Aturan yang disetujui | Keadaan kode sekarang |
 |---|---|
-| Kelas grid arbitrer di panel kalender diganti kelas skala atau token bernama, dengan cek di lebar 390, 768, 1440; penjaga token kalender diperluas ke `panels/` secara rekursif | `resources/js/components/assistant-calendar/panels/walk-in-panel.tsx:141` memakai `grid-cols-[auto_minmax(0,1fr)]`; penjaga `calendar-source.test.tsx:8–21` hanya memindai berkas langsung di folder kalender |
 | Transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual | `resources/js/components/odontogram/animated-height.tsx:29–33` memakai `duration-300 ease-out` |
 | Bayangan inset 1px dan rumus jarak grafik gigi memakai token resmi; ambang lebar panel (17,5 rem) menunggu [OQ-120](09-open-items.md#oq-120) | `resources/js/components/odontogram/arch-flags.tsx:55` (bayangan inset sendiri), `arch-tooth.tsx:167` (jarak arbitrer) |
 | Konstanta piksel kalender dirapikan bertahap: tahap 1 konstanta kelipatan 4 dibaca dari token tanpa ubah perilaku; tahap 2 (lebar teks diukur DOM) menunggu persetujuan user | `resources/js/components/assistant-calendar/calendar-geometry.ts` memuat konstanta berakhiran `_PX` (mis. `CALENDAR_HOUR_PX = 80`, `:29`); hanya yang ini berpasangan dengan token `--calendar-hour-height` (`resources/css/app.css:250`) dan dijaga test |

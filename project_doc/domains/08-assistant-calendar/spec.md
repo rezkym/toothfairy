@@ -327,7 +327,7 @@ Format: `D-xx — alasan`.
 - D-454 — Konstanta piksel kalender dirapikan bertahap sebagai pekerjaan kode terpisah (kelipatan 4 dari token dahulu; pengukuran teks lewat DOM menunggu persetujuan user).
 - D-455 — Spasi membuka panel pada kotak tanpa `can_drag`, sesuai perilaku tombol bawaan.
 - D-456 — Dokumen menulis empat jalan walk-in dan memakai istilah "pita sesi", sesuai kode.
-- D-457 — Penjaga token diperluas ke `panels/` dan kelas grid arbitrer panel walk-in diperbaiki dalam satu pekerjaan kode terpisah; tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`, jadi bentuk akhir ditetapkan saat spec tiket.
+- D-457 — Penjaga token mencakup `panels/` dan ringkasan sesi panel walk-in tidak memakai kelas grid arbitrer; tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`, jadi kolomnya memakai token bernama.
 - D-458 — Galat sebaris kalender menulis teks yang tampil sekarang ("Data belum dapat dimuat" / "Belum diperbarui sejak …").
 - D-459 — Susunan dashboard asisten sesuai tampilan: tombol "N menunggu" bila N > 0, judul tanggal membuka kalender kecil, tanpa banner.
 - D-464 — Halaman pertama berbeda per peran: dokter dan admin kartu angka dan daftar sesi, asisten kalender dan rekap N janji temu.
@@ -361,6 +361,7 @@ Format: `D-xx — alasan`.
 - D-784 — Penanda "Melewati jam praktik" di panel detail: baris di kotak "Sesi" tepat di bawah baris jadwal mundur (atau di bawah tanggal), kelas sama dengan baris jadwal mundur, ikon `TimerOff` 16 px, kalimat penuh `pastPracticeHoursText`, tanpa tombol dan bukan `Badge`; tampil juga pada pendaftaran Menunggu Persetujuan karena tanda mengikuti sesi. Alasan: panel punya ruang sehingga kalimat penuh muat, dan bentuknya konsisten dengan baris jadwal mundur.
 - D-539 — Detail kalender tidak menawarkan Batalkan untuk pasien tersisa setelah sesi lewat, karena satu aturan dua aksi berlaku di semua layar.
 - D-1033 — Panel kalender kedua ke atas memasang overlay bening sehingga punya kunci gulir sendiri; alasan: kunci gulir Radix menempel pada overlay dan hanya mengecualikan panel pemiliknya, sehingga badan panel di atasnya dan daftar pilihan yang dibukanya tidak bisa digulir dengan roda maupun sentuhan.
+- D-1091 — Penjaga token kalender membaca `panels/` secara rekursif dengan satu pengecualian `style`: `transform` dan `transition` dari `@dnd-kit` di `panels/session-reorder-list.tsx`, dicocokkan persis; alasan: supaya pengecualian tidak melebar ke berkas lain.
 
 ## 8. Hal terbuka
 
@@ -375,7 +376,6 @@ Tautan: [../../09-open-items.md](../../09-open-items.md).
 | [OQ-91](../../09-open-items.md#oq-91) (flag `can_view`) | Dipertahankan walau hampir selalu `true`; props di [backend.md](backend.md) §5 | `09-open-items.md` §OQ |
 | Hak sunting klinis akun dokter+asisten lewat jalur asisten | Diterapkan per kunjungan (`VisitPolicy::actsAsAssistant`, [../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.4); wizard kalender, kalender, dan dashboard akun ganda belum ([OQ-68](../../09-open-items.md#oq-68)) | `09-open-items.md` |
 | Perapian konstanta piksel kalender | 28 konstanta berakhiran `_PX` di `calendar-geometry.ts`; tahap kelipatan 4 dan tahap pengukuran teks adalah pekerjaan terpisah | `09-open-items.md` |
-| Penjaga token dan grid arbitrer panel walk-in | Penjaga hanya memindai berkas langsung folder kalender; `panels/walk-in-panel.tsx:141` memuat `grid-cols-[auto_minmax(0,1fr)]`. Tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`; bentuk akhir (mis. variabel bernama) ditetapkan saat spec tiket. Satu pekerjaan kode terpisah | `09-open-items.md` |
 | Alasan pindah jadwal wajib di semua jalur petugas | Diterapkan; server `required` (`RescheduleAppointmentRequest.php:23`) dan kedua dialog mewajibkan di klien (§4.8 butir 4); pemilik [../04-booking/spec.md](../04-booking/spec.md) | `09-open-items.md` |
 | Aksi antrean sesuai hari sesi dan penanganan pasien tersisa setelah sesi lewat | Tombol detail sudah mengikuti hari sesi dan sesi Dibatalkan (§4.7 butir 1); Pindah jadwal bagi pasien Menunggu pada sesi lewat dan penghapusan Batalkan bagi pasien tersisa juga sudah (PK-38, D-696, D-697); pemilik [Antrean](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat) | — |
 | Panggil ditolak bila dokter masih punya pasien Sedang Diperiksa di sesi mana pun, atau pasien sedang diperiksa di sesi lain | Disetujui; kode memeriksa sesi yang sama saja (§4.7 butir 2); pekerjaan terpisah, pemilik [../05-queue/spec.md](../05-queue/spec.md) | `09-open-items.md` |
