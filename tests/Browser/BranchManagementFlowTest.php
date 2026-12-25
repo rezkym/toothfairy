@@ -4,6 +4,8 @@ use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\User;
 
+require_once __DIR__.'/ExpandableTextHelpers.php';
+
 /**
  * [D-402] Isi halaman (h1, judul, kolom, badge, "—", kalimat kosong), isi sheet (label, zona waktu, kotak centang Cabang aktif)
  * dan menu per peran ada di Vitest (`pages/admin/branches`, `branch-table`, `branch-sheet`, `app-sidebar*`) dan Feature;
@@ -252,20 +254,11 @@ it('D-955: menu cabang tetap di tempat dan membuka sheet Ubah di 768/800/1024 sa
     $page = visit('/admin/branches');
 
     foreach ([768, 800, 1024] as $width) {
-        $page->resize($width, 900)->refresh()->assertPresent("@branch-{$branch->id}-menu")
-            ->assertScript(<<<JS
-                async () => {
-                    await document.fonts.ready;
-                    const menu = document.querySelector('[data-test="branch-{$branch->id}-menu"]');
-                    const positions = new Set();
-                    for (let frame = 0; frame < 60; frame++) {
-                        await new Promise(requestAnimationFrame);
-                        positions.add(menu.getBoundingClientRect().y);
-                    }
-                    return positions.size;
-                }
-                JS, 1)
-            ->click("@branch-{$branch->id}-menu")
+        $page->resize($width, 900)->refresh()->assertPresent("@branch-{$branch->id}-menu");
+
+        expect(expandableTextPositions($page, "[data-test=\"branch-{$branch->id}-menu\"]", 60))->toHaveCount(1, "lebar {$width}: menu cabang bergeser");
+
+        $page->click("@branch-{$branch->id}-menu")
             ->click("@edit-branch-{$branch->id}")
             ->assertPresent('[role="dialog"][data-state="open"] #contact_phone')
             ->assertScript(BRANCH_EDIT_SHEET_SETTLED)
