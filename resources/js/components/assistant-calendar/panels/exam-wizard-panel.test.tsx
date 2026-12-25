@@ -1561,6 +1561,22 @@ describe('ExamWizardPanel: fokus sesudah unggah lampiran gagal (D-1107)', () => 
         expect(document.activeElement).toBe(medication);
     });
 
+    it('pemakai mengeklik bagian kosong langkah (fokus di wadahnya): fokus kembali ke "Pilih berkas"', async () => {
+        await openWizard(3);
+        const options = startUpload();
+        const region = panel()
+            .getByLabelText('Pilih berkas')
+            .closest('[role="region"]') as HTMLElement;
+        region.focus();
+        expect(document.activeElement).toBe(region);
+
+        fail(options);
+
+        expect(document.activeElement).toBe(
+            panel().getByLabelText('Pilih berkas'),
+        );
+    });
+
     it('render ulang sesudah gagal tidak memindahkan fokus lagi', async () => {
         await openWizard(3);
         fail(startUpload());

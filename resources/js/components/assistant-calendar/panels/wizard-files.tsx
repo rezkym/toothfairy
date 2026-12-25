@@ -52,8 +52,13 @@ export function WizardFiles({
 
         const active = document.activeElement;
 
-        // Elemen yang bisa dicapai Tab berarti petugas sedang di isian atau tombol lain: fokusnya tidak direbut (D-1107).
-        if (active instanceof HTMLElement && active.tabIndex >= 0) {
+        // Fokus di isian atau tombol lain (bisa dicapai Tab) tidak direbut (D-1107). Wadah yang memuat isian unggah, seperti
+        // isi langkah yang bergulir, bukan keduanya: ke sanalah fokus jatuh saat bagian kosongnya diklik.
+        if (
+            active instanceof HTMLElement &&
+            active.tabIndex >= 0 &&
+            !active.contains(input.current)
+        ) {
             return;
         }
 
