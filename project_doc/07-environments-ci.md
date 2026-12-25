@@ -68,6 +68,5 @@ Cara mengunduh artefak dan membaca hasil CI: [06-testing.md](06-testing.md) §CI
 
 ### Keadaan yang diketahui
 
-- Komentar di `tests.yml:26–29` menyatakan MySQL di job `cek` hanya untuk test service WhatsApp dan bahwa build/Wayfinder tidak membuka koneksi database; ditandai `[VERIFIKASI: terbukti saat run]` di komentar itu sendiri, dan belum diverifikasi untuk dokumen ini.
-- Komentar `tests.yml:27–28` menyebut konfigurasi PHPStan tanpa path migrasi, padahal `phpstan.neon:5–11` memasukkan seluruh `database/` (termasuk migrasi). Perbaikan komentar: pekerjaan terpisah.
+- MySQL di job `cek` dipakai untuk test service WhatsApp. PHPStan memeriksa kode termasuk migrasi di `database/` (`phpstan.neon:5–11`) tanpa membuka koneksi. Vitest dan build/Wayfinder berjalan tanpa database (`tests.yml:26–29`).
 - Pemeriksaan waktu, urutan, dan cache di atas dibaca dari workflow; efek runtime pada run nyata tidak diukur untuk dokumen ini.

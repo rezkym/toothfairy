@@ -313,7 +313,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-473 — dokumen mengikuti keadaan aplikasi (mis. skala kalender 80 px, bukan 96 px) dan aturan yang masih berlaku dari keputusan lama dibawa; ambang inspector odontogram 17,5 rem diputuskan terpisah.
 - D-468 — format bulan pendek dipusatkan di `format-date.ts` (tampilan tetap); sumber dilebur ditautkan per topik.
 - D-549 — rujukan dokumen di komentar dan judul test memakai path berkas lengkap dan bagiannya (§1.4), karena nomor pendek berpindah arti saat dokumen dinomori ulang, sedangkan nama berkas lengkap akan putus terang-terangan.
-- D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch, serta selaraskan komentar PHPStan dalam pekerjaan kode terpisah.
+- D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch.
 
 **Alat dan paket**
 

@@ -254,7 +254,7 @@ Aturan:
 - **Langkah "Catat huruf di runner"** hanya diagnostik: mencatat `fc-match sans-serif`, `fc-match system-ui`, jumlah font DejaVu, dan daftar keluarga huruf; setiap perintah memakai `|| true` dan tidak boleh menggagalkan job. Alasan: tinggi kartu di test Browser bergantung pada huruf cadangan bila huruf bundel belum termuat.
 - **Artifact:** `pest-junit-php-<run_id>-<attempt>` (junit Unit+Feature dan Concurrency, selalu), `pest-junit-browser-<shard>-<run_id>-<attempt>` (selalu), `browser-screenshots-<shard>-<run_id>-<attempt>` (isi `tests/Browser/Screenshots/`, hanya saat job gagal); retensi 14 hari. Unduh dengan `gh run download <id> -n <nama artifact>`.
 - Tiap job menjalankan `npm run build` sebelum Pest karena test yang merender halaman butuh manifest Vite.
-- Komentar PHPStan di workflow: [07-environments-ci.md](07-environments-ci.md) §Keadaan yang diketahui (pemilik).
+- Penggunaan MySQL pada job `cek` dan cakupan PHPStan dijelaskan di [07-environments-ci.md](07-environments-ci.md#keadaan-yang-diketahui).
 
 ### Belum diverifikasi
 
@@ -376,7 +376,7 @@ Keadaan terkini yang perlu diketahui saat menelusuri penempatan:
 - D-433 — Judul tab mengikuti `APP_NAME` (sesuai kode); kelemahan test judul dicatat, dan cadangan `Laravel` ganda dihapus di pekerjaan kode terpisah.
 - D-444 — Tanpa izin atau peran 403 dan di luar lingkup 404, sesuai pola Policy yang ada dan praktik OWASP.
 - D-463 — Target performa (rekap ≤ 5 detik, pekerjaan rekap ≤ 30 menit, bagian performa TC-31, TC-38) dicatat belum terbukti; `tests/Load` belum ada; target dan jadwal ukur diputuskan user nanti.
-- D-470 — Berkas pendukung test yang masih dipakai dipindah ke folder fixture khusus test dan tetap di git, agar batasnya jelas dan data golden tetap terjaga; komentar PHPStan di workflow dibetulkan terpisah.
+- D-470 — Berkas pendukung test yang masih dipakai dipindah ke folder fixture khusus test dan tetap di git, agar batasnya jelas dan data golden tetap terjaga.
 - D-471 — `not->toContain` banyak nilai dibuktikan dulu lalu dipecah satu nilai per asersi bila lemah; `withoutVite()` hanya untuk test props dan `component(…, false)` dilepas terpisah; timeout Browser dicari akarnya; test karakterisasi diizinkan untuk refaktor; tanpa rujukan log lokal; aksi massal 1..`MAX_PER_PAGE`; seeder jadwal uji berjalan di local, testing, dan staging; pemetaan test ke berkas sekarang; `*FlowTest` untuk alur dan `*Test` untuk tampilan atau keadaan tanpa ganti nama; test tanpa jumlah tetap agar tidak usang.
 - D-473 — Bagian CI ditandai belum diverifikasi (12.4); data contoh seeder lebih dari 5 sesi per hari bila dijalankan ulang di hari lain adalah keterbatasan alat uji (12.16); aturan yang berlaku dipertahankan (12.2); label dugaan diperiksa di pekerjaan terpisah (12.23); uji beban dan keamanan resmi hanya ditunda, sebaiknya sebelum data nyata (12.24).
 - D-487 — Satu test Browser milik domain 08 membuktikan Spasi membuka panel pada kotak tanpa `can_drag`, agar keputusan itu terjaga.
