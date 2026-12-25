@@ -110,6 +110,8 @@ it('PK-22, D-100: onboarding tidak melakukan bacaan biasa di dalam transaksi seb
 
     ($this->complete)([($this->row)('08:00', '10:00')])->assertRedirect()->assertSessionHasNoErrors();
 
-    expect($reads[0])->toContain('`doctor_branches`')->toContain('for update')
-        ->and($reads[1])->toContain('from `doctors`')->toContain('for update');
+    expect($reads[0])->toContain('from `doctors`')->toContain('for update')
+        ->and($reads[1])->toContain('from `branches`')->toContain('lock in share mode')
+        ->and($reads[2])->toContain('from `doctor_branches`')->toContain('for update')
+        ->and($reads[3])->toContain('from `doctor_assistant_assignments`')->toContain('for update');
 });

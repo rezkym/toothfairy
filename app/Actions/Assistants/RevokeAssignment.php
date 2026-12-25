@@ -4,6 +4,7 @@ namespace App\Actions\Assistants;
 
 use App\Enums\AssignmentStatus;
 use App\Enums\DelegationStatus;
+use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\MedicalEditDelegation;
 use App\Models\User;
@@ -16,7 +17,10 @@ class RevokeAssignment
     public function handle(DoctorAssistantAssignment $assignment, User $actor): DoctorAssistantAssignment
     {
         return DB::transaction(function () use ($assignment, $actor): DoctorAssistantAssignment {
-            $lockedAssignment = DoctorAssistantAssignment::query()->with('doctor')->lockForUpdate()->findOrFail($assignment->id);
+            // D-1065: dokter lebih dulu agar audit tidak saling menunggu dengan pengaturan awal.
+            $doctor = Doctor::query()->sharedLock()->findOrFail($assignment->doctor_id);
+            $lockedAssignment = DoctorAssistantAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            $lockedAssignment->setRelation('doctor', $doctor);
             if ($lockedAssignment->status === AssignmentStatus::Revoked) {
                 throw ValidationException::withMessages(['assignment' => trans('assistants.assignment_already_revoked')]);
             }
