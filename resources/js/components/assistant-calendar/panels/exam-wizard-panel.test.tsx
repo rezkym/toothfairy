@@ -1514,3 +1514,71 @@ describe('ExamWizardPanel: galat unggah lampiran (PK-63)', () => {
         expect(fileInput().hasAttribute('aria-invalid')).toBe(false);
     });
 });
+
+// Harapan: design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis (fokus ke isian bermasalah; D-1107:
+// dipindah sesudah unggah berhenti dan tidak direbut dari isian lain).
+describe('ExamWizardPanel: fokus sesudah unggah lampiran gagal (D-1107)', () => {
+    const ERRORS = { files: 'Berkas rontgen.png lebih dari 10 MB.' };
+
+    function panel() {
+        return within(wizardPanel());
+    }
+
+    /** Memilih berkas lalu menerima onStart: isian nonaktif, unggah masih berjalan. */
+    function startUpload(): VisitOptions {
+        fireEvent.change(panel().getByLabelText('Pilih berkas'), {
+            target: { files: [new File(['x'], 'rontgen.png')] },
+        });
+        const options = lastCall(router.post)[2];
+        act(() => options.onStart?.());
+
+        return options;
+    }
+
+    function fail(options: VisitOptions): void {
+        act(() => options.onError?.(ERRORS));
+        act(() => options.onFinish?.());
+    }
+
+    it('pemakai tidak berpindah: fokus ke isian "Pilih berkas"', async () => {
+        await openWizard(3);
+
+        fail(startUpload());
+
+        expect(document.activeElement).toBe(
+            panel().getByLabelText('Pilih berkas'),
+        );
+    });
+
+    it('pemakai sedang di "Obat/resep": fokus tidak direbut', async () => {
+        await openWizard(3);
+        const options = startUpload();
+        const medication = panel().getByLabelText('Obat/resep');
+        medication.focus();
+
+        fail(options);
+
+        expect(document.activeElement).toBe(medication);
+    });
+
+    it('render ulang sesudah gagal tidak memindahkan fokus lagi', async () => {
+        await openWizard(3);
+        fail(startUpload());
+        (document.activeElement as HTMLElement).blur();
+
+        type('Obat/resep', 'Paracetamol');
+
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('unggah berhasil tidak memindahkan fokus', async () => {
+        await openWizard(3);
+        const options = startUpload();
+        const focused = document.activeElement;
+
+        await act(async () => options.onSuccess?.());
+        act(() => options.onFinish?.());
+
+        expect(document.activeElement).toBe(focused);
+    });
+});

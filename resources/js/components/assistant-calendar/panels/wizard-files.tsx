@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import {
@@ -44,6 +44,22 @@ export function WizardFiles({
     // Pasangan [kunci server, pesan]: kunci tetap unik walau dua berkas mendapat pesan yang sama.
     const [errors, setErrors] = useState<[string, string][]>([]);
 
+    // Bukan di `onError`: saat galat diterima isian masih nonaktif sehingga `focus()` diabaikan.
+    useEffect(() => {
+        if (processing || errors.length === 0) {
+            return;
+        }
+
+        const active = document.activeElement;
+
+        // Elemen yang bisa dicapai Tab berarti petugas sedang di isian atau tombol lain: fokusnya tidak direbut (D-1107).
+        if (active instanceof HTMLElement && active.tabIndex >= 0) {
+            return;
+        }
+
+        input.current?.focus();
+    }, [errors, processing]);
+
     if (!canManageFiles) {
         return (
             <p className="text-sm text-muted-foreground">
@@ -76,7 +92,6 @@ export function WizardFiles({
                 },
                 onError: (received: Record<string, string>) => {
                     setErrors(Object.entries(received));
-                    input.current?.focus();
                 },
                 onFinish: () => setProcessing(false),
             },
