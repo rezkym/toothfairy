@@ -196,14 +196,14 @@ Semua Action tulis memakai `DB::transaction`. Urutan kunci (`lockForUpdate`) men
 | Ubah status dokter | baris `doctors` |
 | Ubah role/cabang Admin | baris `users` target, lalu `admin_branches` target, cabang yang dikirim, dan penugasan asisten target (saat mencabut role asisten); Superadmin aktif lain dikunci saat mencabut role Superadmin |
 | Ubah status akun | baris `users` target (+ Superadmin aktif lain bila target Superadmin) |
-| Ganti HP akun nonaktif | baris `users` target |
+| Ganti HP akun nonaktif | baris pasien diri sendiri target, lalu baris `users` target ([01 data §3](../01-auth-account/data.md#3-transaksi--locking)) |
 | Buat undangan | baris `doctors` (kunci bersama; id dibaca sebelum transaksi), lalu baris `doctor_branches` pasangan dokter+cabang |
 | Terima undangan | baris undangan (berdasarkan hash), lalu baris `doctors` (kunci bersama), lalu `doctor_branches` pasangan, lalu penugasan `(dokter, asisten, cabang)`. Kunci pasangan praktik juga menyerialkan dua kode berbeda bagi asisten yang sama |
 | Cabut undangan | baris undangan |
 | Cabut penugasan | baris `doctors` (kunci bersama), lalu baris penugasan, lalu semua delegasi edit medis `Active` pada pasangan yang sama (urut id) |
 | Selesaikan onboarding | baris `doctors`, lalu baris `branches` cabang penugasan (kunci bersama, supaya diserialkan dengan Action jam buka yang mengunci baris itu; domain 03, D-680), lalu `doctor_branches` pasangan, lalu penugasan |
 
-Dokter dikunci sebelum praktik dan penugasan di semua jalur di atas, karena catatan aktivitas tiap jalur menyisipkan baris berkunci asing ke `doctors`. Jalur yang memegang praktik atau penugasan lebih dulu akan saling menunggu dengan ubah cabang praktik atau onboarding, dan MySQL membatalkan salah satunya. Test: `tests/Concurrency/ParallelPracticeLockOrderTest.php`.
+Ubah cabang praktik, aktif/nonaktif praktik, buat undangan, terima undangan, cabut penugasan, dan onboarding mengunci dokter sebelum praktik dan penugasan, karena catatan aktivitas tiap jalur menyisipkan baris berkunci asing ke `doctors`. Jalur yang memegang praktik atau penugasan lebih dulu akan saling menunggu dengan ubah cabang praktik atau onboarding, dan MySQL membatalkan salah satunya. Test: `tests/Concurrency/ParallelPracticeLockOrderTest.php`.
 
 Setiap tulisan menghasilkan baris audit dalam transaksi yang sama (atomik); perubahan yang tidak mengubah nilai (no-op) tidak ditulis dan tidak diaudit. Aturan umum transaksi & locking: [../../03-data-model.md](../../03-data-model.md).
 
