@@ -216,7 +216,20 @@
     transition: filter 0.45s var(--odo-ease-enter);
 }
 
+/*
+ * Bantalan garis tengah dan jarak antartampak dalam mm anatomi. Rumusnya ditulis di kelas, bukan sebagai token `:root`:
+ * `--odo-mm` baru ditentukan di grafik, sehingga token di `:root` menghasilkan jarak yang salah tanpa galat.
+ */
+.odo-midline-end {
+    padding-right: calc(var(--odo-mm) * var(--odo-midline-pad));
+}
+
+.odo-midline-start {
+    padding-left: calc(var(--odo-mm) * var(--odo-midline-pad));
+}
+
 .odo-tooth-stack {
+    gap: calc(var(--odo-mm) * var(--odo-stack-gap));
     transition: transform 0.45s var(--odo-ease-enter);
 }
 

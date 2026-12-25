@@ -349,7 +349,7 @@ Format: `D-xx — alasan satu kalimat`. Alasan yang tidak tertulis di sumber din
 - D-425 — Transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual, agar punya rujukan gerak yang sama dengan komponen odontogram lain.
 - D-426 — Notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten, dengan kelas grid standar bila setara, agar pola berulang punya rujukan jelas.
 - D-448 — Label tombol panel probing ("Sebelumnya", "Gigi NN") dan konteksnya dicatat di dokumen odontogram, dan larangan "Sebelumnya" untuk paginasi tabel tidak berlaku di panel ini, agar label aksi khusus odontogram dekat dengan aturan komponennya.
-- D-449 — Bayangan 1 px dan rumus jarak grafik gigi dirapikan memakai token desain resmi dalam pekerjaan kode terpisah, sedangkan ambang lebar panel tetap keputusan tersendiri.
+- D-449 — Bayangan 1 px dan rumus jarak grafik gigi dirapikan memakai token desain resmi, sedangkan ambang lebar panel tetap keputusan tersendiri. Bayangan dan jarak selesai dikerjakan lewat D-1094.
 - D-450 — Nilai cadangan 5 px, konteks jeda animasi 420/480/600 ms, dan rumus turunan dicatat sesuai kode karena pembaca perlu tahu konteks tiap nilai sebelum menyatukan animasi.
 - D-473 (12.20) — Ambang lebar container inspektur 17,5 rem dan tinggi pil 32 px pada layar lebar belum diputuskan, sehingga dicatat sebagai hal terbuka.
 - D-473 (12.21) — Pengajuan perubahan periodontal oleh asisten dan definisi klinis "resesi" belum diputuskan (hal terbuka, definisi memerlukan dokter klinik); riwayat antarkunjungan diputuskan lewat D-445.
@@ -366,4 +366,4 @@ Tautan: [09-open-items.md](../../09-open-items.md) §OQ.
 | Tinggi pil odontogram 32 px di layar ≥1024 px | Dipakai kode ([ui.md](ui.md) §2.2); belum dibakukan terhadap tinggi kontrol 40 px. | [OQ-121](../../09-open-items.md#oq-121) |
 | Luapan detail gigi pada 1024×768 dan tanggal legenda | Belum diputuskan; tampilan ada di [ui.md](ui.md). | [OQ-46](../../09-open-items.md#oq-46) |
 
-Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): transisi tinggi dan token bayangan/jarak grafik ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).
+Pekerjaan kode terpisah yang terkait domain ini (bukan hal terbuka; dicatat di 09-open-items.md): transisi tinggi ([ui.md](ui.md) §3); notasi kelas tata letak ([ui.md](ui.md) §3.10); pemindahan berkas pendukung test ke folder fixture khusus test ([tests.md](tests.md) §3.6); pemeriksaan collation per lingkungan ([07-environments.md](../../07-environments.md)).

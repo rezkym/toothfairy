@@ -74,7 +74,7 @@ Definisi token (warna, ukuran, radius, bayangan, gerak) milik [design/02-design-
 | Aturan yang disetujui | Keadaan kode sekarang |
 |---|---|
 | Transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual | `resources/js/components/odontogram/animated-height.tsx:29–33` memakai `duration-300 ease-out` |
-| Bayangan inset 1px dan rumus jarak grafik gigi memakai token resmi; ambang lebar panel (17,5 rem) menunggu [OQ-120](09-open-items.md#oq-120) | `resources/js/components/odontogram/arch-flags.tsx:55` (bayangan inset sendiri), `arch-tooth.tsx:167` (jarak arbitrer) |
+| Ambang lebar panel odontogram (17,5 rem) menunggu [OQ-120](09-open-items.md#oq-120) | `resources/js/components/odontogram/tooth-inspector-style.ts:6` (`@min-[17.5rem]/inspector`) |
 | Konstanta piksel kalender tahap 2 (lebar teks diukur DOM) menunggu persetujuan user | `resources/js/components/assistant-calendar/calendar-geometry.ts` menulis lebar teks hasil ukur sebagai angka (mis. `TEXT_XS_CHAR_PX`, `CARD_CHROME_PX`, `STATUS_TEXT_PX`) |
 
 ### 4.4 Atribut `style` (pengecualian inline style)

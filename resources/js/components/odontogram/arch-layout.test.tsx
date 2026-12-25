@@ -49,3 +49,44 @@ describe('arch-layout: nilai TS yang berpasangan dengan kelas CSS', () => {
         expect(cssToken('--odo-ease-enter')).toBe(EASE_ENTER);
     });
 });
+
+/** Isi aturan yang pemilihnya persis `selector` (awal baris, tanpa pemilih lain), spasi dirapikan. */
+function cssRule(selector: string): string {
+    const match = new RegExp(
+        `^${selector.replace('.', '\\.')} \\{([^}]*)\\}`,
+        'm',
+    ).exec(css);
+
+    if (match === null) {
+        throw new Error(`Aturan ${selector} tidak ada di odontogram.css`);
+    }
+
+    return match[1].replace(/\s+/g, ' ');
+}
+
+// Harapan: design/02-design-tokens-khusus.md §13 (D-1094): jarak dalam mm anatomi ditulis sebagai rumus di kelas bernama.
+describe('arch-layout: rumus jarak grafik ada di kelas bernama', () => {
+    it('jarak tumpuk tampak bukal–oklusal di .odo-tooth-stack', () => {
+        expect(cssRule('.odo-tooth-stack')).toContain(
+            'gap: calc(var(--odo-mm) * var(--odo-stack-gap));',
+        );
+    });
+
+    it.each([
+        ['.odo-midline-end', 'padding-right'],
+        ['.odo-midline-start', 'padding-left'],
+    ])('bantalan garis tengah di %s', (selector, property) => {
+        expect(cssRule(selector)).toContain(
+            `${property}: calc(var(--odo-mm) * var(--odo-midline-pad));`,
+        );
+    });
+
+    // Penjaga jebakan, hijau sejak awal: `--odo-mm` baru ditentukan di grafik, sehingga token `:root` yang memakainya
+    // menghasilkan jarak yang salah tanpa galat.
+    it('tidak ada token :root yang dihitung dari --odo-mm', () => {
+        const root = /^:root \{([\s\S]*?)^\}/m.exec(css)?.[1];
+
+        expect(root).toContain('--odo-stack-gap');
+        expect(root).not.toContain('var(--odo-mm)');
+    });
+});

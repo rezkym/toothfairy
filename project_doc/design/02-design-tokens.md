@@ -169,7 +169,7 @@ Nilai di `app.css` (`@theme` dan `:root`).
 - **Kaca (`--glass`, `--glass-hover`, `--glass-border`)** hanya untuk: tombol menu sidebar, lonceng notifikasi dan bar atas layar detail gigi (odontogram, dengan `backdrop-blur`). Bottom nav pasien memakai `bg-card/90` dan `backdrop-blur-xl` (bukan token kaca).
 - **Dilarang:** glow, garis dekoratif, gradien atau kaca di luar daftar di atas.
 - Overlay di belakang dialog dan sheet: `--overlay` polos.
-- Odontogram: permukaan wadah grafik memakai `--odo-surface-border` dan `--odo-surface-shadow` (§13), bukan `--border`. Pengecualian bayangan bawaan: `arch-flags.tsx:55` memakai `shadow-[inset_0_0_0_1px_var(--input)]` (lihat §14).
+- Odontogram: permukaan wadah grafik memakai `--odo-surface-border` dan `--odo-surface-shadow` (§13), bukan `--border`.
 
 ## 9. Ikon
 

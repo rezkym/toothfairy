@@ -169,7 +169,7 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 | PK-50b | Grid arbitrer di odontogram | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
 | PK-50c | Grid panel walk-in dan penjaga token panels | Desain dan engineering | G7 | G7-gigi-kalender | — | di pre-staging |
 | PK-51 | Hapus cadangan nama Laravel ganda | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
-| PK-52 | Bayangan dan jarak gigi memakai token (digabung dengan PK-49) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-52 | Bayangan dan jarak gigi memakai token (digabung dengan PK-49) | Desain dan engineering | G7 | G7-gigi-kalender | — | di pre-staging |
 | PK-53 | Konstanta piksel kalender tahap 1 | Desain dan engineering | G7 | G7-gigi-kalender | — | di pre-staging |
 | PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | G7-komponen-dasar | — | di pre-staging |
 | PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |

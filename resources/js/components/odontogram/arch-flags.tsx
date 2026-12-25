@@ -52,7 +52,7 @@ export function FlagDots({
                                         'size-1.5 rounded-full transition-colors duration-500',
                                         on
                                             ? color
-                                            : 'shadow-[inset_0_0_0_1px_var(--input)]',
+                                            : 'inset-ring inset-ring-input',
                                     )}
                                 />
                             ),

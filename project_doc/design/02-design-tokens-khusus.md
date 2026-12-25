@@ -22,7 +22,7 @@ Semua nilai tinggal di blok `:root` `odontogram.css` (tidak ada hex di komponen 
 | Permukaan | `--odo-surface-border` `#C4C4BF` (putih 1.75:1), `--odo-surface-shadow` | Batas dan bayangan wadah grafik (`odo-surface`); bukan satu-satunya penanda elemen interaktif; kontrol kecil memakai `--input` (3.44:1 di putih) |
 | Bayangan gigi | `--odo-tooth-filter`, `--odo-tooth-filter-active` (halo putih), `--odo-tooth-filter-detail` | Bayangan gigi diam, disorot dan tampak detail |
 | Tata letak | `--odo-shared-columns` (`21.25rem minmax(0, 1fr)`), `--odo-probe-cell-height` (`clamp(28rem, calc(100svh - 14rem), 36rem)`), `--odo-probe-sheet-max-height` (`calc(100svh - 4.5rem)`), `--odo-sheet-tooth-mm` 5 px, `--odo-detail-columns` (`3.5rem minmax(0, 1fr) minmax(17rem, 20rem)`), `--odo-detail-sticky-top` 4.75 rem, `--odo-legend-columns` (`repeat(auto-fill, minmax(15rem, 1fr))`), `--odo-measured-sample-shadow` | Dipakai lewat kelas `lg:grid-cols-(--…)`, `h-(--…)` dan seterusnya |
-| Ukuran grafik (kembar konstanta TS) | `--odo-stack-gap` 0,6 (mm), `--odo-midline-pad` 0,6 (mm), `--odo-chip-slot` 18 px, `--odo-flag-legend` 96 px, `--odo-inner-pad` 16 px, `--odo-flag-dot-gap` 3 px | Sumber nilai = `arch-layout.ts`; kesamaan TS ↔ CSS dikunci `arch-layout.test.tsx` |
+| Ukuran grafik (kembar konstanta TS) | `--odo-stack-gap` 0,6 (mm), `--odo-midline-pad` 0,6 (mm), `--odo-chip-slot` 18 px, `--odo-flag-legend` 96 px, `--odo-inner-pad` 16 px, `--odo-flag-dot-gap` 3 px | Sumber nilai = `arch-layout.ts`; kesamaan TS ↔ CSS dikunci `arch-layout.test.tsx`. `--odo-stack-gap` dipakai kelas `.odo-tooth-stack` dan `--odo-midline-pad` dipakai `.odo-midline-end` serta `.odo-midline-start`; rumus `calc(var(--odo-mm) * …)` ditulis di kelas itu, bukan sebagai token `:root`, karena `--odo-mm` baru ditentukan di grafik |
 | Kurva animasi | `--odo-ease-enter` `cubic-bezier(0.22, 1, 0.36, 1)`, `--odo-ease-move` `cubic-bezier(0.4, 0, 0.2, 1)`, `--odo-ease-pop` `cubic-bezier(0.34, 1.56, 0.64, 1)`, `--odo-ease-region` `cubic-bezier(0.2, 0.9, 0.3, 1.15)` | §10 |
 
 - **Atribut `style` untuk variabel `--odo-*`:** nilai hasil hitung geometri atau urutan animasi (`--odo-mm`, `--odo-line-k`, `--odo-band-at`, `--odo-region-opacity`, `--odo-delay`, `--odo-i`, `--odo-line-room`, `--odo-detail-mm`, lebar dan jarak turunannya) boleh dipasang lewat `style`; nilai tetapnya tetap token atau konstanta bernama. Warna kondisi gigi: `--condition-color`. `style` juga boleh memuat properti langsung hasil hitungan, ukuran terukur atau warna dari data: `fill` (warna kondisi dari data, `tooth-art-body.tsx`), `opacity` (`tooth-scale.tsx`), `height` (`animated-height.tsx`) dan `strokeWidth` (`tooth-detail-scale.tsx`); tetap tanpa warna atau ukuran mentah yang ditulis langsung ([../05-code-style-react.md](../05-code-style-react.md) §4.4 Atribut `style`).
@@ -59,14 +59,12 @@ Tulis nilai berbasis skala atau rumus, misalnya `--spacing(N)`, kelas skala Tail
 | `odontogram.css:74–76` | `.odo-arch-inner { --odo-mm: 5px }` | **Nilai cadangan** skala `--odo-mm` sebelum hasil hitung `arch-layout.ts` dipasang lewat `style` |
 | `odontogram.css:103` | `--odo-line-delay` bawaan 300 ms pada `.odo-line` | Jeda gambar garis gusi |
 | `odontogram.css:114` | 480 ms pada `.odo-line-bone` (`.odo-line-measured` cadangan 480 ms) | Jeda garis tulang |
-| `odontogram.css:730–740` | di `.odo-detail-view`: gusi 420 ms, tulang/pita 600 ms | Jeda animasi layar detail |
-| `odontogram.css:1428` | `--odo-line-dash: calc(var(--odo-line-k, 1) * 1.01)` | Rumus turunan panjang garis putus (faktor 1,01 menutup celah pembulatan) |
+| `odontogram.css:743–753` | di `.odo-detail-view`: gusi 420 ms, tulang/pita 600 ms | Jeda animasi layar detail |
+| `odontogram.css:1441` | `--odo-line-dash: calc(var(--odo-line-k, 1) * 1.01)` | Rumus turunan panjang garis putus (faktor 1,01 menutup celah pembulatan) |
 | `components/odontogram/animated-height.tsx:5,29–33` | `EDGE_PAD_PX = 8`, `duration-300 ease-out motion-reduce:transition-none` | Rencana: transisi tinggi memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan kode terpisah) |
-| `components/odontogram/arch-flags.tsx:55` | `shadow-[inset_0_0_0_1px_var(--input)]` | Rencana: bayangan 1 px memakai token resmi |
-| `components/odontogram/arch-tooth.tsx:167` | `gap-[calc(var(--odo-mm)*var(--odo-stack-gap))]` | Rencana: rumus jarak grafik gigi memakai token resmi |
 | `components/odontogram/tooth-inspector-style.ts:5–6` | `@min-[17.5rem]/inspector` | Ambang lebar panel: `[TERBUKA]` [OQ-120](../09-open-items.md#oq-120), keputusan tersendiri |
 
-Perubahan kode di tabel ini belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
+Rencana di tabel ini belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](../09-open-items.md#pekerjaan-kode-terpisah).
 
 ## 15. Kontrak cetak PDF (netral, bersama)
 
@@ -104,6 +102,7 @@ Keputusan yang sudah berlaku; ditulis agar tidak "diperbaiki balik". Rujukan nom
 - D-424 — kontrak cetak PDF netral dan bersama sesuai kedua PDF yang ada; alasan tidak tertulis.
 - D-425 — transisi tinggi odontogram akan memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan kode terpisah); alasan tidak tertulis.
 - D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara; alasan tidak tertulis.
-- D-449 — bayangan 1 px dan rumus jarak grafik gigi akan memakai token resmi (pekerjaan kode terpisah); ambang lebar panel tetap keputusan tersendiri ([OQ-120](../09-open-items.md#oq-120)); alasan tidak tertulis.
+- D-449 — bayangan 1 px dan rumus jarak grafik gigi memakai token resmi; ambang lebar panel tetap keputusan tersendiri ([OQ-120](../09-open-items.md#oq-120)); alasan tidak tertulis. Bayangan dan jarak selesai dikerjakan lewat D-1094.
 - D-450 — nilai cadangan 5 px, jeda animasi 420/480/600 ms dan rumus turunan dicatat sesuai kode (§14.3); alasan tidak tertulis.
 - D-1080 — Token `--radius-checkbox` bernilai 4 px. `rounded-sm` di proyek bernilai 8 px sehingga skala tema memerlukan token tersendiri untuk mempertahankan radius kotak centang.
+- D-1094 — rumus jarak grafik yang memakai `--odo-mm` ditulis di kelas bernama (`.odo-tooth-stack`, `.odo-midline-end`, `.odo-midline-start`), bukan sebagai token `:root`; alasan: `--odo-mm` baru ditentukan di elemen grafik, sehingga token di `:root` menghasilkan jarak yang salah tanpa galat.
