@@ -1,7 +1,7 @@
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { patientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import { PatientFollowUpRow } from '@/components/follow-ups/patient-follow-up-list';
 
 // Harapan: domains/06-clinical-records/ui.md §2.7 (baris kontrol: tanggal kontrol, pasien, rekomendasi singkat, badge `FollowUpStatus`), design/04-components/03-tables-lists.md §Daftar baris dan ringkasan

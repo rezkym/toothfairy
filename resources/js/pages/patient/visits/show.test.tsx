@@ -9,7 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { patientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import {
     patientOdontogramEntry,
     patientVisit,

@@ -17,7 +17,7 @@ import {
 } from 'vite-plus/test';
 
 import { stubMatchMedia } from '@/hooks/stub-match-media';
-import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { patientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import { singlePage } from '@/components/paginated';
 import FollowUpIndex from '@/pages/patient/follow-ups/index';
 

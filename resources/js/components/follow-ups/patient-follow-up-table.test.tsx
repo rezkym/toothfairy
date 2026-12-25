@@ -14,7 +14,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { patientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import type { PatientFollowUp } from '@/components/follow-ups/follow-up';
 import { PatientFollowUpTable } from '@/components/follow-ups/patient-follow-up-table';
 import type { Paginated } from '@/components/paginated';

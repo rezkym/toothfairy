@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { PatientDashboardAppointment } from '@/components/appointments/upcoming-appointment-list';
-import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { patientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import Dashboard from '@/pages/patient/dashboard';
 
 vi.mock('@inertiajs/react', () => ({

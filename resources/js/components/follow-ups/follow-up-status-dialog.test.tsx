@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { staffFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { staffFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import { FollowUpStatusDialog } from '@/components/follow-ups/follow-up-status-dialog';
 
 const patch = vi.hoisted(() => vi.fn());
