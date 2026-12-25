@@ -121,7 +121,17 @@ Penanganan 419 (halaman kedaluwarsa) diuji Feature, Vitest, dan Browser (`tests/
 - Server uji Pest Browser belum memuat unggahan multi-berkas dengan benar: `LaravelHttpServer::parseMultipartBody` membiarkan `files[0]`/`files[1]` datar sehingga 422 pada `files` selalu terjadi. Multi-berkas dengan toast sukses dibuktikan Feature (`UploadMedicalFileTest`) dan urutan `files.N` oleh Vitest; unggah multi-berkas nyata dan galat per berkas masuk UAT. [VERIFIKASI] keadaan pada versi `pest-plugin-browser` terpasang belum diperiksa; dicatat di [OQ-133](09-open-items.md#oq-133) (lihat [06-testing.md](06-testing.md) §Strategi, Hal terbuka dan pekerjaan terpisah); vendor tidak diubah. Rincian: [06-clinical-records/tests.md](domains/06-clinical-records/tests.md) §3.
 - Pembantu Browser untuk drag kalender memakai properti privat Pest Browser (`$this->page`, `$this->guid`) dan awalan id `DndLiveRegion` dari `@dnd-kit`, karena Pest tidak membuka API mouse. Periksa ulang saat memperbarui `pest-plugin-browser` atau `@dnd-kit`. Vitest `calendar-grid-drag.test.tsx` memakai timer palsu (`advanceTimersByTime`, `advanceTimersByTimeAsync`) dan `user-event` + `waitFor`, tanpa jeda tetap. Rincian: [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md) §3.
 
+### Teks panjang di daftar
+
+Daftar yang memakai `ExpandableText` di kolom berlebar otomatis bisa bergoyang: tombol muncul, kolom melebar, teks muat, tombol hilang, dan seterusnya ([Tampilkan selengkapnya](design/04-components/03-tables-lists.md#tampilkan-selengkapnya)). Test penjaganya memakai `tests/Browser/ExpandableTextHelpers.php`:
+
+- `expandableTextPositions()` mencatat posisi dan ukuran elemen tiap frame, tanpa pembulatan, dan dibaca sekali; harapannya satu nilai. Jangan memakai `assertScript`: ia mengulang sampai lulus, sehingga goyang yang berhenti sendiri bisa lolos.
+- `expandableTextLines()` mengukur syarat batas sesudah posisi: teks utuh tiga baris, tanpa kata terakhir dua baris, pada lebar paragraf saat itu. Tanpa syarat ini teks contoh bisa bergeser dari batas (font atau lebar berubah) dan test tetap hijau tanpa menjaga apa pun.
+- Teks contoh, tanggal, nama, dan cabang yang tampil di tabel ditulis tetap, karena memengaruhi lebar kolom.
+- Test baru disimpan hanya bila terbukti merah saat `w-0 min-w-full whitespace-normal` pada tombol dicabut.
+
 ## Keputusan & alasan
 
 - D-798 — data test Browser untuk sesi hari ini dibuat tanpa menyeberang tengah malam WIB; alasan: test jadwal umum merah di CI setiap malam setelah 20.30 WIB.
 - D-924 — pemilih tanggal Browser test berpindah bulan memakai selisih total bulan, tahun penuh lewat keyboard dan sisa bulan lewat tombol bulan, karena keyboard kalender tidak memindahkan fokus ke hari di luar `max` sehingga tanggal tujuan lintas tahun gagal; alasan: CI PR #75 merah 22 Des 2026 pada empat test delegasi yang memilih hari ini + 10 hari (1 Jan 2027).
+- D-1106 — test goyang teks panjang memakai satu pembantu ukur yang dibaca sekali tanpa pembulatan; alasan: `assertScript` mengulang sehingga goyang yang berhenti sendiri bisa lolos, dan dua skrip lama membandingkan hal yang berbeda.
