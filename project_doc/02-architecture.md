@@ -80,7 +80,7 @@ Versi di kolom kedua adalah batas versi di manifest. Versi persis ada di `compos
 Aturan paket:
 
 - Paket baru hanya boleh ditambah bila ada keputusan tertulis. Pasang satu per satu, jalankan test, dan bila tidak kompatibel berhenti; jangan memakai `--ignore-platform-reqs`. Larangan ini juga ada di `AGENTS.md` di akar repo.
-- Manifest memuat paket di luar tabel di atas: `laravel/tinker`, `laravel/pail`, `laravel/pao`, dan di npm `tw-animate-css`, `concurrently`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`. Pencopotan paket yang tidak dipakai adalah pekerjaan kode terpisah (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)).
+- Manifest memuat paket di luar tabel di atas: `laravel/tinker`, `laravel/pail`, `laravel/pao`, dan di npm `tw-animate-css`, `concurrently`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`. Inventaris lengkap ada di [07-environments.md](07-environments.md#inventaris-paket-langsung).
 - TypeScript tidak dinaikkan melewati versi yang dibawa kit (`^5.7.2`).
 - Paket npm penyambung MySQL untuk service WhatsApp adalah `mysql2` `3.26.6` (tepat, tanpa `^`), hanya di `whatsapp-service/`.
 - Data Table memakai TanStack untuk tabel daftar. Pola, pengecualian, dan konfigurasi per daftar ada di [design/04-components/04-data-table](design/04-components/04-data-table.md).
@@ -414,5 +414,5 @@ Keputusan dan alasannya ada di berkas terpisah: [02-architecture-keputusan.md](0
 
 - [OQ-15](09-open-items.md#oq-15) — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru (PK-57); pencopotan paket tak terpakai (PK-55); lonceng saat layanan WhatsApp mati total (PK-70).
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru (PK-57); lonceng saat layanan WhatsApp mati total (PK-70).
 - Kebutuhan memori banyak sesi WhatsApp: batas bawah terukur dan yang masih terbuka di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.10.
