@@ -11,6 +11,7 @@ import {
     UPLOAD_HELP,
 } from '@/components/medical-files/medical-file';
 import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
+import { errorProps } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,7 +41,8 @@ export function WizardFiles({
 }) {
     const input = useRef<HTMLInputElement>(null);
     const [processing, setProcessing] = useState(false);
-    const [errors, setErrors] = useState<string[]>([]);
+    // Pasangan [kunci server, pesan]: kunci tetap unik walau dua berkas mendapat pesan yang sama.
+    const [errors, setErrors] = useState<[string, string][]>([]);
 
     if (!canManageFiles) {
         return (
@@ -73,7 +75,7 @@ export function WizardFiles({
                     onUploaded();
                 },
                 onError: (received: Record<string, string>) => {
-                    setErrors(Object.values(received));
+                    setErrors(Object.entries(received));
                     input.current?.focus();
                 },
                 onFinish: () => setProcessing(false),
@@ -116,8 +118,11 @@ export function WizardFiles({
                         multiple
                         accept={ACCEPTED_FILE_TYPES}
                         disabled={processing}
-                        aria-describedby={`${INPUT_ID}-help`}
-                        aria-invalid={errors.length > 0 ? true : undefined}
+                        {...errorProps(
+                            { [INPUT_ID]: errors[0]?.[1] },
+                            INPUT_ID,
+                            `${INPUT_ID}-help`,
+                        )}
                         onChange={(event) =>
                             upload(Array.from(event.target.files ?? []))
                         }
@@ -130,9 +135,13 @@ export function WizardFiles({
                 >
                     {UPLOAD_HELP}
                 </p>
-                {errors.map((message) => (
-                    <InputError key={message} message={message} />
-                ))}
+                {errors.length > 0 && (
+                    <div id={`${INPUT_ID}-error`} className="grid gap-2">
+                        {errors.map(([key, message]) => (
+                            <InputError key={key} message={message} />
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     );
