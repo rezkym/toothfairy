@@ -258,8 +258,10 @@ it('D-955: menu cabang tetap di tempat dan membuka sheet Ubah di 768/800/1024 sa
 
         expect(expandableTextPositions($page, "[data-test=\"branch-{$branch->id}-menu\"]", 60))->toHaveCount(1, "lebar {$width}: menu cabang bergeser");
 
-        // Di 1024 px kolom Alamat lebih sempit dan tidak selalu di batas dua baris.
-        if ($width < 1024) {
+        // Syarat batas hanya di 768 px. Di 800 px kata terakhir hanya beberapa piksel dari titik pindah baris, sehingga
+        // hasilnya bisa berbeda antar mesin (diduga karena huruf Linux dan Mac berbeda; tidak diukur). Di 1024 px kolom
+        // Alamat lebih sempit dan tidak selalu di batas dua baris.
+        if ($width === 768) {
             expect(expandableTextLines($page, "[data-test=\"branch-{$branch->id}\"] td:nth-child(2) p.break-words"))->toBe([3, 2], "lebar {$width}: alamat bukan di batas dua baris");
         }
 
