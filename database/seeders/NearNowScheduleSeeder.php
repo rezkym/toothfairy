@@ -29,9 +29,6 @@ use Illuminate\Support\Facades\DB;
  */
 class NearNowScheduleSeeder extends Seeder
 {
-    /** D-235: hari ini ditambah enam hari berikutnya; hari ke-7 memakai hari ISO yang sama dengan hari ini. */
-    public const WEEK_DAYS_AHEAD = 6;
-
     public function __construct(
         private readonly NearNowSettings $settings,
         private readonly BranchOpeningHours $hours,
@@ -125,7 +122,7 @@ class NearNowScheduleSeeder extends Seeder
 
         $today = $this->plan($doctor, $branch, $nowLocal->startOfDay(), [$this->pattern->nearNowSlots($nowLocal, $this->hours->forDate($branch, $nowLocal))], $exceptionDates, true);
         $week = [];
-        for ($ahead = 1; $ahead <= self::WEEK_DAYS_AHEAD; $ahead++) {
+        for ($ahead = 1; $ahead <= NearNowWeekPattern::WEEK_DAYS_AHEAD; $ahead++) {
             $date = $nowLocal->startOfDay()->addDays($ahead);
             $week[] = $this->plan($doctor, $branch, $date, $this->pattern->blocks($doctor, $date), $exceptionDates, false);
         }
@@ -160,7 +157,7 @@ class NearNowScheduleSeeder extends Seeder
      *
      * @param  list<list<array{CarbonImmutable, CarbonImmutable}>>  $blocks
      * @param  array<int, string>  $exceptionDates
-     * @return array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, isHoliday: bool, reason: string|null}
+     * @return array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, outside: int, isHoliday: bool, reason: string|null}
      */
     private function plan(Doctor $doctor, Branch $branch, CarbonImmutable $date, array $blocks, array $exceptionDates, bool $isToday): array
     {
@@ -171,9 +168,7 @@ class NearNowScheduleSeeder extends Seeder
         $blocks = $this->pattern->within($blocks, $this->hours->weeklyForDay($branch, $date->dayOfWeekIso));
         $available = array_map(fn (array $block): array => $this->pattern->within([$block], $opening)[0] ?? [], $blocks);
         $plannedCount = count(array_merge([], ...$available));
-        if ($original > $plannedCount) {
-            $this->command?->warn("{$doctor->display_name} — {$date->format('d/m')}: ".($original - $plannedCount).' slot di luar jam buka.');
-        }
+        $isHoliday = ! $isException && ! $isToday && $original === 0;
         $budget = max(0, $plannedCount - ($plannedCount > 0 ? $this->sessions->countOnDate($doctor, $date) : 0));
         $free = [];
         $freeCount = 0;
@@ -185,17 +180,18 @@ class NearNowScheduleSeeder extends Seeder
         $created = count(array_merge([], ...$free));
         $reason = match (true) {
             $isException => 'ada pengecualian jadwal',
-            $isToday && ! $opening->isOpen() => 'cabang tutup',
+            $isHoliday => null,
+            ! $opening->isOpen() => 'cabang tutup',
             $isToday && $original === 0 && $opening->endsAtUtc?->isFuture() => 'terlalu dekat tengah malam',
-            $plannedCount === 0 && $isToday => 'sisa jam buka tidak cukup',
-            $plannedCount === 0 => null,
+            $plannedCount === 0 && $isToday => 'tidak ada slot tersisa di dalam jam buka',
+            $plannedCount === 0 => 'di luar jam buka',
             $freeCount === 0 => 'semua slot sudah terisi sesi lain',
             $created === 0 => 'batas sesi per hari sudah tercapai',
             default => null,
         };
 
         return ['date' => $date, 'blocks' => $blocks, 'free' => $free, 'created' => $created, 'taken' => $plannedCount - $freeCount,
-            'limited' => $freeCount - $created, 'isHoliday' => ! $isException && ! $isToday && $plannedCount === 0, 'reason' => $reason];
+            'limited' => $freeCount - $created, 'outside' => $original - $plannedCount, 'isHoliday' => $isHoliday, 'reason' => $reason];
     }
 
     /**
@@ -209,11 +205,12 @@ class NearNowScheduleSeeder extends Seeder
         $histories = [];
         $busy = [];
         foreach ($practices as $index => [$doctor, $branch]) {
-            $active = Appointment::query()->with('patient')->where('status', AppointmentStatus::InService)
+            $active = Appointment::query()->with(['patient', 'session.branch'])->where('status', AppointmentStatus::InService)
                 ->whereHas('session', fn ($query) => $query->where('doctor_id', $doctor->id))->first();
             $busy[$index] = $active;
             if ($active !== null) {
-                $this->command?->warn("{$doctor->display_name}: {$active->patient->name} masih Sedang Diperiksa. Tandai Selesai dahulu.");
+                $time = ClinicClock::toBranchTimezone($active->session->starts_at, $active->session->branch->timezone)->format('d/m H:i');
+                $this->command?->warn("{$doctor->display_name}: {$active->patient->name} masih Sedang Diperiksa di sesi {$time}. Riwayat dilewati dan tidak ada pemeriksaan baru sampai ditandai Selesai.");
             }
             $histories[$index] = $active === null ? $this->visitHistory->seed($doctor, $branch) : ['visits' => 0, 'noShows' => 0, 'skipped' => 0];
             if ($histories[$index]['skipped'] > 0) {
@@ -232,11 +229,11 @@ class NearNowScheduleSeeder extends Seeder
         }
     }
 
-    /** @param array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, isHoliday: bool, reason: string|null} $plan */
+    /** @param array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, outside: int, isHoliday: bool, reason: string|null} $plan */
     private function reportToday(Doctor $doctor, Branch $branch, array $plan): void
     {
         if ($plan['created'] === 0) {
-            $this->command?->warn("{$doctor->display_name} — {$branch->name}: hari ini dilewati: {$plan['reason']}.");
+            $this->command?->warn("{$doctor->display_name} — {$branch->name}: hari ini dilewati: {$plan['reason']}.".$this->slotNotes(0, 0, $plan['outside']));
 
             return;
         }
@@ -244,17 +241,17 @@ class NearNowScheduleSeeder extends Seeder
         $free = array_merge([], ...$plan['free']);
         $first = $free[0][0];
         $this->command?->info(sprintf('%s — %s: %d sesi baru (%s–%s %s).', $doctor->display_name, $branch->name,
-            $plan['created'], $first->format('H:i'), $free[count($free) - 1][1]->format('H:i'), $first->format('T')).$this->slotNotes($plan['taken'], $plan['limited']));
+            $plan['created'], $first->format('H:i'), $free[count($free) - 1][1]->format('H:i'), $first->format('T')).$this->slotNotes($plan['taken'], $plan['limited'], $plan['outside']));
     }
 
-    /** @param list<array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, isHoliday: bool, reason: string|null}> $week */
+    /** @param list<array{date: CarbonImmutable, blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, outside: int, isHoliday: bool, reason: string|null}> $week */
     private function reportWeek(Doctor $doctor, Branch $branch, CarbonImmutable $today, array $week): void
     {
         $holidays = array_map(fn (array $plan): string => $plan['date']->format('d/m'), array_filter($week, fn (array $plan): bool => $plan['isHoliday']));
         $this->command?->info(sprintf('%s — %s: %d sesi baru %s–%s (praktik %s %s%s).', $doctor->display_name, $branch->name,
-            array_sum(array_column($week, 'created')), $today->addDay()->format('d/m'), $today->addDays(self::WEEK_DAYS_AHEAD)->format('d/m'),
+            array_sum(array_column($week, 'created')), $today->addDay()->format('d/m'), $today->addDays(NearNowWeekPattern::WEEK_DAYS_AHEAD)->format('d/m'),
             $this->pattern->label($doctor), $today->format('T'), $holidays === [] ? '' : '; libur '.implode(', ', $holidays))
-            .$this->slotNotes(array_sum(array_column($week, 'taken')), array_sum(array_column($week, 'limited'))));
+            .$this->slotNotes(array_sum(array_column($week, 'taken')), array_sum(array_column($week, 'limited')), array_sum(array_column($week, 'outside'))));
 
         $skipped = array_filter($week, fn (array $plan): bool => $plan['reason'] !== null);
         if ($skipped !== []) {
@@ -263,10 +260,11 @@ class NearNowScheduleSeeder extends Seeder
         }
     }
 
-    private function slotNotes(int $taken, int $limited): string
+    private function slotNotes(int $taken, int $limited, int $outside): string
     {
         return ($taken > 0 ? " {$taken} slot dilewati karena sudah ada sesi." : '')
-            .($limited > 0 ? " {$limited} slot tidak dibuat karena batas sesi per hari." : '');
+            .($limited > 0 ? " {$limited} slot tidak dibuat karena batas sesi per hari." : '')
+            .($outside > 0 ? " {$outside} slot di luar jam buka." : '');
     }
 
     private function skip(Doctor $doctor, string $reason): null

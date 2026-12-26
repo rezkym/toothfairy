@@ -14,6 +14,9 @@ use Carbon\CarbonImmutable;
  */
 class NearNowWeekPattern
 {
+    /** D-235: hari ini ditambah enam hari berikutnya; hari ke-7 memakai hari ISO yang sama dengan hari ini. */
+    public const WEEK_DAYS_AHEAD = 6;
+
     public const SESSION_MINUTES = 60;
 
     public const CAPACITY = 1;
@@ -51,12 +54,21 @@ class NearNowWeekPattern
         return $filtered;
     }
 
-    /** @return list<list<array{CarbonImmutable, CarbonImmutable}>> */
+    /** @return list<array{weekly: list<array{CarbonImmutable, CarbonImmutable}>, available: non-empty-list<array{CarbonImmutable, CarbonImmutable}>}> */
     public function historyBlocks(Doctor $doctor, Branch $branch, CarbonImmutable $date): array
     {
         $weekly = $this->within($this->blocks($doctor, $date), $this->hours->weeklyForDay($branch, $date->dayOfWeekIso));
 
-        return $this->within($weekly, $this->hours->forDate($branch, $date));
+        $opening = $this->hours->forDate($branch, $date);
+        $blocks = [];
+        foreach ($weekly as $block) {
+            $available = $this->within([$block], $opening)[0] ?? [];
+            if ($available !== []) {
+                $blocks[] = ['weekly' => $block, 'available' => $available];
+            }
+        }
+
+        return $blocks;
     }
 
     public function label(Doctor $doctor): string

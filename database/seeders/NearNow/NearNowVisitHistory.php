@@ -62,7 +62,7 @@ class NearNowVisitHistory
                 break;
             }
 
-            $session = $this->sessions->emptySessionAt($doctor, $branch, $blocks[0][0], $blocks[0]);
+            $session = $this->sessions->emptySessionAt($doctor, $branch, $blocks[0]['available'][0], $blocks[0]['weekly']);
             if ($session === null) {
                 continue;
             }
@@ -85,7 +85,7 @@ class NearNowVisitHistory
     /**
      * Blok pola per tanggal lampau (terbaru dulu), tanpa hari libur dan tanggal pengecualian.
      *
-     * @return list<list<list<array{CarbonImmutable, CarbonImmutable}>>>
+     * @return list<list<array{weekly: list<array{CarbonImmutable, CarbonImmutable}>, available: non-empty-list<array{CarbonImmutable, CarbonImmutable}>}>>
      */
     private function practiceDates(Doctor $doctor, Branch $branch, CarbonImmutable $today): array
     {
@@ -105,14 +105,14 @@ class NearNowVisitHistory
     }
 
     /**
-     * @param  list<list<list<array{CarbonImmutable, CarbonImmutable}>>>  $practiceDates
+     * @param  list<list<array{weekly: list<array{CarbonImmutable, CarbonImmutable}>, available: non-empty-list<array{CarbonImmutable, CarbonImmutable}>}>>  $practiceDates
      * @param  array<int,Patient>  $patients
      */
     private function seedNoShow(Doctor $doctor, Branch $branch, array $practiceDates, array $patients, int $offset): ?int
     {
         foreach (array_merge([], ...$practiceDates) as $block) {
-            foreach ($block as $slot) {
-                $session = $this->sessions->emptySessionAt($doctor, $branch, $slot, $block);
+            foreach ($block['available'] as $slot) {
+                $session = $this->sessions->emptySessionAt($doctor, $branch, $slot, $block['weekly']);
                 if ($session === null) {
                     continue;
                 }

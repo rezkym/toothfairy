@@ -220,7 +220,7 @@ it('PK-57 pemeriksaan Senin dipertahankan sampai selesai dan dapat dimulai lagi'
     $active = Appointment::where('status', AppointmentStatus::InService)->sole();
     $before = $active->getAttributes();
     foreach (['2026-11-17 10:10', '2026-11-18 21:30', '2026-11-19 10:10'] as $local) {
-        expect(ruleRun($local))->toContain($active->patient->name, 'Sedang Diperiksa', 'Selesai')
+        expect(ruleRun($local))->toContain("{$doctor->display_name}: {$active->patient->name} masih Sedang Diperiksa di sesi 16/11 14:00. Riwayat dilewati dan tidak ada pemeriksaan baru sampai ditandai Selesai.")
             ->and($active->refresh()->getAttributes())->toBe($before)->and(nearNowViolations())->toBe([]);
     }
     app(NearNowAppointmentFlow::class)->complete($active, $doctor->user);
@@ -251,4 +251,37 @@ it('PK-57 langkah riwayat tanpa pasien bebas dilaporkan', function () {
             ? null : $picker->pick($patients, $offset, $session, $target));
 
     expect(ruleRun('2026-11-16 23:40'))->toContain('langkah riwayat dilewati karena tidak ada pasien bebas');
+});
+
+function ruleMorningBranch(): Branch
+{
+    $branch = Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Melati']);
+    // Profil pagi ditentukan oleh id dokter yang habis dibagi tiga.
+    $doctor = Doctor::factory()->create(['id' => 3, 'display_name' => 'drg. Rani']);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'is_active' => true]);
+
+    return $branch;
+}
+
+it('PK-57 pengecualian lampau membatasi sesi riwayat tanpa memotong jadwal mingguan', function () {
+    ruleAccounts();
+    $branch = ruleMorningBranch();
+    BranchOpeningException::factory()->open('10:00', '12:00')->create(['branch_id' => $branch->id, 'date' => '2026-11-10']);
+    BranchOpeningException::factory()->create(['branch_id' => $branch->id, 'date' => '2026-11-11']);
+    ruleRun();
+
+    $visit = Appointment::where('status', AppointmentStatus::Completed)->whereHas('session', fn ($q) => $q->whereDate('starts_at', '2026-11-10'))->sole();
+    expect($visit->session->starts_at->setTimezone('Asia/Jakarta')->format('H:i'))->toBe('10:00')
+        ->and(AppointmentSession::whereBetween('starts_at', ['2026-11-10 17:00:00', '2026-11-11 16:59:59'])->count())->toBe(0)
+        ->and(PracticeSchedule::where('day_of_week', 2)->where('is_active', true)->get()->map(fn ($s) => [$s->start_time, $s->end_time])->all())
+        ->toBe([['08:00:00', '13:00:00']])->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 penutupan cabang minggu depan dilaporkan terpisah dari libur pola', function () {
+    $branch = ruleMorningBranch();
+    BranchOpeningException::factory()->create(['branch_id' => $branch->id, 'date' => '2026-11-17']);
+
+    expect(ruleRun('2026-11-16 21:30'))->toContain('tanggal dilewati: 17/11 (cabang tutup).',
+        'libur 21/11, 22/11). 5 slot di luar jam buka.', 'hari ini dilewati: tidak ada slot tersisa di dalam jam buka. 2 slot di luar jam buka.')
+        ->not->toContain('libur 17/11');
 });

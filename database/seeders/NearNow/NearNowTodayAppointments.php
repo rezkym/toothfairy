@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Support\BranchOpeningHours;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
-use Database\Seeders\NearNowScheduleSeeder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -56,7 +55,7 @@ class NearNowTodayAppointments
         $created = $later = $skipped = 0;
         $opensAt = $this->hours->forDate($branch, $today)->startsAtUtc;
         $sessions = $this->emptySessions($doctor, $branch, $today, $today->addDay());
-        $future = $this->emptySessions($doctor, $branch, $today->addDay(), $today->addDays(NearNowScheduleSeeder::WEEK_DAYS_AHEAD + 1));
+        $future = $this->emptySessions($doctor, $branch, $today->addDay(), $today->addDays(NearNowWeekPattern::WEEK_DAYS_AHEAD + 1));
 
         foreach (self::SESSION_PLANS as $position => $steps) {
             $session = $sessions->get($position);
