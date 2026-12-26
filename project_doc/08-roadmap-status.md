@@ -176,7 +176,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 | PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
 | PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
 | PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
-| PK-57 | Seeder patuh aturan dan isi ulang basis data | Desain dan engineering | Terakhir | ditetapkan sebelum gelombang dimulai | PK-15, PK-58, PK-22, PK-24, PK-31 | belum |
+| PK-57 | Seeder patuh aturan. Pengisian ulang database development, testing, dan staging belum dilakukan dan menunggu izin user. | Desain dan engineering | Terakhir | data-contoh | PK-15, PK-58, PK-22, PK-24, PK-31 | di pre-staging |
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | di staging |
 | PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di staging |
 | PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | G7-simpan-bersamaan | — | di staging |
@@ -203,7 +203,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 - **PK-69 dan PK-70:** PK-69 ditambahkan ke gelombang 5 atas persetujuan user 22 Des 2026. PK-70 belum punya gelombang karena aturan dan teks lonceng layanan mati total belum diputuskan.
 - **PK-44.12:** deteksi sambungan membaca status sesi tiap menit tanpa laporan status dari layanan ([12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) §4.15), sehingga PK-44.4 tidak menjadi prasyarat.
 - **Keputusan kecil tampilan** (token baru bila kelas standar tidak setara; [design/README.md](design/README.md#aturan-desain)): PK-48 (kotak centang 4 px), PK-49 dan PK-52, PK-50a sampai PK-50c. Tahap 2 PK-53 menunggu persetujuan user.
-- **PK-57:** mengisi ulang basis data staging hanya atas izin user ([AGENTS.md](../AGENTS.md) §4).
+- **PK-57:** Paket `data-contoh` menyesuaikan dan menguji kode seeder. Pengisian ulang database development, testing, dan staging belum dilakukan dan menunggu izin user ([Lingkungan](07-environments.md#seeder-per-lingkungan)).
 - **Wajib diputuskan sebelum data nyata (tidak menahan kode):** [OQ-10](09-open-items.md#oq-10) (PK-16, PK-30, PK-44.13), [OQ-161](09-open-items.md#oq-161) (PK-28W, PK-44.9, PK-45), [OQ-14](09-open-items.md#oq-14) (PK-01, PK-02, PK-05), dan [OQ-139](09-open-items.md#oq-139).
 
 ## Berikutnya
@@ -211,7 +211,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 Yang tertulis di bahan sebagai langkah lanjutan:
 
 - Keputusan user atas pertanyaan di [09-open-items.md](09-open-items.md#oq); sebagian wajib diputuskan sebelum data nyata dipakai.
-- Pekerjaan kode di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah), per gelombang menurut [tabel pelacakan](#pelacakan-pekerjaan-kode-terpisah) atas perintah user. Sesudah gelombang 7 yang tersisa: PK-57 sebagai butir terakhir, dan PK-70 serta PK-74 yang belum punya gelombang. PK-70 menunggu aturan dan teksnya diputuskan user.
+- Pekerjaan kode di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah), per gelombang menurut [tabel pelacakan](#pelacakan-pekerjaan-kode-terpisah) atas perintah user. Untuk PK-57, pengisian ulang database development, testing, dan staging belum dilakukan dan menunggu izin user. PK-70 dan PK-74 belum punya gelombang. PK-70 menunggu aturan dan teksnya diputuskan user.
 - Penggabungan `experimental/google-analytics-cabang` oleh user.
 - Butir di [Yang ditunda](#yang-ditunda).
 
