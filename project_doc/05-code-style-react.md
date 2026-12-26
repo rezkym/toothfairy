@@ -74,7 +74,6 @@ Definisi token (warna, ukuran, radius, bayangan, gerak) milik [design/02-design-
 | Hal yang menunggu keputusan user | Keadaan kode sekarang |
 |---|---|
 | Ambang lebar panel odontogram (17,5 rem) menunggu [OQ-120](09-open-items.md#oq-120) | `resources/js/components/odontogram/tooth-inspector-style.ts:6` (`@min-[17.5rem]/inspector`) |
-| Konstanta piksel kalender tahap 2 (lebar teks diukur DOM) menunggu persetujuan user | `resources/js/components/assistant-calendar/calendar-geometry.ts` menulis lebar teks hasil ukur sebagai angka (mis. `TEXT_XS_CHAR_PX`, `CARD_CHROME_PX`, `STATUS_TEXT_PX`) |
 
 ### 4.4 Atribut `style` (pengecualian inline style)
 

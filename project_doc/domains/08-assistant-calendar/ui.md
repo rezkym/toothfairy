@@ -184,7 +184,7 @@ Teks tetap dalam bahasa Indonesia, tanpa istilah Inggris. Teks server (`status_l
 | Tombol teks sesi | "+{n} lainnya" · "+{n}" · "{n} pasien" · "{n} pasien · Belum disetujui" · "Daftarkan" ([ui-calendar-grid.md](ui-calendar-grid.md) §3.2) |
 | Slot | "Daftarkan"; `aria-label` "Daftarkan pasien walk-in di sesi {jam}–{jam}, sisa kuota {n}" |
 | Alasan walk-in (server) | "Kuota penuh." · "Sesi sudah ditutup." · "Sesi sudah selesai." · "Anda tidak punya izin mendaftarkan pasien langsung." |
-| Kotak | `aria-label` "No. {n}, {nama pasien}, {status_label}, {source_label}"; `title` "{nama} · {status_label}" |
+| Kotak | `aria-label` "No. {n}, {nama pasien}, {status_label}, {source_label}" dan `title` "{nama} · {status_label}", keduanya + ", Baru" selama disorot ([ui-calendar-grid.md §3.4](ui-calendar-grid.md#34-kotak-janji-temu)) |
 | Kotak menunggu | Badge "Belum disetujui"; label "Pindah jadwal"; `aria-label` "{nama}, menunggu persetujuan, sesi {jam}–{jam}" (+ ", permintaan pindah jadwal"); "Setujui {nama}" · "Tolak {nama}" |
 | Blok tidak tersedia | "Tidak tersedia" · "Tidak ada sesi" · "Cuti · {cabang}" + alasan; `aria-label` "Cuti {cabang}: {alasan}" |
 | Kosong | "Belum ada dokter yang Anda tangani." · "Tidak ada sesi pada tanggal ini." |
@@ -221,7 +221,7 @@ Istilah "Online" dan "Langsung (petugas)" untuk sumber pendaftaran (`Appointment
 | Kosong: tanpa dokter | "Belum ada dokter yang Anda tangani." |
 | Kosong: tanpa sesi | "Tidak ada sesi pada tanggal ini." (kolom tetap tampil dengan blok "Tidak ada sesi") |
 | Sesi kosong | Tidak digambar saat diam ([ui-calendar-grid.md](ui-calendar-grid.md) §3.1); tampil sebagai pita samar bila tujuan drag yang sah ([ui-calendar-grid.md](ui-calendar-grid.md) §3.6) |
-| Sorot "Baru" | Kotak hasil walk-in, pindah sesi, atau urut ulang disorot `--brand-pink-soft` + "Baru" dan menerima fokus; sorot hilang sendiri setelah 30 detik (`use-highlighted-appointments.ts:4`) |
+| Sorot "Baru" | [ui-calendar-grid.md §3.4 Kotak janji temu](ui-calendar-grid.md#34-kotak-janji-temu) |
 | Fokus kotak hasil | Digulir ke area tampak dan difokus; bila tersembunyi di "+N" yang difokus adalah tombol "+N" ([ui-calendar-grid.md](ui-calendar-grid.md) §3.2) |
 | Drag | Fase dan galat di [ui-calendar-grid.md](ui-calendar-grid.md) §3.6 |
 | Panel | Memuat, galat, kosong, dan 404/403 di §3.8 dan [ui-panels.md](ui-panels.md) §3.9–§3.13 |

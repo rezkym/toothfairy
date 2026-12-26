@@ -172,7 +172,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 | PK-50c | Grid panel walk-in dan penjaga token panels | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
 | PK-51 | Hapus cadangan nama Laravel ganda | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
 | PK-52 | Bayangan dan jarak gigi memakai token (digabung dengan PK-49) | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
-| PK-53 | Konstanta piksel kalender tahap 1 | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
+| PK-53 | Konstanta piksel kalender | Desain dan engineering | G7 | `G7-gigi-kalender`, lalu `ukuran-kalender` | — | di pre-staging |
 | PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
 | PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
 | PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
@@ -202,7 +202,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 - **PK-37:** baris ini hanya untuk rumus Terlambat, tanda lewat jam praktik, dan tampilan per peran; bagian sesi lintas tengah malam dikerjakan di PK-33 dan bagian kartunya di PK-38.
 - **PK-69:** ditambahkan ke gelombang 5 atas persetujuan user 22 Des 2026.
 - **PK-44.12:** deteksi sambungan membaca status sesi tiap menit tanpa laporan status dari layanan ([12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) §4.15), sehingga PK-44.4 tidak menjadi prasyarat.
-- **Keputusan kecil tampilan** (token baru bila kelas standar tidak setara; [design/README.md](design/README.md#aturan-desain)): PK-48 (kotak centang 4 px), PK-49 dan PK-52, PK-50a sampai PK-50c. Tahap 2 PK-53 menunggu persetujuan user.
+- **Keputusan kecil tampilan** (token baru bila kelas standar tidak setara; [design/README.md](design/README.md#aturan-desain)): PK-48 (kotak centang 4 px), PK-49 dan PK-52, PK-50a sampai PK-50c.
 - **PK-57:** mengisi ulang basis data staging hanya atas izin user ([AGENTS.md](../AGENTS.md) §4).
 - **Wajib diputuskan sebelum data nyata (tidak menahan kode):** [OQ-10](09-open-items.md#oq-10) (PK-16, PK-30, PK-44.13), [OQ-161](09-open-items.md#oq-161) (PK-28W, PK-44.9, PK-45), [OQ-14](09-open-items.md#oq-14) (PK-01, PK-02, PK-05), dan [OQ-139](09-open-items.md#oq-139).
 
