@@ -384,7 +384,8 @@ it('D-233, D-393: jadwal identik yang sudah ada dipakai ulang tanpa diubah dan j
         'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 1, 'start_time' => '14:00:00',
         'end_time' => '19:00:00', 'session_duration_minutes' => 60, 'default_capacity' => 3, 'is_active' => false,
     ]);
-    $unrelated = PracticeSchedule::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 3]);
+    $unrelated = PracticeSchedule::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 3,
+        'start_time' => '20:00:00', 'end_time' => '21:00:00']);
     $before = [$identical->fresh()?->toArray(), $unrelated->fresh()?->toArray()];
 
     nearNowRun();

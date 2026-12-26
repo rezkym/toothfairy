@@ -24,12 +24,12 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * @phpstan-import-type Block from NearNowScheduleBlocks
- *
  * Alat uji visual [D-233], bukan fitur aplikasi: jadwal dan sesi untuk setiap dokter aktif dengan jam dekat jam sekarang (zona cabang),
  * ditambah jadwal 6 hari berikutnya [D-235]. D-393: sesi 60 menit kapasitas 1, pola mingguan per dokter (hari libur, jam berbeda),
  * maksimal 5 sesi per dokter per hari termasuk hari ini. Bila ada akun pasien demo aktif, setiap dokter juga mendapat pendaftaran
  * hari ini dan riwayat uji [D-274]. Dijalankan manual dan tidak dipanggil DatabaseSeeder. Hanya local/testing/staging [D-206, D-394].
+ *
+ * @phpstan-import-type Block from NearNowScheduleBlocks
  */
 class NearNowScheduleSeeder extends Seeder
 {

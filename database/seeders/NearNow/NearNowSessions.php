@@ -12,9 +12,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * @phpstan-import-type Block from NearNowScheduleBlocks
- *
  * Jadwal dan sesi uji yang dipakai bersama seeder jadwal [D-233, D-235] dan riwayat kunjungan [D-274]; bentuk sesi D-393.
+ *
+ * @phpstan-import-type Block from NearNowScheduleBlocks
  */
 class NearNowSessions
 {

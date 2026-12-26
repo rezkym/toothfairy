@@ -9,10 +9,10 @@ use App\Support\BranchOpeningHours;
 use Carbon\CarbonImmutable;
 
 /**
- * @phpstan-import-type Block from NearNowScheduleBlocks
- *
  * Pola jadwal mingguan data demo [D-393 butir 4]: 1 sesi = 1 pasien (60 menit, kapasitas 1), dokter 1–5 sesi per hari, hari libur,
  * dan jam praktik berbeda (pagi, sore, atau keduanya). Hanya data demo; aturan aplikasi tentang jumlah sesi dan kuota tidak berubah.
+ *
+ * @phpstan-import-type Block from NearNowScheduleBlocks
  */
 class NearNowWeekPattern
 {

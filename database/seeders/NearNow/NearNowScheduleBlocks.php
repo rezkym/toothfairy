@@ -10,6 +10,8 @@ use App\Support\OccupiedTimes;
 use Carbon\CarbonImmutable;
 
 /**
+ * Slot mengikuti jadwal lama, membentuk rentang baru yang bersambung, atau dilewati karena beririsan dengan jadwal lain.
+ *
  * @phpstan-type Slot array{CarbonImmutable, CarbonImmutable}
  * @phpstan-type Block array{weekly: non-empty-list<Slot>, available: non-empty-list<Slot>, scheduleId: int|null}
  */

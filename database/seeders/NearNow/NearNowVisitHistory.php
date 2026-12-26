@@ -16,12 +16,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * @phpstan-import-type Block from NearNowScheduleBlocks
- *
  * Riwayat per dokter [D-274]: kunjungan Selesai di tanggal lampau lewat Action yang sama dengan aplikasi. D-393: hanya di hari praktik
  * pola (slot pertama pola tanggal itu), rekam medis lengkap + odontogram, ditambah satu pendaftaran Tidak Hadir tanpa kunjungan
  * (keputusan orchestrator turunan D-393). Action menolak sesi yang sudah berakhir, jadi tiap langkah dijalankan dengan jam dibekukan
  * pada waktu langkah itu (jam dikembalikan oleh `atTime`).
+ *
+ * @phpstan-import-type Block from NearNowScheduleBlocks
  */
 class NearNowVisitHistory
 {
