@@ -793,7 +793,7 @@ describe('fitSessionBoxes — sisa ruang (V5c N10, D-371)', () => {
 
 // D-375 (R4 putaran 2 P2-2, pilihan A) + D-377 (keputusan orchestrator putaran 4): nama kotak tidak pernah di bawah
 // NAME_MIN_PX = 48 di lebar mana pun. Lebar kotak diperkirakan deterministik dari lebar lajur terukur dan angka TERUKUR
-// (K4r4, browser nyata): huruf `text-xs` 5,6px + margin 4px; tepi kotak 62px + 9px per angka nomor; teks status per status
+// (K4r4, browser nyata): lebar teks `text-xs` dari tabel huruf (`estimateTextPx`); tepi kotak 62px + 9px per angka nomor; teks status per status
 // (Terdaftar 53, Menunggu 62, Sedang Diperiksa 101, Terlambat 58, Selesai 42, Tidak Hadir 64) + jarak 6; kotak menunggu 58
 // (titik) / 68 (pindah jadwal), badge +100 / +114. Urutan lipat D-377, langkah berikut hanya bila sebelumnya tidak cukup:
 // (a) "+N lainnya" → "+N"; (b) label kiri jam mulai + kuota (sudah); (c) teks status kotak → sr-only (per kotak);
@@ -968,7 +968,7 @@ describe('fitSessionBoxes — urutan lipat lebar (D-375, D-377)', () => {
 
     // D-390 (keputusan user 3 Des 2026, V1 W1): tombol "+N" sebaris di ponsel selebar minimal 44px (`min-w-11`), jadi aturan
     // muat menghitungnya 44 + jarak 4 = 48px (dulu 24 + 4 = 28px, tidak sama dengan DOM). Desktop tetap 24. Label kiri
-    // "16.00 · 5/5" = 11 × 5,6 + 4 = 65,6 + jarak 4 = 69,6px; padding pita 4px; dasar kotak Terdaftar nomor 1 = 71px.
+    // "16.00 · 5/5" = 61px dari tabel huruf (`estimateTextPx`) + jarak 4 = 65px; padding pita 4px; dasar kotak Terdaftar nomor 1 = 71px.
     describe('tombol "+N" ponsel minimal 44px (D-390)', () => {
         const SIDE_PX = estimateTextPx('16.00 · 5/5') + 4;
         const BAND_PX = 4;
@@ -1488,8 +1488,8 @@ describe('jam sekarang vs teks label jam sumbu (R5 temuan 2, D-379)', () => {
 
 // Harapan D-717 (08-assistant-calendar/spec.md §7) dan domains/08-assistant-calendar/ui-calendar-grid.md §3.1: penanda jadwal mundur di pita memakai baris label yang
 // ada tanpa mengubah tinggi pita dan banyak kotak pasien. Urutan lipat, berhenti di bentuk pertama yang muat dalam lebar label: (1) label + ikon + "Mundur N menit",
-// (2) label + ikon + "N menit", (3) jam mulai + kuota + ikon + "N menit", (4) jam mulai + kuota + ikon saja. Lebar memakai angka D-377 (huruf `text-xs` 5,6px +
-// margin 4px) dan ikon `size-3` 12px (design/02-design-tokens-ukuran.md §7.4) dengan jarak `gap-1` 4px; padding pita 4px.
+// (2) label + ikon + "N menit", (3) jam mulai + kuota + ikon + "N menit", (4) jam mulai + kuota + ikon saja. Lebar memakai lebar teks `text-xs` dari tabel huruf
+// (`estimateTextPx`) dan ikon `size-3` 12px (design/02-design-tokens-ukuran.md §7.4) dengan jarak `gap-1` 4px; padding pita 4px.
 describe('penanda jadwal mundur di pita (D-717)', () => {
     const REGISTERED = appointmentNeeds(1, 'registered');
     const ICON_PX = 12;

@@ -536,7 +536,7 @@ Kode kolom `error_code` terbaca lewat `GET /internal/messages/{request_id}`; kod
 
 Sumber: `WhatsappServiceClient.php:25-48,51-190,198-297,303-395`.
 
-**Pesan exception** (tetap, tanpa data; `app/Integrations/WhatsappServiceUnavailable.php:39-91`)
+**Pesan exception** (tetap, tanpa data; `app/Integrations/WhatsappServiceUnavailable.php:53-107`)
 
 | Kode | Pesan |
 |---|---|
