@@ -1,4 +1,12 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useHighlightedAppointments } from '@/components/assistant-calendar/use-highlighted-appointments';
+import {
+    act,
+    renderHook,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { AppointmentCard } from '@/components/assistant-calendar/appointment-card';
@@ -336,5 +344,124 @@ describe('AppointmentCard — asal drag (domains/08-assistant-calendar/ui-calend
         expect(card.className).toContain('border-input');
         expect(card.className).not.toContain('bg-info-soft');
         expect(card.className).not.toContain('opacity');
+    });
+});
+
+describe('D-1162, D-1163: sorot Baru sesudah keputusan status', () => {
+    it.each([
+        ['full', true, 1, 231],
+        ['full', false, 1, 172],
+        ['narrow', false, 1, 172],
+        ['tiny', false, 1, 172],
+        ['full', true, 123, 249],
+    ] as const)(
+        '%s, status %s, nomor %i: batas badge %i px',
+        (variant, showStatus, number, limit) => {
+            for (const width of [limit - 1, limit, null]) {
+                const { card } = renderCard({
+                    appointment: makeAppointment({ queue_number: number }),
+                    variant,
+                    showStatus,
+                    cardPx: width,
+                    isNew: true,
+                });
+                const icon = card.querySelector('[data-test="card-new-icon"]');
+                const badge = width === null || width === limit;
+                expect(card.textContent?.includes('Baru')).toBe(badge);
+                expect(
+                    Boolean(
+                        card.querySelector('[data-test="card-status-dot"]'),
+                    ),
+                ).toBe(badge);
+                expect(card.classList.contains('bg-brand-pink-soft')).toBe(
+                    !badge,
+                );
+                expect(
+                    card
+                        .querySelector('[data-test="card-status-text"]')
+                        ?.classList.contains('sr-only'),
+                ).toBe(!showStatus);
+                if (badge) {
+                    expect(icon).toBeNull();
+                } else {
+                    expect(icon?.getAttribute('aria-hidden')).toBe('true');
+                    expect(icon?.classList.contains('-mx-0.75')).toBe(true);
+                    expect(icon?.classList.contains('size-3')).toBe(true);
+                }
+                expect(card.getAttribute('aria-label')).toBe(
+                    'No. ' + number + ', Budi Santoso, Terdaftar, Online, Baru',
+                );
+                expect(card.title).toBe('Budi Santoso · Terdaftar, Baru');
+                cleanup();
+            }
+        },
+    );
+
+    it.each([null, 231, 150])(
+        'D-1163: nama aksesibel dan judul pada lebar %s',
+        (cardPx) => {
+            const { card } = renderCard({ cardPx, isNew: true });
+            expect(card.getAttribute('aria-label')).toBe(
+                'No. 3, Budi Santoso, Terdaftar, Online, Baru',
+            );
+            expect(card.title).toBe('Budi Santoso · Terdaftar, Baru');
+        },
+    );
+
+    it('D-1162: sumber drag tetap memakai latar seret', () => {
+        const { card } = renderCard({
+            cardPx: 150,
+            isNew: true,
+            isDragSource: true,
+        });
+        expect(card.classList.contains('bg-muted')).toBe(true);
+        expect(card.classList.contains('bg-brand-pink-soft')).toBe(false);
+        expect(
+            card.querySelector('[data-test="card-new-icon"]'),
+        ).not.toBeNull();
+    });
+
+    it('D-1162: setelah 30 detik titik kembali pada tombol yang sama dan fokus tetap', () => {
+        vi.useFakeTimers();
+        try {
+            const { result } = renderHook(useHighlightedAppointments);
+            act(() => result.current.highlight(1));
+            const card = () => (
+                <AppointmentCard
+                    appointment={makeAppointment()}
+                    isNew={result.current.ids.has(1)}
+                    cardPx={150}
+                    isOpen={false}
+                    tabIndex={0}
+                    onOpen={vi.fn()}
+                    variant="narrow"
+                    phone={false}
+                />
+            );
+            const { rerender } = render(card());
+            const button = screen.getByRole('button');
+            button.focus();
+            act(() => vi.advanceTimersByTime(29999));
+            rerender(card());
+            expect(
+                button.querySelector('[data-test="card-new-icon"]'),
+            ).not.toBeNull();
+            act(() => vi.advanceTimersByTime(1));
+            rerender(card());
+            expect(screen.getByRole('button')).toBe(button);
+            expect(document.activeElement).toBe(button);
+            expect(
+                button.querySelector('[data-test="card-new-icon"]'),
+            ).toBeNull();
+            expect(
+                button.querySelector('[data-test="card-status-dot"]'),
+            ).not.toBeNull();
+            expect(button.title).toBe('Budi Santoso · Terdaftar');
+            expect(button.getAttribute('aria-label')).toBe(
+                'No. 1, Budi Santoso, Terdaftar, Online',
+            );
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
