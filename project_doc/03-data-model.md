@@ -303,4 +303,4 @@ Format: `D-xx — alasan`. "Alasan tidak tertulis" berarti sumber keputusan tida
 
 - [OQ-10](09-open-items.md#oq-10) — Kebijakan retensi data nyata (lama simpan data pasien dan rekam medis): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi `database` pada permintaan paralel (dua permintaan bersamaan dari satu sesi dapat saling menimpa data sesi karena tidak ada kunci pada baca-ubah-tulis sesi; ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan data baru (PK-57).
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): pengisian ulang database development, testing, dan staging (PK-57) belum dilakukan dan menunggu izin user. Kepatuhan seeder data contoh dijelaskan di [Data jadwal dan sesi §5](domains/03-schedule-sessions/data.md#pengisian-ulang-dan-kepatuhan-seeder).

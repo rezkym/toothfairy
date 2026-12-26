@@ -166,6 +166,6 @@ Alur booking harus bisa diselesaikan dengan keyboard dan fokus selalu terlihat; 
 
 - Batas waktu pembatalan memakai dataset `batas waktu pembatalan mandiri` (status, jam, diizinkan atau tidak, pesan): cutoff inklusif, akhir sesi eksklusif. Nilai cutoff dibaca dari konfigurasi, tidak ditulis keras di test.
 - Daftar sesi alternatif walk-in: kuota penuh mengembalikan JSON 422 dengan daftar alternatif serta flash validasi Inertia standar; kuota penuh tanpa alternatif membawa pesan persis dan daftar kosong.
-- Seeder uji `NearNowScheduleSeeder` membuat jadwal dekat waktu sekarang, pendaftaran, dan kunjungan untuk keadaan hari ini; diuji `Feature/Database/NearNowScheduleSeederTest.php` dan `NearNowScheduleSeederAppointmentDataTest.php`. Seeder hanya untuk lingkungan local, testing, dan staging, tidak untuk production.
+- Pendaftaran uji hari ini, titipan, dan riwayat `NearNowScheduleSeeder` diuji di `tests/Feature/Database/NearNowScheduleSeederTest.php`, `NearNowScheduleSeederAppointmentDataTest.php`, dan `NearNowScheduleSeederRulesTest.php`. Cakupan seeder dan batas lingkungannya ada di [Jadwal dan sesi](../03-schedule-sessions/data.md#5-seederfactory-terkait).
 - Tanggal dan jam dibekukan dengan `travelTo` pada test batas waktu; pada test Concurrency jam dikirim ke skrip di `tests/Support/` lewat stdin dan dibekukan dengan `Date::setTestNow`.
 - Tes polling dan penandaan Terlambat dimiliki [../05-queue/tests.md](../05-queue/tests.md).

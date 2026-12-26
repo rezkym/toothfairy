@@ -11,6 +11,7 @@ use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\BranchOpeningHours;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,16 +33,18 @@ class NearNowTodayAppointments
     ];
 
     public function __construct(
+        private readonly NearNowAvailablePatient $available,
+        private readonly BranchOpeningHours $hours,
         private readonly NearNowAppointmentFlow $flow,
         private readonly NearNowTestPatients $patients,
     ) {}
 
-    /** @return int Jumlah pendaftaran baru; 0 bila dokter sudah punya pendaftaran uji hari ini. */
-    public function seed(Doctor $doctor, Branch $branch, User $accountOwner): int
+    /** @return array{int,int,int} Hari ini, titipan, langkah tanpa pasien. */
+    public function seed(Doctor $doctor, Branch $branch, User $accountOwner, ?Appointment $active): array
     {
         $today = ClinicClock::toBranchTimezone(now('UTC'), $branch->timezone)->startOfDay();
         if ($this->alreadySeeded($doctor, $today)) {
-            return 0;
+            return [0, 0, 0];
         }
 
         $actor = $doctor->user()->firstOrFail();
@@ -49,24 +52,50 @@ class NearNowTodayAppointments
         $offline = $this->patients->offline()->values()->all();
         $offlineIndex = $doctor->id * $this->stepsPerDoctor(AppointmentSource::Offline);
         $onlineIndex = $doctor->id * $this->stepsPerDoctor(AppointmentSource::Online);
-        $created = 0;
+        $created = $later = $skipped = 0;
+        $opensAt = $this->hours->forDate($branch, $today)->startsAtUtc;
+        $sessions = $this->emptySessions($doctor, $branch, $today, $today->addDay());
+        $future = $this->emptySessions($doctor, $branch, $today->addDay(), $today->addDays(NearNowWeekPattern::WEEK_DAYS_AHEAD + 1));
 
-        foreach ($this->emptySessions($doctor, $branch, $today) as $position => $session) {
-            foreach (self::SESSION_PLANS[$position] as [$source, $status]) {
+        foreach (self::SESSION_PLANS as $position => $steps) {
+            $session = $sessions->get($position);
+            $deferred = $session === null;
+            if ($deferred && $steps[0][0] === AppointmentSource::Online) {
+                $session = $future->shift();
+            }
+            if ($session === null) {
+                continue;
+            }
+            foreach ($steps as [$source, $target]) {
+                $status = $this->target($target, $opensAt, $active);
                 $patient = $source === AppointmentSource::Online
-                    ? $online[$onlineIndex++ % count($online)]
-                    : $offline[$offlineIndex++ % count($offline)];
-                $this->book($patient, $session, $source, $status, $actor);
-                $created++;
+                    ? $this->available->pick($online, $onlineIndex++, $session, $status)
+                    : $this->available->pick($offline, $offlineIndex++, $session, $status);
+                if ($patient === null) {
+                    $skipped++;
+
+                    continue;
+                }
+                $this->book($patient, $session, $status, $actor);
+                $deferred ? $later++ : $created++;
             }
         }
 
-        return $created;
+        return [$created, $later, $skipped];
     }
 
-    private function book(Patient $patient, AppointmentSession $session, AppointmentSource $source, AppointmentStatus $status, User $actor): void
+    private function target(AppointmentStatus $status, ?CarbonImmutable $opensAt, ?Appointment $active): AppointmentStatus
     {
-        if ($source === AppointmentSource::Online) {
+        if ($opensAt?->isFuture() && in_array($status, [AppointmentStatus::Waiting, AppointmentStatus::InService], true)) {
+            return AppointmentStatus::Registered;
+        }
+
+        return $active !== null && $status === AppointmentStatus::InService ? AppointmentStatus::Waiting : $status;
+    }
+
+    private function book(Patient $patient, AppointmentSession $session, AppointmentStatus $status, User $actor): void
+    {
+        if ($patient->account_user_id !== null) {
             $appointment = $this->flow->submitOnline($patient, $session);
             if ($status !== AppointmentStatus::PendingApproval) {
                 $this->flow->approve($appointment, $actor);
@@ -82,18 +111,24 @@ class NearNowTodayAppointments
     {
         return Appointment::query()
             ->whereHas('patient', NearNowTestPatients::onlyMarked(...))
-            ->whereHas('session', fn (Builder $session) => $session->where('doctor_id', $doctor->id)
-                ->where('starts_at', '>=', ClinicClock::toUtc($today))->where('starts_at', '<', ClinicClock::toUtc($today->addDay())))
+            ->whereHas('session', fn (Builder $session) => $session->where('doctor_id', $doctor->id))
+            ->where('created_at', '>=', ClinicClock::toUtc($today))->where('created_at', '<', ClinicClock::toUtc($today->addDay()))
             ->exists();
     }
 
-    /** @return Collection<int, AppointmentSession> Sesi terbuka hari ini yang belum berakhir dan belum punya pendaftaran. */
-    private function emptySessions(Doctor $doctor, Branch $branch, CarbonImmutable $today): Collection
+    /** @return Collection<int, AppointmentSession> */
+    private function emptySessions(Doctor $doctor, Branch $branch, CarbonImmutable $from, CarbonImmutable $until): Collection
     {
         return AppointmentSession::query()->where('doctor_id', $doctor->id)->where('branch_id', $branch->id)
             ->where('state', SessionState::Open)->where('ends_at', '>', now('UTC'))
-            ->where('starts_at', '>=', ClinicClock::toUtc($today))->where('starts_at', '<', ClinicClock::toUtc($today->addDay()))
-            ->doesntHave('appointments')->orderBy('starts_at')->limit(count(self::SESSION_PLANS))->get();
+            ->where('starts_at', '>=', ClinicClock::toUtc($from))->where('starts_at', '<', ClinicClock::toUtc($until))
+            ->doesntHave('appointments')->orderBy('starts_at')->get()
+            ->filter(function (AppointmentSession $session) use ($branch): bool {
+                $start = ClinicClock::toBranchTimezone($session->starts_at, $branch->timezone);
+                $end = ClinicClock::toBranchTimezone($session->ends_at, $branch->timezone);
+
+                return $start->isSameDay($end) && $this->hours->forDate($branch, $start)->contains($start->format('H:i'), $end->format('H:i'));
+            })->values();
     }
 
     /** Pasien per sumber yang dipakai satu dokter; dokter berikutnya mulai dari pasien sesudahnya. */
