@@ -98,7 +98,7 @@ Kalender tidak punya ID kebutuhan sendiri di PRD. Kebutuhan PRD yang dipenuhi le
 
 ### 4.5 Tampilan status
 
-Warna, ikon, dan label status pada kotak: §5. Teks status pada satu pita seragam: bila teks status tidak muat pada salah satu kotak sesi itu, semua kotak sesi itu hanya menampilkan ikon dan titik, dan teks status tetap ada di `title`, `aria-label`, serta panel.
+Warna, ikon, dan label status pada kotak: §5. Teks status pada satu pita seragam: bila teks status tidak muat pada salah satu kotak sesi itu, semua kotak sesi itu menyembunyikan teks status pada pita. Ikon status dan penanda di kanan mengikuti [aturan kotak janji temu](ui-calendar-grid.md#34-kotak-janji-temu). Teks status tetap ada di `title`, `aria-label`, serta panel.
 
 ### 4.6 Kotak menunggu persetujuan
 
@@ -240,7 +240,7 @@ Indeks istilah di README menautkan ke bagian ini.
 |---|---|
 | Kalender sesi (asisten) | Dashboard khusus asisten murni: kolom per dokter (Hari) atau per hari (Minggu), sumbu jam, dan sesi di atas grid. Halaman `staff/assistant-dashboard`. |
 | Pita sesi | Rentang jam satu sesi di kolom, tanpa permukaan (tanpa latar, garis, radius, atau bayangan). Memuat satu label kecil "09.30–10.00 · 5/5" di atas kotak pertama, kotak janji temu, dan tombol teks. |
-| Kotak janji temu | Satu pendaftaran berantrean sebagai kotak satu baris di pita sesi: ikon status, nomor antrean, nama, titik dan teks status; diurut `sort_order`. |
+| Kotak janji temu | Satu pendaftaran berantrean sebagai kotak satu baris di pita sesi: ikon status, nomor antrean, nama, penanda dan teks status; diurut `sort_order`. |
 | Kotak menunggu | Pendaftaran `pending_approval` di pita sesi: kotak berlatar kartu dengan garis putus-putus, badge "Belum disetujui", tanpa nomor antrean, dengan aksi Setujui dan Tolak; tidak dapat diseret. |
 | Tombol teks "+N lainnya" | Ringkasan kotak yang tidak muat: "+3 lainnya"; kolom sempit atau ponsel "+3"; sesi terlalu pendek "5 pasien". Membuka panel daftar pasien sesi. |
 | Label kiri sesi | Label "16.00 · 5/5" (jam mulai dan kuota) di kiri kotak pertama bila kepala di atas kotak tidak muat, mis. sesi 30 menit. |

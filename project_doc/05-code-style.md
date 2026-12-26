@@ -342,7 +342,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-261 (2–4), D-278 (4) — odontogram punya pengecualian terbatas untuk style, komponen khusus, dan kontrol native (kit tanpa `radio-group`, paket baru tidak diizinkan); cakupannya diperluas ke kontrol dan properti yang dipakai.
 - D-228 — warna kondisi gigi dari data klinik lewat `--condition-color`.
 - D-310 (10), D-314, D-316 — kalender asisten boleh `style` hanya untuk variabel `--slot-*` dan `transform`/`transition` dari `@dnd-kit`; skala tetap 80 px per jam; sensor keyboard dan pengecualian style dari dnd-kit diizinkan.
-- D-455 — Spasi membuka panel pada kotak tanpa `can_drag`, sesuai kode `appointment-card.tsx:92–97`.
+- D-455 — Spasi membuka panel pada kotak tanpa `can_drag`, sesuai kode `appointment-card.tsx:96–101`.
 - D-383 — enam komponen kalender besar dipecah ke subkomponen atau hook tanpa mengubah perilaku, DOM, kelas, atau teks.
 - D-389 — aturan pindah jadwal, pengganti menunggu, dan syarat setujui sesi dipusatkan satu konstanta, relasi, dan method; pengecualian `setInterval` kalender dicatat.
 - D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara, agar peninjau tidak menganggap semua tanda kurung siku melanggar.
