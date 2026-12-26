@@ -117,7 +117,7 @@ it('D-1160 B1: tabel huruf dan kalimat sesuai Plus Jakarta Sans di kalender', fu
     expect($errors)->toBe([]);
 });
 
-// Merah hanya di CI Linux: Chromium di sana membulatkan lebar tiap huruf ke piksel utuh, di macOS lebarnya pecahan.
+// Tanpa `exact-glyphs`, test ini merah hanya di CI Linux: Chromium di sana membulatkan lebar tiap huruf ke piksel utuh, di macOS lebarnya pecahan.
 it('D-1160 B1: kalimat pada huruf dasar 20 px tidak lebih lebar dari taksiran yang diskalakan', function () {
     calFixture(['Sri Ayu' => AppointmentStatus::Registered]);
     $page = calPage();
