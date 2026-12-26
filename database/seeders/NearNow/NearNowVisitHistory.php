@@ -39,13 +39,14 @@ class NearNowVisitHistory
     private const NO_SHOW_MINUTES_AFTER_START = 15;
 
     public function __construct(
+        private readonly NearNowAvailablePatient $available,
         private readonly NearNowSessions $sessions,
         private readonly NearNowWeekPattern $pattern,
         private readonly NearNowAppointmentFlow $flow,
         private readonly NearNowTestPatients $patients,
     ) {}
 
-    /** @return array{visits: int, noShows: int} Jumlah kunjungan Selesai dan Tidak Hadir riwayat baru; 0 bila sudah cukup. */
+    /** @return array{visits: int, noShows: int, skipped: int} Jumlah kunjungan Selesai dan Tidak Hadir riwayat baru; 0 bila sudah cukup. */
     public function seed(Doctor $doctor, Branch $branch): array
     {
         $today = ClinicClock::toBranchTimezone(now('UTC'), $branch->timezone)->startOfDay();
@@ -54,6 +55,7 @@ class NearNowVisitHistory
         $patientOffset = $doctor->id * (self::VISITS_PER_DOCTOR + self::NO_SHOWS_PER_DOCTOR);
         $existingVisits = $this->existingVisitCount($doctor, $today);
         $visits = 0;
+        $skipped = 0;
 
         foreach ($practiceDates as $blocks) {
             if ($existingVisits + $visits >= self::VISITS_PER_DOCTOR) {
@@ -61,16 +63,23 @@ class NearNowVisitHistory
             }
 
             $session = $this->sessions->emptySessionAt($doctor, $branch, $blocks[0][0], $blocks[0]);
-            if ($session !== null) {
-                $this->completeVisit($session, $patients[($patientOffset + $existingVisits + $visits) % count($patients)], $doctor->user()->firstOrFail());
-                $visits++;
+            if ($session === null) {
+                continue;
             }
+            $patient = $this->available->pick($patients, $patientOffset + $existingVisits + $visits, $session, true);
+            if ($patient === null) {
+                $skipped++;
+
+                continue;
+            }
+            $this->completeVisit($session, $patient, $doctor->user()->firstOrFail());
+            $visits++;
         }
 
         $noShows = $this->existingNoShowCount($doctor, $today) >= self::NO_SHOWS_PER_DOCTOR ? 0
-            : $this->seedNoShow($doctor, $branch, $practiceDates, $patients[($patientOffset + self::VISITS_PER_DOCTOR) % count($patients)]);
+            : $this->seedNoShow($doctor, $branch, $practiceDates, $patients, $patientOffset + self::VISITS_PER_DOCTOR);
 
-        return ['visits' => $visits, 'noShows' => $noShows];
+        return ['visits' => $visits, 'noShows' => $noShows ?? 0, 'skipped' => $skipped + (int) ($noShows === null)];
     }
 
     /**
@@ -86,7 +95,7 @@ class NearNowVisitHistory
 
         for ($daysAgo = 1; $daysAgo <= self::LOOKBACK_DAYS; $daysAgo++) {
             $date = $today->subDays($daysAgo);
-            $blocks = $this->pattern->blocks($doctor, $date);
+            $blocks = $this->pattern->historyBlocks($doctor, $branch, $date);
             if ($blocks !== [] && ! in_array($date->toDateString(), $exceptionDates, true)) {
                 $dates[] = $blocks;
             }
@@ -95,19 +104,25 @@ class NearNowVisitHistory
         return $dates;
     }
 
-    /** @param list<list<list<array{CarbonImmutable, CarbonImmutable}>>> $practiceDates */
-    private function seedNoShow(Doctor $doctor, Branch $branch, array $practiceDates, Patient $patient): int
+    /**
+     * @param  list<list<list<array{CarbonImmutable, CarbonImmutable}>>>  $practiceDates
+     * @param  array<int,Patient>  $patients
+     */
+    private function seedNoShow(Doctor $doctor, Branch $branch, array $practiceDates, array $patients, int $offset): ?int
     {
-        foreach ($practiceDates as $blocks) {
-            foreach ($blocks as $block) {
-                foreach ($block as $slot) {
-                    $session = $this->sessions->emptySessionAt($doctor, $branch, $slot, $block);
-                    if ($session !== null) {
-                        $this->markNoShow($session, $patient, $doctor->user()->firstOrFail());
-
-                        return 1;
-                    }
+        foreach (array_merge([], ...$practiceDates) as $block) {
+            foreach ($block as $slot) {
+                $session = $this->sessions->emptySessionAt($doctor, $branch, $slot, $block);
+                if ($session === null) {
+                    continue;
                 }
+                $patient = $this->available->pick($patients, $offset, $session, false);
+                if ($patient === null) {
+                    return null;
+                }
+                $this->markNoShow($session, $patient, $doctor->user()->firstOrFail());
+
+                return 1;
             }
         }
 

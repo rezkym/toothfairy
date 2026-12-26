@@ -2,7 +2,10 @@
 
 namespace Database\Seeders\NearNow;
 
+use App\Models\Branch;
 use App\Models\Doctor;
+use App\Support\BranchOpening;
+use App\Support\BranchOpeningHours;
 use Carbon\CarbonImmutable;
 
 /**
@@ -29,6 +32,33 @@ class NearNowWeekPattern
         ['label' => 'pagi dan sore', 'days' => [1 => [['09:00', 2], ['16:00', 2]], 2 => [['09:00', 1], ['16:00', 2]], 3 => [], 4 => [['09:00', 3], ['16:00', 1]], 5 => [['09:00', 2]], 6 => [['09:00', 1], ['16:00', 1]], 7 => []]],
     ];
 
+    public function __construct(private readonly BranchOpeningHours $hours) {}
+
+    /**
+     * @param  list<list<array{CarbonImmutable, CarbonImmutable}>>  $blocks
+     * @return list<list<array{CarbonImmutable, CarbonImmutable}>>
+     */
+    public function within(array $blocks, BranchOpening $opening): array
+    {
+        $filtered = [];
+        foreach ($blocks as $block) {
+            $slots = array_filter($block, fn (array $slot): bool => $opening->contains($slot[0]->format('H:i'), $slot[1]->format('H:i')));
+            if ($slots !== []) {
+                $filtered[] = array_values($slots);
+            }
+        }
+
+        return $filtered;
+    }
+
+    /** @return list<list<array{CarbonImmutable, CarbonImmutable}>> */
+    public function historyBlocks(Doctor $doctor, Branch $branch, CarbonImmutable $date): array
+    {
+        $weekly = $this->within($this->blocks($doctor, $date), $this->hours->weeklyForDay($branch, $date->dayOfWeekIso));
+
+        return $this->within($weekly, $this->hours->forDate($branch, $date));
+    }
+
     public function label(Doctor $doctor): string
     {
         return $this->profile($doctor)['label'];
@@ -51,9 +81,12 @@ class NearNowWeekPattern
      *
      * @return list<array{CarbonImmutable, CarbonImmutable}>
      */
-    public function nearNowSlots(CarbonImmutable $nowLocal): array
+    public function nearNowSlots(CarbonImmutable $nowLocal, BranchOpening $opening): array
     {
-        $first = $nowLocal->setTime($nowLocal->hour, 0);
+        $first = $nowLocal->startOfHour();
+        if ($opening->opensAt !== null && $opening->opensAt > $first->format('H:i')) {
+            $first = $first->setTimeFromTimeString($opening->opensAt);
+        }
 
         return array_values(array_filter($this->consecutiveSlots($first, self::TODAY_SESSION_COUNT),
             fn (array $slot): bool => $slot[1]->toDateString() === $first->toDateString()));

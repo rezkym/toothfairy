@@ -17,6 +17,7 @@ use App\Models\PracticeSchedule;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\NearNow\NearNowAppointmentFlow;
+use Database\Seeders\NearNow\NearNowAvailablePatient;
 use Database\Seeders\NearNowScheduleSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -125,11 +126,11 @@ it('PK-57 enam dokter di dua cabang mengikuti jam buka dan pengecualian', functi
         expect($output)->toContain('tidak ada pasien bebas')->and(Appointment::where('status', AppointmentStatus::PendingApproval)->count())->toBe(4);
     }
 })->with([
-    ['2026-11-16 00:10', ['08:00','09:00','10:00','11:00','12:00']],
-    ['2026-11-16 07:10', ['08:00','09:00','10:00','11:00','12:00']],
-    ['2026-11-16 10:10', ['10:00','11:00','12:00','13:00','14:00']],
-    ['2026-11-16 14:10', ['14:00','15:00','16:00','17:00','18:00']],
-    ['2026-11-16 17:10', ['17:00','18:00','19:00']],
+    ['2026-11-16 00:10', ['08:00', '09:00', '10:00', '11:00', '12:00']],
+    ['2026-11-16 07:10', ['08:00', '09:00', '10:00', '11:00', '12:00']],
+    ['2026-11-16 10:10', ['10:00', '11:00', '12:00', '13:00', '14:00']],
+    ['2026-11-16 14:10', ['14:00', '15:00', '16:00', '17:00', '18:00']],
+    ['2026-11-16 17:10', ['17:00', '18:00', '19:00']],
     ['2026-11-16 19:30', ['19:00']],
     ['2026-11-16 21:30', []], ['2026-11-15 10:00', []], ['2026-11-16 10:00', [], true],
 ]);
@@ -195,10 +196,10 @@ it('PK-57 status antrean dan titipan mengikuti waktu setempat', function (string
         expect($output)->toContain('titipan');
     }
 })->with([
-    ['2026-11-16 07:10', ['cancelled','registered','registered','pending_approval','registered'], []],
-    ['2026-11-16 19:30', ['cancelled','in_service'], ['pending_approval','registered']],
-    ['2026-11-16 21:30', [], ['pending_approval','registered']],
-    ['2026-11-15 10:00', [], ['pending_approval','registered']],
+    ['2026-11-16 07:10', ['cancelled', 'registered', 'registered', 'pending_approval', 'registered'], []],
+    ['2026-11-16 19:30', ['cancelled', 'in_service'], ['pending_approval', 'registered']],
+    ['2026-11-16 21:30', [], ['pending_approval', 'registered']],
+    ['2026-11-15 10:00', [], ['pending_approval', 'registered']],
 ]);
 
 it('PK-57 pengulangan tidak mengubah jumlah baris semua tabel', function (string $time) {
@@ -209,7 +210,7 @@ it('PK-57 pengulangan tidak mengubah jumlah baris semua tabel', function (string
     $before = $counts();
     ruleRun("2026-11-16 {$time}");
     expect($counts())->toBe($before)->and(nearNowViolations())->toBe([]);
-})->with(['14:10','19:30','21:30']);
+})->with(['14:10', '19:30', '21:30']);
 
 it('PK-57 pemeriksaan Senin dipertahankan sampai selesai dan dapat dimulai lagi', function () {
     ruleAccounts();
@@ -218,7 +219,7 @@ it('PK-57 pemeriksaan Senin dipertahankan sampai selesai dan dapat dimulai lagi'
     expect(nearNowViolations())->toBe([]);
     $active = Appointment::where('status', AppointmentStatus::InService)->sole();
     $before = $active->getAttributes();
-    foreach (['2026-11-17 10:10','2026-11-18 21:30','2026-11-19 10:10'] as $local) {
+    foreach (['2026-11-17 10:10', '2026-11-18 21:30', '2026-11-19 10:10'] as $local) {
         expect(ruleRun($local))->toContain($active->patient->name, 'Sedang Diperiksa', 'Selesai')
             ->and($active->refresh()->getAttributes())->toBe($before)->and(nearNowViolations())->toBe([]);
     }
@@ -239,4 +240,15 @@ it('PK-57 kegagalan transaksi hanya menyisakan jam buka lalu dapat dicoba lagi',
     app()->forgetInstance(SaveMedicalRecord::class);
     ruleRun();
     expect(Appointment::count())->toBeGreaterThan(0)->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 langkah riwayat tanpa pasien bebas dilaporkan', function () {
+    ruleAccounts();
+    ruleDoctor(Branch::factory()->withOpeningHours()->create(['name' => 'Melati']));
+    $picker = app(NearNowAvailablePatient::class);
+    $this->mock(NearNowAvailablePatient::class)->shouldReceive('pick')
+        ->andReturnUsing(fn (array $patients, int $offset, AppointmentSession $session, bool $call): ?Patient => $session->ends_at->isPast()
+            ? null : $picker->pick($patients, $offset, $session, $call));
+
+    expect(ruleRun('2026-11-16 23:40'))->toContain('langkah riwayat dilewati karena tidak ada pasien bebas');
 });
