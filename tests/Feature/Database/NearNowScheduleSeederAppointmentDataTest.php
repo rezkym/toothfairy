@@ -61,7 +61,7 @@ function nearNowDataAccount(string $phone = '6280000000301'): User
 function nearNowDataDoctor(?Branch $branch = null, bool $active = true): Doctor
 {
     $doctor = Doctor::factory()->create(['is_active' => $active]);
-    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => ($branch ?? Branch::factory()->create())->id, 'is_active' => true]);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => ($branch ?? Branch::factory()->withOpeningHours()->create())->id, 'is_active' => true]);
 
     return $doctor;
 }
@@ -234,7 +234,7 @@ it('D-393: tiap dokter punya satu pendaftaran Tidak Hadir riwayat di hari prakti
 
 it('D-274, D-393: tanggal pengecualian jadwal tidak diberi kunjungan riwayat, hari praktik sebelumnya dipakai sebagai gantinya', function () {
     nearNowDataAccount();
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctor = nearNowDataDoctor($branch);
     $practiceDates = [];
     for ($daysAgo = 1; $daysAgo <= 6; $daysAgo++) {
@@ -408,7 +408,7 @@ it('D-274: dokter nonaktif atau tanpa praktik tidak diberi pendaftaran maupun ku
     $active = nearNowDataDoctor();
     $inactive = nearNowDataDoctor(active: false);
     $released = Doctor::factory()->create();
-    DoctorBranch::factory()->create(['doctor_id' => $released->id, 'branch_id' => Branch::factory()->create()->id, 'is_active' => false]);
+    DoctorBranch::factory()->create(['doctor_id' => $released->id, 'branch_id' => Branch::factory()->withOpeningHours()->create()->id, 'is_active' => false]);
 
     nearNowDataRun();
 
@@ -491,7 +491,7 @@ it('D-274, D-236, D-393: ringkasan konsol per dokter dan catatan toleransi terla
     $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
         ->expectsOutputToContain('Pasien uji baru: 16.')
         ->expectsOutputToContain('drg. Uji Satu — pendaftaran uji hari ini: 5; kunjungan riwayat: 4; tidak hadir riwayat: 1.')
-        ->expectsOutputToContain('Isi toleransi keterlambatan dokter agar scheduler menandai Terlambat.')
+        ->expectsOutputToContain('drg. Uji Satu: toleransi keterlambatan diisi 15 menit.')
         ->assertSuccessful();
 
     $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])

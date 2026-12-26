@@ -11,7 +11,11 @@ use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Jadwal dan sesi uji yang dipakai bersama seeder jadwal [D-233, D-235] dan riwayat kunjungan [D-274]; bentuk sesi D-393. */
+/**
+ * Jadwal dan sesi uji yang dipakai bersama seeder jadwal [D-233, D-235] dan riwayat kunjungan [D-274]; bentuk sesi D-393.
+ *
+ * @phpstan-import-type Block from NearNowScheduleBlocks
+ */
 class NearNowSessions
 {
     /**
@@ -40,20 +44,20 @@ class NearNowSessions
     }
 
     /**
-     * Sesi untuk slot bebas satu blok; jadwal praktik berbentuk seluruh blok (dipakai ulang bila identik).
+     * Sesi untuk slot bebas satu blok; pakai jadwal asal atau buat jadwal untuk rentang mingguan yang bebas.
      *
-     * @param  list<array{CarbonImmutable, CarbonImmutable}>  $blockSlots
+     * @param  Block  $block
      * @param  list<array{CarbonImmutable, CarbonImmutable}>  $freeSlots
      * @return list<AppointmentSession>
      */
-    public function createSessions(Doctor $doctor, Branch $branch, array $blockSlots, array $freeSlots): array
+    public function createSessions(Doctor $doctor, Branch $branch, array $block, array $freeSlots): array
     {
-        $schedule = $this->schedule($doctor, $branch, $blockSlots);
+        $scheduleId = $block['scheduleId'] ?? $this->schedule($doctor, $branch, $block['weekly'])->id;
 
         return array_map(fn (array $slot): AppointmentSession => AppointmentSession::query()->create([
             'doctor_id' => $doctor->id,
             'branch_id' => $branch->id,
-            'practice_schedule_id' => $schedule->id,
+            'practice_schedule_id' => $scheduleId,
             'starts_at' => ClinicClock::toUtc($slot[0]),
             'ends_at' => ClinicClock::toUtc($slot[1]),
             'issued_starts_at' => ClinicClock::toUtc($slot[0]),
@@ -70,9 +74,9 @@ class NearNowSessions
      * dengan jadwal blok itu, dan slot yang bentrok dengan sesi lain mengembalikan null.
      *
      * @param  array{CarbonImmutable, CarbonImmutable}  $slot
-     * @param  list<array{CarbonImmutable, CarbonImmutable}>  $blockSlots
+     * @param  Block  $block
      */
-    public function emptySessionAt(Doctor $doctor, Branch $branch, array $slot, array $blockSlots): ?AppointmentSession
+    public function emptySessionAt(Doctor $doctor, Branch $branch, array $slot, array $block): ?AppointmentSession
     {
         $existing = AppointmentSession::query()->where('doctor_id', $doctor->id)->where('branch_id', $branch->id)
             ->where('starts_at', ClinicClock::toUtc($slot[0])->toDateTimeString())->where('state', SessionState::Open)
@@ -81,7 +85,7 @@ class NearNowSessions
             return $existing;
         }
 
-        return $this->isTaken($doctor, $slot[0], $slot[1]) ? null : $this->createSessions($doctor, $branch, $blockSlots, [$slot])[0];
+        return $this->isTaken($doctor, $slot[0], $slot[1]) ? null : $this->createSessions($doctor, $branch, $block, [$slot])[0];
     }
 
     /** @param list<array{CarbonImmutable, CarbonImmutable}> $slots */

@@ -279,6 +279,19 @@
     background-image: var(--unavailable-pattern);
 }
 
+/*
+ * Chromium di Linux membulatkan lebar tiap huruf ke piksel utuh, sedangkan aturan muat kalender sesi asisten memakai lebar
+ * pecahan (domains/08-assistant-calendar/ui-calendar-grid.md §3.1). Browser tidak mewariskan text-rendering ke tombol,
+ * jadi tombol di dalamnya diminta mewarisi. Khusus kalender.
+ */
+@utility exact-glyphs {
+    text-rendering: geometricPrecision;
+
+    & button {
+        text-rendering: inherit;
+    }
+}
+
 @layer base {
     * {
         @apply border-border;

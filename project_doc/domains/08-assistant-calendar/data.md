@@ -88,10 +88,10 @@ erDiagram
 
 ## 5. Seeder/factory
 
-Kalender tidak punya seeder produksi. Untuk uji visual manual ada alat uji `database/seeders/NearNowScheduleSeeder.php` dengan pembantu di `database/seeders/NearNow/` (`NearNowSessions`, `NearNowWeekPattern`, `NearNowTodayAppointments`, `NearNowVisitHistory`, `NearNowTestPatients`, `NearNowAppointmentFlow`, `NearNowMedicalCases`):
+Kalender tidak punya seeder produksi. Untuk uji visual manual ada alat uji `database/seeders/NearNowScheduleSeeder.php` dengan pembantu di `database/seeders/NearNow/` (`NearNowSessions`, `NearNowScheduleBlocks`, `NearNowWeekPattern`, `NearNowTodayAppointments`, `NearNowVisitHistory`, `NearNowTestPatients`, `NearNowAppointmentFlow`, `NearNowMedicalCases`, `NearNowSettings` untuk jam buka dan toleransi contoh, serta `NearNowAvailablePatient` untuk memilih pasien bebas):
 
-- Membuat sesi untuk setiap dokter aktif dengan jam dekat jam sekarang menurut zona cabang, ditambah enam hari berikutnya; sesi 60 menit kapasitas 1, pola mingguan per dokter, maksimal 5 sesi per dokter per hari (`NearNowScheduleSeeder.php` dokblok kelas; `WEEK_DAYS_AHEAD = 6`).
-- Bila ada akun pasien demo aktif, setiap dokter juga mendapat pendaftaran hari ini dan riwayat kunjungan uji.
+- Membuat sesi dekat jam sekarang menurut zona cabang untuk dokter aktif yang memiliki cabang praktik yang bisa dipakai dan sudah memiliki jam buka saat sesi direncanakan. Seeder juga mencoba enam hari berikutnya (`NearNowWeekPattern::WEEK_DAYS_AHEAD`). Sesi berlangsung 60 menit dengan kapasitas 1 dan batas lima sesi per dokter per hari. Enam hari berikutnya mengikuti pola mingguan dokter dan jam buka cabang.
+- Bila ada akun pasien demo aktif, seeder juga mencoba membuat pendaftaran uji untuk dokter yang diproses. Pendaftaran daring yang tidak kebagian sesi hari ini dapat dititipkan ke sesi kosong dalam enam hari berikutnya. Seeder juga mencoba membuat riwayat kunjungan uji. Rinciannya ada di [Data jadwal dan sesi](../03-schedule-sessions/data.md#5-seederfactory-terkait).
 - Dijalankan manual (tidak dipanggil `DatabaseSeeder`) dan hanya di lingkungan local, testing, atau staging.
 
 Test memakai factory model biasa dan pembantu `tests/Browser/AssistantCalendarHelpers.php` untuk membuat dokter, asisten, assignment, sesi, dan pendaftaran; pola dan jam beku ada di [tests.md](tests.md) §3.
