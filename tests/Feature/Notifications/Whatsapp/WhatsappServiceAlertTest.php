@@ -365,8 +365,8 @@ it('D-1140, D-947: galat penulisan peringatan membatalkan tanda dan lonceng lalu
     expect(fn () => $this->artisan(SERVICE_ALERT_COMMAND)->run())
         ->toThrow(RuntimeException::class, 'penulisan lonceng layanan gagal');
 
-    Log::shouldHaveReceived('warning')->once()->with('connection_failed');
-    Log::shouldHaveReceived('warning')->once()->with('whatsapp.connection_alert_failed', ['session' => 'service', 'error' => RuntimeException::class]);
+    Log::shouldHaveReceived('warning')->with('connection_failed')->once();
+    Log::shouldHaveReceived('warning')->with('whatsapp.connection_alert_failed', ['session' => 'service', 'error' => RuntimeException::class])->once();
     $this->assertDatabaseHas('whatsapp_connection_alerts', ['session_key' => 'service', 'alerted_at' => null, 'recipient_ids' => null]);
     $this->assertDatabaseCount('notifications', 0);
 

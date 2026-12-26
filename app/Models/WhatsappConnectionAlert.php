@@ -9,6 +9,15 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['session_key', 'problem_since', 'alerted_at', 'recipient_ids'])]
 class WhatsappConnectionAlert extends Model
 {
+    public const string SERVICE_KEY = 'service';
+
+    private const int PROBLEM_THRESHOLD_MINUTES = 3;
+
+    public function hasPassedThreshold(): bool
+    {
+        return now()->greaterThan($this->problem_since->addMinutes(self::PROBLEM_THRESHOLD_MINUTES));
+    }
+
     /** @return array{problem_since: 'immutable_datetime', alerted_at: 'immutable_datetime', recipient_ids: 'array'} */
     protected function casts(): array
     {
