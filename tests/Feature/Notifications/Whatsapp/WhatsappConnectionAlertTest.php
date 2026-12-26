@@ -298,10 +298,13 @@ it('D-918: waktu awal bertahan selama layanan mati', function () {
 it('D-918: koneksi gagal HTTP 500 dan jawaban cacat mempertahankan keadaan', function () {
     checkAlertAt('02:00');
     Log::spy();
-    $before = $this->alerts->get()->all();
+    $numberAlerts = fn () => $this->alerts->clone()->where('session_key', '!=', 'service')->get()->all();
+    $before = $numberAlerts();
     foreach (['offline', 500, 200] as $failure) {
         checkAlertAt('04:00', $failure);
-        expect($this->alerts->get()->all())->toEqual($before);
+        expect($numberAlerts())->toEqual($before);
+        $this->assertDatabaseHas('whatsapp_connection_alerts', ['session_key' => 'service', 'problem_since' => '2026-12-21 03:04:00']);
+        $this->assertDatabaseCount('whatsapp_connection_alerts', count($before) + 1);
     }
 
     Log::shouldHaveReceived('warning')->times(3);
