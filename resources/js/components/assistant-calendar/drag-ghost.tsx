@@ -48,7 +48,7 @@ export function DragGhost({ state }: { state: DragState }) {
             data-test="calendar-drag-ghost"
             aria-hidden="true"
             className={cn(
-                'flex scale-102 flex-col gap-0.5 rounded-sm px-2 py-1.5 shadow-float',
+                'flex scale-102 flex-col gap-0.5 rounded-sm px-2 py-1.5 shadow-float exact-glyphs',
                 style.card,
                 forbidden
                     ? 'cursor-not-allowed border-2 border-destructive'

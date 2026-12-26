@@ -187,6 +187,7 @@ export function CalendarGridColumn({
 /**
  * Mengukur lebar elemen seketika saat terpasang lalu mengamatinya (ResizeObserver, dibulatkan ke px) dan mengembalikan
  * pembersih ref React 19. Tanpa ResizeObserver (jsdom) lebar tetap `null`: hanya aturan tinggi yang berlaku.
+ * Lebar yang diteruskan sudah dibagi skala huruf dasar halaman (domains/08-assistant-calendar/ui-calendar-grid.md §3.1).
  */
 function observeWidth(
     element: HTMLDivElement | null,

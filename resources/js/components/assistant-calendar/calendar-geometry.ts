@@ -188,7 +188,10 @@ export function statusFits(
     );
 }
 
-/** Sorot mengikuti keputusan status tanpa mengubah susunan sesi (ui-calendar-grid.md §3.4). */
+/**
+ * Sorot mengikuti keputusan status tanpa mengubah susunan sesi
+ * (domains/08-assistant-calendar/ui-calendar-grid.md §3.4).
+ */
 export function newBadgeFits(
     cardPx: number | null,
     needs: BoxNeeds,

@@ -366,6 +366,7 @@ Format: `D-xx — alasan`.
 - D-1161 — Lebar kolom untuk aturan muat disesuaikan dengan ukuran huruf dasar halaman sesuai [§3.1 Pita sesi](ui-calendar-grid.md#31-pita-sesi-rentang-waktu-sesi-di-kolom), karena kotak ikut membesar bersama huruf dasar sedangkan hitungan memakai px.
 - D-1162 — Bentuk sorot "Baru" dipilih per kotak setelah aturan muat sesuai [§3.4 Kotak janji temu](ui-calendar-grid.md#34-kotak-janji-temu), karena tulisannya mendesak nama sampai satu huruf di kotak sempit dan memasukkan sorot ke aturan muat dapat menyembunyikan pasien baru di "+1" (keputusan user 26 Des 2026).
 - D-1163 — `aria-label` dan `title` kotak berakhiran ", Baru" selama sorot sesuai [§3.4 Kotak janji temu](ui-calendar-grid.md#34-kotak-janji-temu), karena `aria-label` menggantikan isi tombol sehingga pembaca layar tidak membaca tulisan "Baru" di dalamnya.
+- D-1164 — Bingkai kalender dan salinan kotak yang diseret memakai lebar huruf pecahan sesuai [§3.1 Pita sesi](ui-calendar-grid.md#31-pita-sesi-rentang-waktu-sesi-di-kolom), karena Chromium di Linux membulatkan lebar tiap huruf (termasuk di dalam tombol, yang tidak mewarisi aturan ini sehingga diminta mewarisi), dan memperbaiki sumbernya lebih sederhana daripada menaksir dua cara menggambar pada setiap ukuran huruf.
 
 ## 8. Hal terbuka
 

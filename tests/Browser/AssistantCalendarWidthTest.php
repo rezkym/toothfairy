@@ -239,7 +239,7 @@ it('D-1162 D-1163 B4: urut ulang di Minggu 1440 menyorot Budi Santoso tanpa mend
         ->assertScript(CAL_DIALOG_SETTLED, true)->type('#reason', 'Pasien belum siap')
         ->click(CAL_MOVE_DIALOG.' button[type="submit"]')->assertMissing(CAL_MOVE_DIALOG)
         ->assertScript(calBoxOrder($session->id), [$dewi->id, $budi->id, $sri->id]);
-    // Urut ulang memuat ulang isi panel tanpa menutupnya (ui-calendar-grid.md §3.7).
+    // Urut ulang memuat ulang isi panel tanpa menutupnya (domains/08-assistant-calendar/ui-calendar-grid.md §3.7).
     $page->assertPresent(CAL_DETAIL)->assertScript(calPanelReady(CAL_DETAIL), true)
         ->keys('html > body', ['Escape'])->assertMissing(CAL_DETAIL)
         ->assertScript(CAL_ACTIVE, "calendar-card-{$budi->id}");
