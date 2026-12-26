@@ -27,20 +27,32 @@ function calWidthEstimate(array $table, string $text): float
     return ceil(array_sum(array_map(fn ($glyph) => $table[$glyph], mb_str_split($text))));
 }
 
-/** Lebar tiap huruf (rata-rata 50 kali) dan tiap kalimat di dalam bingkai kalender, sesudah huruf termuat. */
+/**
+ * Lebar tiap huruf (rata-rata 50 kali) dan tiap kalimat sesudah huruf termuat. Kalimat diukur langsung di bingkai kalender
+ * (label, penanda) dan di dalam tombol di bingkai (kotak, tombol sesi, ringkasan).
+ */
 function calWidthMeasure(mixed $page, array $glyphs, array $texts): array
 {
     $measure = <<<'JS'
     async () => {
         const glyphs = GLYPHS;
         const texts = TEXTS;
-        const probe = document.createElement('span');
-        probe.className = 'text-xs font-medium tabular-nums';
-        probe.style.cssText = 'position:absolute;white-space:pre;width:max-content';
-        document.querySelector('[data-test="calendar-frame"]').append(probe);
-        const width = text => {
-            probe.textContent = text;
-            return probe.getBoundingClientRect().width;
+        const frame = document.querySelector('[data-test="calendar-frame"]');
+        const addProbe = parent => {
+            const span = document.createElement('span');
+            span.className = 'text-xs font-medium tabular-nums';
+            span.style.cssText = 'position:absolute;white-space:pre;width:max-content';
+            parent.append(span);
+            return span;
+        };
+        const probe = addProbe(frame);
+        const button = document.createElement('button');
+        button.type = 'button';
+        frame.append(button);
+        const buttonProbe = addProbe(button);
+        const width = (text, target = probe) => {
+            target.textContent = text;
+            return target.getBoundingClientRect().width;
         };
         width('Mundur');
         await document.fonts.ready;
@@ -50,8 +62,12 @@ function calWidthMeasure(mixed $page, array $glyphs, array $texts): array
             const run = glyph.repeat(50);
             return (glyph === ' ' ? width('0'+run+'0')-width('00') : width(run))/50;
         });
-        const sentences = texts.map(width);
+        const sentences = {
+            bingkai: texts.map(text => width(text)),
+            tombol: texts.map(text => width(text, buttonProbe)),
+        };
         probe.remove();
+        button.remove();
         return { family, loaded, letters, sentences, root: getComputedStyle(document.documentElement).fontSize };
     }
     JS;
@@ -89,11 +105,13 @@ it('D-1160 B1: tabel huruf dan kalimat sesuai Plus Jakarta Sans di kalender', fu
             $errors[] = "Huruf [{$glyph}] terukur {$actual}, tabel {$table[$glyph]}";
         }
     }
-    foreach (CAL_WIDTH_TEXTS as $index => $text) {
-        $estimate = calWidthEstimate($table, $text);
-        $actual = $result['sentences'][$index];
-        if ($estimate < $actual || $estimate - $actual >= 2) {
-            $errors[] = "{$text} terukur {$actual}, taksiran {$estimate}";
+    foreach ($result['sentences'] as $place => $widths) {
+        foreach (CAL_WIDTH_TEXTS as $index => $text) {
+            $estimate = calWidthEstimate($table, $text);
+            $actual = $widths[$index];
+            if ($estimate < $actual || $estimate - $actual >= 2) {
+                $errors[] = "{$text} di {$place} terukur {$actual}, taksiran {$estimate}";
+            }
         }
     }
     expect($errors)->toBe([]);
@@ -110,11 +128,13 @@ it('D-1160 B1: kalimat pada huruf dasar 20 px tidak lebih lebar dari taksiran ya
     expect($result['root'])->toBe('20px')->and($result['family'])->toBe('Plus Jakarta Sans Variable')->and($result['loaded'])->toBeTrue();
 
     $errors = [];
-    foreach (CAL_WIDTH_TEXTS as $index => $text) {
-        $estimate = calWidthEstimate($table, $text) * 20 / 16;
-        $actual = $result['sentences'][$index];
-        if ($actual > $estimate) {
-            $errors[] = "{$text} terukur {$actual}, taksiran {$estimate}";
+    foreach ($result['sentences'] as $place => $widths) {
+        foreach (CAL_WIDTH_TEXTS as $index => $text) {
+            $estimate = calWidthEstimate($table, $text) * 20 / 16;
+            $actual = $widths[$index];
+            if ($actual > $estimate) {
+                $errors[] = "{$text} di {$place} terukur {$actual}, taksiran {$estimate}";
+            }
         }
     }
     expect($errors)->toBe([]);
