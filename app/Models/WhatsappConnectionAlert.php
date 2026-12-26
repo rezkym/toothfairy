@@ -11,6 +11,7 @@ class WhatsappConnectionAlert extends Model
 {
     public const string SERVICE_KEY = 'service';
 
+    // domains/12-whatsapp-service/spec.md §4.15.
     private const int PROBLEM_THRESHOLD_MINUTES = 3;
 
     public function hasPassedThreshold(): bool

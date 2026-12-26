@@ -25,8 +25,7 @@ class CloseWhatsappServiceOutage
 
             if ($alert->hasPassedThreshold()) {
                 // Nomor yang masih terputus mendapat waktu untuk menyambung lagi setelah layanan pulih.
-                WhatsappConnectionAlert::query()->where('session_key', '!=', WhatsappConnectionAlert::SERVICE_KEY)
-                    ->whereNull('alerted_at')->delete();
+                WhatsappConnectionAlert::query()->whereNull('alerted_at')->delete();
             }
 
             if ($alert->alerted_at !== null) {
