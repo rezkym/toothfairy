@@ -9,17 +9,27 @@ require_once __DIR__.'/AssistantCalendarHelpers.php';
 
 beforeEach(fn () => calFreezeClock());
 
-// Vitest memeriksa rumus. Browser mengukur huruf asli serta ruang yang tersisa setelah tata letak.
-it('D-1160 B1: tabel huruf dan kalimat sesuai Plus Jakarta Sans di kalender', function () {
-    calFixture(['Sri Ayu' => AppointmentStatus::Registered]);
-    $page = calPage()->assertPresent('@card-name');
-    $table = json_decode(file_get_contents(resource_path('js/components/assistant-calendar/text-xs-glyph-px.json')), true, flags: JSON_THROW_ON_ERROR);
-    $texts = [
-        '16.00 · 5/5', '09.00–12.00 · 3/5', '09.00–12.00 · 12/20', 'Mundur 40 menit',
-        '+4 lainnya', 'Daftarkan', '2 pasien · Belum disetujui', '+4', '40 menit',
-        'Melewati jam praktik, 3 pasien belum dilayani', '3 belum dilayani', '3',
-        '01.23–04.56 WIB · 78/90', '01.23–04.56 WITA · 78/90', '01.23–04.56 WIT · 78/90',
-    ];
+const CAL_WIDTH_TEXTS = [
+    '16.00 · 5/5', '09.00–12.00 · 3/5', '09.00–12.00 · 12/20', 'Mundur 40 menit',
+    '+4 lainnya', 'Daftarkan', '2 pasien · Belum disetujui', '+4', '40 menit',
+    'Melewati jam praktik, 3 pasien belum dilayani', '3 belum dilayani', '3',
+    '01.23–04.56 WIB · 78/90', '01.23–04.56 WITA · 78/90', '01.23–04.56 WIT · 78/90',
+];
+
+function calWidthTable(): array
+{
+    return json_decode(file_get_contents(resource_path('js/components/assistant-calendar/text-xs-glyph-px.json')), true, flags: JSON_THROW_ON_ERROR);
+}
+
+// Taksiran pada huruf dasar 16 px, seperti `estimateTextPx` di aplikasi.
+function calWidthEstimate(array $table, string $text): float
+{
+    return ceil(array_sum(array_map(fn ($glyph) => $table[$glyph], mb_str_split($text))));
+}
+
+/** Lebar tiap huruf (rata-rata 50 kali) dan tiap kalimat di dalam bingkai kalender, sesudah huruf termuat. */
+function calWidthMeasure(mixed $page, array $glyphs, array $texts): array
+{
     $measure = <<<'JS'
     async () => {
         const glyphs = GLYPHS;
@@ -45,10 +55,29 @@ it('D-1160 B1: tabel huruf dan kalimat sesuai Plus Jakarta Sans di kalender', fu
         return { family, loaded, letters, sentences, root: getComputedStyle(document.documentElement).fontSize };
     }
     JS;
-    $result = $page->script(strtr($measure, [
-        'GLYPHS' => json_encode(array_map('strval', array_keys($table))),
-        'TEXTS' => json_encode($texts),
-    ]));
+
+    return $page->script(strtr($measure, ['GLYPHS' => json_encode($glyphs), 'TEXTS' => json_encode($texts)]));
+}
+
+/** Berlaku sejak navigasi berikutnya, sebelum React mengukur kolom. */
+function calWidthUseRootFont20(mixed $page): void
+{
+    calPlaywright($page, 'addInitScript', ['source' => <<<'JS'
+        const observer = new MutationObserver(() => {
+            if (!document.documentElement) return;
+            document.documentElement.style.fontSize = '20px';
+            observer.disconnect();
+        });
+        observer.observe(document, {childList:true});
+        JS]);
+}
+
+// Vitest memeriksa rumus. Browser mengukur huruf asli serta ruang yang tersisa setelah tata letak.
+it('D-1160 B1: tabel huruf dan kalimat sesuai Plus Jakarta Sans di kalender', function () {
+    calFixture(['Sri Ayu' => AppointmentStatus::Registered]);
+    $page = calPage()->assertPresent('@card-name');
+    $table = calWidthTable();
+    $result = calWidthMeasure($page, array_map('strval', array_keys($table)), CAL_WIDTH_TEXTS);
     expect($result['root'])->toBe('16px')->and($result['family'])->toBe('Plus Jakarta Sans Variable')->and($result['loaded'])->toBeTrue();
 
     $errors = [];
@@ -60,10 +89,31 @@ it('D-1160 B1: tabel huruf dan kalimat sesuai Plus Jakarta Sans di kalender', fu
             $errors[] = "Huruf [{$glyph}] terukur {$actual}, tabel {$table[$glyph]}";
         }
     }
-    foreach ($texts as $index => $text) {
-        $estimate = ceil(array_sum(array_map(fn ($glyph) => $table[$glyph], mb_str_split($text))));
+    foreach (CAL_WIDTH_TEXTS as $index => $text) {
+        $estimate = calWidthEstimate($table, $text);
         $actual = $result['sentences'][$index];
         if ($estimate < $actual || $estimate - $actual >= 2) {
+            $errors[] = "{$text} terukur {$actual}, taksiran {$estimate}";
+        }
+    }
+    expect($errors)->toBe([]);
+});
+
+// Merah hanya di CI Linux: Chromium di sana membulatkan lebar tiap huruf ke piksel utuh, di macOS lebarnya pecahan.
+it('D-1160 B1: kalimat pada huruf dasar 20 px tidak lebih lebar dari taksiran yang diskalakan', function () {
+    calFixture(['Sri Ayu' => AppointmentStatus::Registered]);
+    $page = calPage();
+    calWidthUseRootFont20($page);
+    $page = calPage(page: $page)->assertPresent('@card-name');
+    $table = calWidthTable();
+    $result = calWidthMeasure($page, [], CAL_WIDTH_TEXTS);
+    expect($result['root'])->toBe('20px')->and($result['family'])->toBe('Plus Jakarta Sans Variable')->and($result['loaded'])->toBeTrue();
+
+    $errors = [];
+    foreach (CAL_WIDTH_TEXTS as $index => $text) {
+        $estimate = calWidthEstimate($table, $text) * 20 / 16;
+        $actual = $result['sentences'][$index];
+        if ($actual > $estimate) {
             $errors[] = "{$text} terukur {$actual}, taksiran {$estimate}";
         }
     }
@@ -117,15 +167,7 @@ it('D-1161 B3: huruf dasar 20 px menyisakan ruang nama di Hari dan Minggu', func
     ]);
     $nina = calAppointment($hour, 'Nina Putri', AppointmentStatus::Registered, 1);
     $page = calPage();
-    // Pasang sebelum React mengukur kolom, termasuk setiap navigasi ulang K1.
-    calPlaywright($page, 'addInitScript', ['source' => <<<'JS'
-        const observer = new MutationObserver(() => {
-            if (!document.documentElement) return;
-            document.documentElement.style.fontSize = '20px';
-            observer.disconnect();
-        });
-        observer.observe(document, {childList:true});
-        JS]);
+    calWidthUseRootFont20($page);
     $errors = [];
     foreach (['/staff/dashboard', '/staff/dashboard?view=week'] as $url) {
         foreach ([390, 768, 1440] as $width) {
