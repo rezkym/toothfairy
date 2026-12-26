@@ -88,7 +88,7 @@ class NearNowWeekPattern
     }
 
     /**
-     * Slot hari ini mulai jam lokal sekarang dibulatkan ke jam penuh; slot yang berakhir di luar tanggal hari ini
+     * Slot hari ini mulai jam lokal sekarang dibulatkan turun atau jam buka tanggal itu bila lebih akhir; slot yang berakhir di luar tanggal hari ini
      * (termasuk tepat 00:00 besok) dibuang beserta slot sesudahnya.
      *
      * @return list<array{CarbonImmutable, CarbonImmutable}>

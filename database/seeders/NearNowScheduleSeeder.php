@@ -9,6 +9,7 @@ use App\Models\Doctor;
 use App\Models\DoctorBranch;
 use App\Models\ScheduleException;
 use App\Models\User;
+use App\Support\BranchOpening;
 use App\Support\BranchOpeningHours;
 use App\Support\ClinicClock;
 use Carbon\CarbonImmutable;
@@ -128,6 +129,25 @@ class NearNowScheduleSeeder extends Seeder
         }
 
         $plans = array_filter([$today, ...$week], fn (array $plan): bool => $plan['created'] > 0);
+        $this->writePlans($doctor, $branch, $unpaired, $plans);
+
+        if (($message = $this->settings->fillTolerance($doctor)) !== null) {
+            $this->command?->info($message);
+        }
+        $this->reportToday($doctor, $branch, $today);
+        $this->reportWeek($doctor, $branch, $nowLocal->startOfDay(), $week);
+        if (! $unpaired || $plans !== []) {
+            $practices[] = [$doctor, $branch];
+        }
+
+        return array_sum(array_column($plans, 'created'));
+    }
+
+    /**
+     * @param  array<int, array{blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>}>  $plans
+     */
+    private function writePlans(Doctor $doctor, Branch $branch, bool $unpaired, array $plans): void
+    {
         if ($unpaired && $plans !== []) {
             DoctorBranch::query()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'is_active' => true]);
             $this->command?->info("{$doctor->display_name}: dihubungkan ke cabang pilot {$branch->name}.");
@@ -140,15 +160,6 @@ class NearNowScheduleSeeder extends Seeder
                 }
             }
         }
-
-        if (($message = $this->settings->fillTolerance($doctor)) !== null) {
-            $this->command?->info($message);
-        }
-        $this->reportToday($doctor, $branch, $today);
-        $this->reportWeek($doctor, $branch, $nowLocal->startOfDay(), $week);
-        $practices[] = [$doctor, $branch];
-
-        return array_sum(array_column($plans, 'created'));
     }
 
     /**
@@ -178,20 +189,30 @@ class NearNowScheduleSeeder extends Seeder
             $free[] = array_slice($blockFree, 0, max(0, $budget - count(array_merge([], ...$free))));
         }
         $created = count(array_merge([], ...$free));
-        $reason = match (true) {
+        $plan = ['date' => $date, 'blocks' => $blocks, 'free' => $free, 'created' => $created, 'taken' => $plannedCount - $freeCount,
+            'limited' => $freeCount - $created, 'outside' => $original - $plannedCount, 'isHoliday' => $isHoliday];
+
+        return $plan + ['reason' => $this->skipReason($plan, $opening, $isException, $isToday, $original)];
+    }
+
+    /** @param array{blocks: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, limited: int, outside: int, isHoliday: bool} $plan */
+    private function skipReason(array $plan, BranchOpening $opening, bool $isException, bool $isToday, int $original): ?string
+    {
+        if ($plan['created'] > 0) {
+            return null;
+        }
+
+        return match (true) {
             $isException => 'ada pengecualian jadwal',
-            $isHoliday => null,
+            $plan['isHoliday'] => null,
             ! $opening->isOpen() => 'cabang tutup',
             $isToday && $original === 0 && $opening->endsAtUtc?->isFuture() => 'terlalu dekat tengah malam',
-            $plannedCount === 0 && $isToday => 'tidak ada slot tersisa di dalam jam buka',
-            $plannedCount === 0 => 'di luar jam buka',
-            $freeCount === 0 => 'semua slot sudah terisi sesi lain',
-            $created === 0 => 'batas sesi per hari sudah tercapai',
-            default => null,
+            $isToday && $original > 0 && $plan['blocks'] === [] && $opening->endsAtUtc?->isFuture() => 'semua slot yang direncanakan di luar jam buka mingguan',
+            $plan['outside'] === $original && $isToday => 'tidak ada slot tersisa di dalam jam buka',
+            $plan['outside'] === $original => 'di luar jam buka',
+            $plan['limited'] > 0 => 'batas sesi per hari sudah tercapai',
+            default => 'semua slot sudah terisi sesi lain',
         };
-
-        return ['date' => $date, 'blocks' => $blocks, 'free' => $free, 'created' => $created, 'taken' => $plannedCount - $freeCount,
-            'limited' => $freeCount - $created, 'outside' => $original - $plannedCount, 'isHoliday' => $isHoliday, 'reason' => $reason];
     }
 
     /**

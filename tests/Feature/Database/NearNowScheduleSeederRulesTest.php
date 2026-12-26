@@ -285,3 +285,67 @@ it('PK-57 penutupan cabang minggu depan dilaporkan terpisah dari libur pola', fu
         'libur 21/11, 22/11). 5 slot di luar jam buka.', 'hari ini dilewati: tidak ada slot tersisa di dalam jam buka. 2 slot di luar jam buka.')
         ->not->toContain('libur 17/11');
 });
+
+it('PK-57 pilot tutup tujuh hari tidak menggagalkan riwayat dokter lain', function () {
+    ruleAccounts();
+    config(['clinic.pilot_branch_name' => 'Pilot']);
+    $pilot = Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Pilot']);
+    foreach (range(16, 22) as $day) {
+        BranchOpeningException::factory()->create(['branch_id' => $pilot->id, 'date' => "2026-11-{$day}"]);
+    }
+    $first = Doctor::factory()->create(['display_name' => 'drg. Ana']);
+    $second = ruleDoctor(Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Melati']));
+    $output = ruleRun();
+    $bookings = fn (Doctor $doctor) => Appointment::whereHas('session', fn ($query) => $query->where('doctor_id', $doctor->id))->exists();
+
+    expect($output)->toContain('drg. Ana — Pilot: hari ini dilewati: cabang tutup.', 'drg. Ana — Pilot: 0 sesi baru')
+        ->and(DoctorBranch::where('doctor_id', $first->id)->exists())->toBeFalse()
+        ->and(PracticeSchedule::where('doctor_id', $first->id)->exists())->toBeFalse()
+        ->and(AppointmentSession::where('doctor_id', $first->id)->exists())->toBeFalse()
+        ->and($bookings($first))->toBeFalse()->and($bookings($second))->toBeTrue()
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 jendela pagi di luar jam mingguan tidak berarti hari ini habis', function () {
+    $branch = Branch::factory()->withOpeningHours('14:00', '20:00')->create(['name' => 'Melati']);
+    ruleDoctor($branch);
+    BranchOpeningException::factory()->open('06:00', '20:00')->create(['branch_id' => $branch->id, 'date' => '2026-11-16']);
+    expect(ruleRun('2026-11-16 06:10'))->toContain('hari ini dilewati: semua slot yang direncanakan di luar jam buka mingguan. 5 slot di luar jam buka.')
+        ->and(AppointmentSession::where('starts_at', '<', '2026-11-16 17:00:00')->count())->toBe(0);
+});
+
+it('PK-57 pemeriksa mendeteksi sesi tanpa pasangan praktik aktif kecuali sesi dibatalkan', function () {
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Melati']);
+    $doctor = Doctor::factory()->create(['display_name' => 'drg. Ana']);
+    $session = ruleSession($doctor, $branch, '10:00');
+    ruleSession($doctor, $branch, '11:00')->update(['state' => SessionState::Cancelled]);
+    expect(nearNowViolations())->toBe(["sesi {$session->id} tanpa pasangan aktif"]);
+});
+
+// Karakterisasi sebelum dan sesudah pemisahan perencanaan dan penulisan sesi.
+it('PK-57 WIT sebelum buka memakai lima sesi lokal dan tidak menggandakan pendaftaran', function () {
+    ruleAccounts();
+    ruleDoctor(Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Melati', 'timezone' => 'Asia/Jayapura']));
+    // 05.10 WIB = 07.10 WIT = 22.10 UTC sehari sebelumnya.
+    ruleRun('2026-11-16 05:10');
+    $sessions = AppointmentSession::where('starts_at', '>=', '2026-11-15 15:00:00')->where('starts_at', '<', '2026-11-16 15:00:00')->orderBy('starts_at')->get();
+    expect($sessions->map(fn ($s) => $s->starts_at->setTimezone('Asia/Jayapura')->format('H:i'))->all())
+        ->toBe(['08:00', '09:00', '10:00', '11:00', '12:00'])
+        ->and($sessions->last()->ends_at->setTimezone('Asia/Jayapura')->format('H:i'))->toBe('13:00')
+        ->and(Appointment::whereIn('appointment_session_id', $sessions->modelKeys())->orderBy('id')->get()->map(fn ($a) => $a->status->value)->all())
+        ->toBe(['cancelled', 'registered', 'registered', 'pending_approval', 'registered']);
+    $count = Appointment::count();
+    ruleRun('2026-11-16 05:10');
+    expect(Appointment::count())->toBe($count)->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 WIB dan WIT berbagi pasien uji tanpa bentrok', function () {
+    ruleAccounts();
+    foreach (['Asia/Jakarta', 'Asia/Jayapura'] as $index => $zone) {
+        $branch = Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => "Cabang {$index}", 'timezone' => $zone]);
+        ruleDoctor($branch, $index + 1);
+    }
+    ruleRun('2026-11-16 10:10');
+    expect(Appointment::where('status', AppointmentStatus::InService)->count())->toBe(2)
+        ->and(nearNowViolations())->toBe([]);
+});

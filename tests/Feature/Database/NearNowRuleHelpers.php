@@ -23,6 +23,9 @@ function nearNowViolations(): array
     $serving = [];
     $overlaps = fn (AppointmentSession $a, AppointmentSession $b): bool => $a->starts_at < $b->ends_at && $b->starts_at < $a->ends_at;
     foreach (AppointmentSession::query()->with('branch')->where('state', '!=', SessionState::Cancelled)->orderBy('id')->get() as $session) {
+        if (! $session->hasActivePractice()) {
+            $errors[] = "sesi {$session->id} tanpa pasangan aktif";
+        }
         $start = $session->starts_at->toImmutable()->setTimezone($session->branch->timezone);
         $end = $session->ends_at->toImmutable()->setTimezone($session->branch->timezone);
         if (! $start->isSameDay($end) || ! $hours->forDate($session->branch, $start)->contains($start->format('H:i'), $end->format('H:i'))) {
