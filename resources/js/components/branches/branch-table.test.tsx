@@ -15,11 +15,11 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import { BranchTable } from '@/components/branches/branch-table';
 import type { Branch } from '@/components/branches/branch-sheet';
 import { singlePage } from '@/components/paginated';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 // D-285/D-289: Data Table lewat `AdminListSection` membaca `usePage()` (`url`, `errors`) dan memakai `router.get`.
 vi.mock('@inertiajs/react', () => ({

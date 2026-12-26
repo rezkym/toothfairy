@@ -39,7 +39,7 @@ beforeEach(function () {
         ])->for($session, 'session')->create(['status' => $status]);
     };
     $this->dashboard = fn (?User $user = null) => $this->actingAs($user ?? $this->doctorUser)->get('/staff/dashboard')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/dashboard', false))->inertiaProps();
+        ->assertInertia(fn (Assert $page) => $page->component('staff/dashboard'))->inertiaProps();
 });
 
 it('PK-26, D-529: baris tampil untuk dokter dalam lingkup dengan isi persis tanpa nama pasien', function () {

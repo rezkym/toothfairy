@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { MedicalRecordCard } from '@/components/visits/medical-record-card';
-import { medicalRecordFields } from '@/components/visits/staff-visit-fixture';
+import { medicalRecordFields } from '@/test-support/visits/staff-visit-fixture';
 
 // Harapan dari domains/06-clinical-records/ui.md §2.1 baris `staff/visits/show` (form field medis per kartu; tiap field berlabel "Terlihat
 // pasien"/"Tersembunyi"; catatan internal berlatar `--muted` + label "Catatan internal — tidak pernah terlihat

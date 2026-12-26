@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { StaffAppointmentInfoCards } from '@/components/appointments/staff-appointment-info-cards';
-import { staffAppointment } from '@/components/appointments/staff-appointment-fixture';
+import { staffAppointment } from '@/test-support/appointments/staff-appointment-fixture';
 
 // Harapan dari domains/04-booking/ui.md §2.4 (kartu info: pasien + No. RM, dokter, cabang, sesi, sumber), design/04-components/02-cards-alerts-badges.md §4 (kartu info:
 // kotak ikon netral 40px + judul 16px/600 + deskripsi 14px; grid 2 kolom / 1 kolom ponsel), design/05-ux-writing.md §15.1 (jadwal di

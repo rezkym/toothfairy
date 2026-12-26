@@ -106,7 +106,7 @@ export function ToothDetail({
             <ToothDetailHeader tooth={tooth} info={info} onClose={onClose} />
             <div
                 className={cn(
-                    'grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4',
+                    'grid min-h-0 flex-1 grid-cols-1 gap-4',
                     DETAIL_COLUMNS,
                 )}
             >

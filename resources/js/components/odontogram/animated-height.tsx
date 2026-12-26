@@ -26,7 +26,7 @@ export function AnimatedHeight({ children }: { children: ReactNode }) {
 
     return (
         <div
-            className="-m-1 overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none"
+            className="-m-1 overflow-hidden transition-[height] duration-(--odo-duration-panel) ease-(--odo-ease-enter) motion-reduce:transition-none"
             style={{
                 height: height === undefined ? undefined : height + EDGE_PAD_PX,
             }}

@@ -88,7 +88,7 @@ export function resetRecipientsHook(): void {
 /**
  * Pengganti modul `@/hooks/use-whatsapp-recipients` untuk test dialog pemanggil: pratinjau langsung siap berisi `recipientsFor(ids)`
  * kecuali `recipientsHookControl.state` diisi. Pakai: `vi.mock('@/hooks/use-whatsapp-recipients', async () => (await
- * import('@/components/whatsapp/whatsapp-test-fixtures')).recipientsHookMock)` dan `resetRecipientsHook()` di `afterEach`.
+ * import('@/test-support/whatsapp/whatsapp-test-fixtures')).recipientsHookMock)` dan `resetRecipientsHook()` di `afterEach`.
  */
 export const recipientsHookMock = {
     useAppointmentWhatsappRecipients: (

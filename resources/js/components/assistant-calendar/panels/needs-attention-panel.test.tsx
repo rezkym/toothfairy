@@ -10,17 +10,17 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { CalendarPanels } from '@/components/assistant-calendar/panels/calendar-panels';
-import { makeCalendar } from '@/components/assistant-calendar/calendar-fixtures';
+import { makeCalendar } from '@/test-support/assistant-calendar/calendar-fixtures';
 import {
     NO_SHOW_REMAINING_NOTICE,
     needsAttention,
     needsAttentionAppointments,
     needsAttentionRow,
     remainingRow,
-} from '@/components/dashboard/needs-attention-fixtures';
+} from '@/test-support/dashboard/needs-attention-fixtures';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { NeedsAttention } from '@/types/needs-attention';
-import { resetRecipientsHook } from '@/components/whatsapp/whatsapp-test-fixtures';
+import { resetRecipientsHook } from '@/test-support/whatsapp/whatsapp-test-fixtures';
 
 const post = vi.hoisted(() => vi.fn());
 
@@ -44,7 +44,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

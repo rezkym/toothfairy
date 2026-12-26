@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { ToothConditionTable } from '@/components/admin/tooth-condition-table';
 import type { ToothCondition } from '@/components/admin/tooth-condition-sheet';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 // D-285 (2): daftar kondisi gigi kini Data Table tanpa cari dan tanpa paginasi; `useDataTable` membaca `usePage().url`.
 vi.mock('@inertiajs/react', () => ({

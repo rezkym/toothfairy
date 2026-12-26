@@ -478,6 +478,8 @@ Tampilan dan keluaran:
 - D-476 — Angka tindakan sah bila berasal dari [bank tindakan](spec-bank-tindakan.md).
 - D-168, D-182, D-183, D-187, D-190, D-192 — Susunan tab halaman kunjungan dan riwayat dibakukan di [ui.md](ui.md): Pemeriksaan, Odontogram, Lampiran, Kontrol, Visibilitas; profil pasien Ringkasan, Kunjungan, Lampiran, Kontrol.
 - D-255, D-189 — Daftar tab Kunjungan, Lampiran, dan Kontrol pada profil pasien petugas berurutan tetap, dengan `id` sebagai pemecah seri dan Kontrol `id` turun, supaya paginasi stabil.
+- D-1067 — Urutan kunci simpan jenis gigi dibiarkan; alasan: keputusan user 25 Des 2026, kode yang tidak rusak tidak diubah; test dua proses membuktikan tidak ada saling tunggu dengan geser jam sesi untuk pasien yang sama.
+- D-1068 — Setujui dan tolak permintaan perubahan memakai `VisitPolicy::ownsVisit`, tanpa mengubah hasil bagi peran mana pun; alasan: kepemilikan kunjungan diputuskan di satu tempat (D-599).
 
 ## 8. Hal terbuka
 

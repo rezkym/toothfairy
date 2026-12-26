@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     draftEntry,
     toothConditions,
-} from '@/components/odontogram/odontogram-fixture';
+} from '@/test-support/odontogram/odontogram-fixture';
 import {
     conditionColor,
     groupConditions,

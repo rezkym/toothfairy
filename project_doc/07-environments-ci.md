@@ -3,7 +3,7 @@
 | Kunci | Isi |
 |---|---|
 | Tujuan | Menjawab: apa yang dijalankan GitHub Actions pada tiap push dan pull request, per job (timeout, urutan menunggu, cache, artefak) |
-| Sumber kebenaran | `.github/workflows/tests.yml`, `.github/dependabot.yml`, `phpunit.xml`, `composer.json`, `.gitattributes` |
+| Sumber kebenaran | `.github/workflows/tests.yml`, `.github/dependabot.yml`, `phpunit.xml`, `composer.json` |
 | Diselaraskan pada | `52c8d6b` |
 | Baca bersama | [07-environments.md](07-environments.md) §Lokal; [06-testing.md](06-testing.md) §CI, §Cara menjalankan; [07-environments-env.md](07-environments-env.md) (variabel khusus CI) |
 
@@ -68,7 +68,5 @@ Cara mengunduh artefak dan membaca hasil CI: [06-testing.md](06-testing.md) §CI
 
 ### Keadaan yang diketahui
 
-- Komentar di `tests.yml:26–29` menyatakan MySQL di job `cek` hanya untuk test service WhatsApp dan bahwa build/Wayfinder tidak membuka koneksi database; ditandai `[VERIFIKASI: terbukti saat run]` di komentar itu sendiri, dan belum diverifikasi untuk dokumen ini.
-- Komentar `tests.yml:27–28` menyebut konfigurasi PHPStan tanpa path migrasi, padahal `phpstan.neon:5–11` memasukkan seluruh `database/` (termasuk migrasi). Perbaikan komentar: pekerjaan terpisah.
-- `.gitattributes:11` memuat `export-ignore` untuk `.github/workflows/browser-tests.yml`, berkas yang tidak ada; CI aktif dan shard Browser berada di `tests.yml`. Penghapusan entri: pekerjaan terpisah.
+- MySQL di job `cek` dipakai untuk test service WhatsApp. PHPStan memeriksa kode termasuk migrasi di `database/` (`phpstan.neon:5–11`) tanpa membuka koneksi. Vitest dan build/Wayfinder berjalan tanpa database (`tests.yml:26–29`).
 - Pemeriksaan waktu, urutan, dan cache di atas dibaca dari workflow; efek runtime pada run nyata tidak diukur untuk dokumen ini.

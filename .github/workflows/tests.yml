@@ -23,10 +23,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Pemeriksaan kode. MySQL hanya untuk test service WhatsApp (database antrean
-  # service sendiri, D-735). PHPStan hanya menganalisis kode (phpstan.neon tanpa
-  # path migrasi), Vitest tidak memakai database, dan build/Wayfinder tidak
-  # membuka koneksi [VERIFIKASI: terbukti saat run].
+  # MySQL hanya untuk test service WhatsApp (database antrean service sendiri,
+  # D-735). PHPStan memeriksa kode termasuk database/ (migrasi) tanpa
+  # membuka koneksi database. Vitest dan build/Wayfinder juga berjalan
+  # tanpa memakai database.
   cek:
     name: Pemeriksaan kode
     runs-on: ubuntu-latest

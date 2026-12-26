@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import ToothConditions from '@/pages/admin/tooth-conditions';
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({

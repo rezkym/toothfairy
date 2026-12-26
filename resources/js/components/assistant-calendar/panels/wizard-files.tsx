@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { PANEL_TEXT } from '@/components/assistant-calendar/panels/panel-text';
 import {
@@ -11,6 +11,7 @@ import {
     UPLOAD_HELP,
 } from '@/components/medical-files/medical-file';
 import type { StaffMedicalFile } from '@/components/medical-files/medical-file';
+import { errorProps } from '@/components/form-sheet';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,7 +41,29 @@ export function WizardFiles({
 }) {
     const input = useRef<HTMLInputElement>(null);
     const [processing, setProcessing] = useState(false);
-    const [errors, setErrors] = useState<string[]>([]);
+    // Pasangan [kunci server, pesan]: kunci tetap unik walau dua berkas mendapat pesan yang sama.
+    const [errors, setErrors] = useState<[string, string][]>([]);
+
+    // Bukan di `onError`: saat galat diterima isian masih nonaktif sehingga `focus()` diabaikan.
+    useEffect(() => {
+        if (processing || errors.length === 0) {
+            return;
+        }
+
+        const active = document.activeElement;
+
+        // Fokus di isian atau tombol lain (bisa dicapai Tab) tidak direbut (D-1107). Wadah yang memuat isian unggah, seperti
+        // isi langkah yang bergulir, bukan keduanya: ke sanalah fokus jatuh saat bagian kosongnya diklik.
+        if (
+            active instanceof HTMLElement &&
+            active.tabIndex >= 0 &&
+            !active.contains(input.current)
+        ) {
+            return;
+        }
+
+        input.current?.focus();
+    }, [errors, processing]);
 
     if (!canManageFiles) {
         return (
@@ -73,8 +96,7 @@ export function WizardFiles({
                     onUploaded();
                 },
                 onError: (received: Record<string, string>) => {
-                    setErrors(Object.values(received));
-                    input.current?.focus();
+                    setErrors(Object.entries(received));
                 },
                 onFinish: () => setProcessing(false),
             },
@@ -116,8 +138,11 @@ export function WizardFiles({
                         multiple
                         accept={ACCEPTED_FILE_TYPES}
                         disabled={processing}
-                        aria-describedby={`${INPUT_ID}-help`}
-                        aria-invalid={errors.length > 0 ? true : undefined}
+                        {...errorProps(
+                            { [INPUT_ID]: errors[0]?.[1] },
+                            INPUT_ID,
+                            `${INPUT_ID}-help`,
+                        )}
                         onChange={(event) =>
                             upload(Array.from(event.target.files ?? []))
                         }
@@ -130,9 +155,13 @@ export function WizardFiles({
                 >
                     {UPLOAD_HELP}
                 </p>
-                {errors.map((message) => (
-                    <InputError key={message} message={message} />
-                ))}
+                {errors.length > 0 && (
+                    <div id={`${INPUT_ID}-error`} className="grid gap-2">
+                        {errors.map(([key, message]) => (
+                            <InputError key={key} message={message} />
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -21,19 +21,20 @@ import {
     historyFixture,
     jsonResponse,
     wizardFixture,
-} from '@/components/assistant-calendar/panels/panel-fixtures';
+} from '@/test-support/assistant-calendar/panel-fixtures';
 import {
     panelElement,
     cleanupPanels,
     clickOverlay,
     renderPanels,
-} from '@/components/assistant-calendar/panels/panel-harness';
+} from '@/test-support/assistant-calendar/panel-harness';
 import type {
     CalendarAppointmentDetail,
     CalendarWizard,
 } from '@/types/assistant-calendar';
 
 type VisitOptions = {
+    onStart?: () => void;
     onSuccess?: (page?: unknown) => void;
     onError?: (errors: Record<string, string>) => void;
     onHttpException?: (response: { status: number }) => boolean | void;
@@ -1422,5 +1423,178 @@ describe('ExamWizardPanel: bagian Tindakan (§3.11)', () => {
             inside.getByLabelText('Catatan tindakan').hasAttribute('readonly'),
         ).toBe(true);
         expect(inside.getAllByText('Hanya-baca.')).toHaveLength(1);
+    });
+});
+
+// Harapan: design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis (galat lalu bantuan, `aria-invalid`),
+// design/04-components/01-buttons-forms.md §5.
+describe('ExamWizardPanel: galat unggah lampiran (PK-63)', () => {
+    const HELP_ID = 'wizard-files-input-help';
+    const ERROR_ID = 'wizard-files-input-error';
+    const TOO_BIG_FIRST = 'Berkas rontgen.png lebih dari 10 MB.';
+    const TOO_BIG_SECOND = 'Berkas foto.png lebih dari 10 MB.';
+
+    function fileInput(): HTMLElement {
+        return within(wizardPanel()).getByLabelText('Pilih berkas');
+    }
+
+    function selectFile(): VisitOptions {
+        fireEvent.change(fileInput(), {
+            target: { files: [new File(['x'], 'foto.png')] },
+        });
+
+        return lastCall(router.post)[2];
+    }
+
+    /** Urutan Inertia yang gagal validasi: onStart, onError, onFinish, masing-masing dirender dulu. */
+    function failUpload(errors: Record<string, string>): void {
+        const options = selectFile();
+        act(() => options.onStart?.());
+        act(() => options.onError?.(errors));
+        act(() => options.onFinish?.());
+    }
+
+    it('semua pesan dibacakan dulu lalu bantuan, isian bertanda tidak sah', async () => {
+        await openWizard(3);
+
+        failUpload({
+            'files.0': TOO_BIG_FIRST,
+            'files.1': TOO_BIG_SECOND,
+        });
+
+        const input = fileInput();
+        expect(input.getAttribute('aria-describedby')).toBe(
+            `${ERROR_ID} ${HELP_ID}`,
+        );
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(document.getElementById(HELP_ID)).not.toBeNull();
+        const errorText = document.getElementById(ERROR_ID)?.textContent;
+        expect(errorText).toContain(TOO_BIG_FIRST);
+        expect(errorText).toContain(TOO_BIG_SECOND);
+    });
+
+    it('dua berkas dengan pesan sama: keduanya tampil tanpa peringatan React', async () => {
+        await openWizard(3);
+        const consoleError = vi.spyOn(console, 'error');
+
+        try {
+            failUpload({
+                'files.0': TOO_BIG_FIRST,
+                'files.1': TOO_BIG_FIRST,
+            });
+
+            expect(
+                within(wizardPanel()).getAllByText(TOO_BIG_FIRST),
+            ).toHaveLength(2);
+            expect(consoleError).not.toHaveBeenCalled();
+        } finally {
+            consoleError.mockRestore();
+        }
+    });
+
+    // Karakterisasi: sudah berlaku sebelum PK-63, dijaga agar id galat tidak ditunjuk tanpa galat.
+    it('tanpa galat: hanya menunjuk bantuan, tanpa aria-invalid dan tanpa elemen galat', async () => {
+        await openWizard(3);
+
+        expect(fileInput().getAttribute('aria-describedby')).toBe(HELP_ID);
+        expect(fileInput().hasAttribute('aria-invalid')).toBe(false);
+        expect(document.getElementById(ERROR_ID)).toBeNull();
+    });
+
+    it('unggah ulang dimulai: galat hilang dan isian kembali hanya menunjuk bantuan', async () => {
+        await openWizard(3);
+        failUpload({ files: TOO_BIG_FIRST });
+        expect(document.getElementById(ERROR_ID)).not.toBeNull();
+
+        const options = selectFile();
+        act(() => options.onStart?.());
+
+        expect(document.getElementById(ERROR_ID)).toBeNull();
+        expect(fileInput().getAttribute('aria-describedby')).toBe(HELP_ID);
+        expect(fileInput().hasAttribute('aria-invalid')).toBe(false);
+    });
+});
+
+// Harapan: design/06-accessibility.md §Nama aksesibel, field, dan perubahan dinamis (fokus ke isian bermasalah; D-1107:
+// dipindah sesudah unggah berhenti dan tidak direbut dari isian lain).
+describe('ExamWizardPanel: fokus sesudah unggah lampiran gagal (D-1107)', () => {
+    const ERRORS = { files: 'Berkas rontgen.png lebih dari 10 MB.' };
+
+    function panel() {
+        return within(wizardPanel());
+    }
+
+    /** Memilih berkas lalu menerima onStart: isian nonaktif, unggah masih berjalan. */
+    function startUpload(): VisitOptions {
+        fireEvent.change(panel().getByLabelText('Pilih berkas'), {
+            target: { files: [new File(['x'], 'rontgen.png')] },
+        });
+        const options = lastCall(router.post)[2];
+        act(() => options.onStart?.());
+
+        return options;
+    }
+
+    function fail(options: VisitOptions): void {
+        act(() => options.onError?.(ERRORS));
+        act(() => options.onFinish?.());
+    }
+
+    it('pemakai tidak berpindah: fokus ke isian "Pilih berkas"', async () => {
+        await openWizard(3);
+
+        fail(startUpload());
+
+        expect(document.activeElement).toBe(
+            panel().getByLabelText('Pilih berkas'),
+        );
+    });
+
+    it('pemakai sedang di "Obat/resep": fokus tidak direbut', async () => {
+        await openWizard(3);
+        const options = startUpload();
+        const medication = panel().getByLabelText('Obat/resep');
+        medication.focus();
+
+        fail(options);
+
+        expect(document.activeElement).toBe(medication);
+    });
+
+    it('pemakai mengeklik bagian kosong langkah (fokus di wadahnya): fokus kembali ke "Pilih berkas"', async () => {
+        await openWizard(3);
+        const options = startUpload();
+        const region = panel()
+            .getByLabelText('Pilih berkas')
+            .closest('[role="region"]') as HTMLElement;
+        region.focus();
+        expect(document.activeElement).toBe(region);
+
+        fail(options);
+
+        expect(document.activeElement).toBe(
+            panel().getByLabelText('Pilih berkas'),
+        );
+    });
+
+    it('render ulang sesudah gagal tidak memindahkan fokus lagi', async () => {
+        await openWizard(3);
+        fail(startUpload());
+        (document.activeElement as HTMLElement).blur();
+
+        type('Obat/resep', 'Paracetamol');
+
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('unggah berhasil tidak memindahkan fokus', async () => {
+        await openWizard(3);
+        const options = startUpload();
+        const focused = document.activeElement;
+
+        await act(async () => options.onSuccess?.());
+        act(() => options.onFinish?.());
+
+        expect(document.activeElement).toBe(focused);
     });
 });

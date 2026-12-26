@@ -16,7 +16,7 @@ import {
 } from 'vite-plus/test';
 
 import { ExceptionSheet } from '@/components/schedules/exception-sheet';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,

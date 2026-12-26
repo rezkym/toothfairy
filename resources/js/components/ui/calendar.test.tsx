@@ -1,10 +1,81 @@
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { Calendar } from '@/components/ui/calendar';
 
 afterEach(() => {
     cleanup();
+    vi.unstubAllEnvs();
+});
+
+// Karakterisasi PK-54: label bulan pendek dan prioritas formatter pemanggil tetap sama.
+describe('Calendar dropdown bulan (design/04-components/04-data-table.md §Pemilih tanggal)', () => {
+    const monthOptions = () =>
+        within(screen.getByRole('combobox', { name: 'Choose the Month' }))
+            .getAllByRole('option')
+            .map((option) => option.textContent);
+
+    it('D-468: menampilkan 12 nama bulan pendek Indonesia pada tahun 2026 di WIB', () => {
+        vi.stubEnv('TZ', 'Asia/Jakarta');
+        const january = new Date(2026, 0, 1);
+        expect(january.getTimezoneOffset()).toBe(-420);
+
+        render(
+            <Calendar
+                captionLayout="dropdown"
+                defaultMonth={january}
+                startMonth={january}
+                endMonth={new Date(2026, 11, 1)}
+                today={january}
+            />,
+        );
+
+        expect(monthOptions()).toEqual([
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'Mei',
+            'Jun',
+            'Jul',
+            'Agu',
+            'Sep',
+            'Okt',
+            'Nov',
+            'Des',
+        ]);
+    });
+
+    it('D-468: memakai formatMonthDropdown dari pemanggil bila tersedia', () => {
+        const january = new Date(2026, 0, 1);
+        render(
+            <Calendar
+                captionLayout="dropdown"
+                defaultMonth={january}
+                startMonth={january}
+                endMonth={new Date(2026, 11, 1)}
+                today={january}
+                formatters={{
+                    formatMonthDropdown: (date) => `Bulan ${date.getMonth() + 1}`,
+                }}
+            />,
+        );
+
+        expect(monthOptions()).toEqual([
+            'Bulan 1',
+            'Bulan 2',
+            'Bulan 3',
+            'Bulan 4',
+            'Bulan 5',
+            'Bulan 6',
+            'Bulan 7',
+            'Bulan 8',
+            'Bulan 9',
+            'Bulan 10',
+            'Bulan 11',
+            'Bulan 12',
+        ]);
+    });
 });
 
 // Harapan: D-292 (4), D-299 (i1, i3), design/04-components/04-data-table.md §Pemilih tanggal, design/02-design-tokens-ukuran.md §7.2: sel 44px di ponsel dan 36px mulai 768px

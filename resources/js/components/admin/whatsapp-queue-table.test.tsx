@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { WhatsappQueueTable } from '@/components/admin/whatsapp-queue-table';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 const post = vi.hoisted(() => vi.fn());
 

@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { patientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import { NextFollowUpCard } from '@/components/follow-ups/next-follow-up-card';
 
 vi.mock('@inertiajs/react', () => ({

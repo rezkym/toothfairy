@@ -14,6 +14,8 @@ use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 
+require_once __DIR__.'/ExpandableTextHelpers.php';
+
 /**
  * MED-04, MED-05, domains/06-clinical-records/spec.md §4.5 dan domains/06-clinical-records/ui.md §1 Approval klinis; halaman `staff/change-requests/index` (MT-T6.4-02 bagian B): domains/06-clinical-records/ui.md §2.5
  * (tab tautan `Menunggu | Selesai`; tabel pasien, field, pengaju, waktu, badge; sheet perbandingan "Sebelum"/"Sesudah"
@@ -307,4 +309,28 @@ it('MED-04, MED-05, D-1028, D-1032: asisten mengusulkan "Scaling" → dokter mel
         ->assertNoJavaScriptErrors();
 
     expect($record->currentTreatments()->pluck('treatment_name')->all())->toBe(['Tambal gigi', 'Scaling']);
+});
+
+/** Catatan penolakan di batas dua baris kolom Pasien, per lebar layar. */
+const CHANGE_REQUEST_BOUNDARY_NOTES = [
+    768 => 'Gigi geraham bawah kiri sudah ditambal',
+    800 => 'Gigi geraham bawah kiri sudah ditambal dengan bahan',
+    1024 => 'Gigi geraham bawah kiri sudah ditambal',
+];
+
+it('PK-64, design/04-components/03-tables-lists.md §Tampilkan selengkapnya, D-955: catatan penolakan di kolom Pasien permintaan perubahan tidak bergoyang di 768/800/1024', function () {
+    [, $assistant, $record] = changeRequestFixture();
+    $request = changeRequestFor($record, $assistant, ['status' => ChangeRequestStatus::Rejected, 'review_note' => CHANGE_REQUEST_BOUNDARY_NOTES[768]]);
+    test()->actingAs($assistant);
+    $cell = "td:has([data-test=\"change-request-{$request->id}-review-note\"])";
+
+    $page = changeRequestPage('?status=completed', 768);
+
+    foreach (CHANGE_REQUEST_BOUNDARY_NOTES as $width => $text) {
+        $request->update(['review_note' => $text]);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("{$cell} button[aria-controls]");
+
+        expect(expandableTextPositions($page, $cell))->toHaveCount(1, "lebar {$width}: kolom Pasien bergoyang");
+        expect(expandableTextLines($page, "{$cell} p.break-words"))->toBe([3, 2], "lebar {$width}: teks bukan di batas dua baris");
+    }
 });

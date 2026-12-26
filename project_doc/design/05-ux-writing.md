@@ -45,7 +45,7 @@ Aturan tambahan:
 - Nama pasien selalu disebut di kartu, baris, notifikasi, dan toast yang menyangkut pasien, terutama di akun keluarga, agar anggota keluarga tidak tertukar. Contoh: "Pendaftaran Siti Aminah disetujui. Nomor antrean 7." (`lang/id/appointments.php:17`).
 - Efisien untuk petugas: informasi penting di baris pertama, aksi utama di posisi tetap ([03-layout-navigation.md](03-layout-navigation.md) §Header halaman).
 - **Nada teks jadwal mundur** (teks di layar sudah ada, PK-30; pesan WhatsApp aturan disetujui, belum di kode): tenang, tanpa menyalahkan siapa pun, dan tanpa alasan kepada pasien; pasien hanya diberi tahu perkiraan mundur dan ucapan terima kasih. Teks persis tiap layar milik domain pemilik dan tidak ditulis di sini: halaman antrean dan kartu pasien (kalimat baku untuk pasien: [05-queue/ui.md](../domains/05-queue/ui.md) §4) [05-queue/ui.md](../domains/05-queue/ui.md) dan [04-booking/ui.md](../domains/04-booking/ui.md); pesan WhatsApp [09-notifications/spec.md](../domains/09-notifications/spec.md) §4.6; kalender asisten [08-assistant-calendar/ui.md](../domains/08-assistant-calendar/ui.md). Aturan jadwal mundur: [03-schedule-sessions/spec.md](../domains/03-schedule-sessions/spec.md).
-- Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Label "Check-in" (`resources/js/components/queue/queue-options.ts:126`, `resources/js/components/assistant-calendar/panels/panel-text.ts:47`) dan "Daftar walk-in" (`resources/js/components/nav-items.ts:82`, `resources/js/pages/staff/patients/index.tsx:54`) dicatat sebagai label yang dipakai kode sekarang, bukan pengecualian. Atas keputusan user, kode memakai label “Perlu scan QR” (`app/Enums/WhatsappConnectionState.php:16`) dan “Scan QR” (`resources/js/components/admin/whatsapp-number-table.tsx:90–93`) sesuai [status WhatsApp](../domains/12-whatsapp-service/spec.md) §6 dan [teks layar](../domains/12-whatsapp-service/ui.md) §4. Nama aksesibel juga berbahasa Indonesia. Keadaan kode sekarang yang menyimpang: nama aksesibel dan judul "Toggle sidebar" pada `SidebarRail` (`resources/js/components/ui/sidebar.tsx:324,327`) dan label tombol tutup toast bawaan Sonner (§8, §18).
+- Tidak ada istilah Inggris di teks tampak. Pengecualian hanya kata yang sudah umum: "password". Label "Check-in" (`resources/js/components/queue/queue-options.ts:126`, `resources/js/components/assistant-calendar/panels/panel-text.ts:47`) dan "Daftar walk-in" (`resources/js/components/nav-items.ts:82`, `resources/js/pages/staff/patients/index.tsx:54`) dicatat sebagai label yang dipakai kode sekarang, bukan pengecualian. Atas keputusan user, kode memakai label “Perlu scan QR” (`app/Enums/WhatsappConnectionState.php:16`) dan “Scan QR” (`resources/js/components/admin/whatsapp-number-table.tsx:90–93`) sesuai [status WhatsApp](../domains/12-whatsapp-service/spec.md) §6 dan [teks layar](../domains/12-whatsapp-service/ui.md) §4. Nama aksesibel juga berbahasa Indonesia. Label bawaan tombol tutup toast Sonner tercatat di §8 dan §18.
 
 ## 3. Aturan bahasa
 
@@ -71,7 +71,7 @@ Satu kutipan lengkap, persis seperti di aplikasi (`resources/js/pages/auth/verif
 
 - Nama klinik di layar dan di judul tab berasal dari satu sumber: shared prop `name`, yang diisi `config('app.name')` (`app/Http/Middleware/HandleInertiaRequests.php:54`) dari variabel `APP_NAME`. Nilai bawaan di `config/app.php:16`. Tidak ada `VITE_APP_NAME` dan tidak ada nama klinik yang ditulis tetap di komponen.
 - Judul tab mengikuti `APP_NAME`: bukan teks tetap. Rumus judul: §16.1.
-- **Belum diterapkan di kode; pekerjaan terpisah, lihat [../09-open-items.md](../09-open-items.md):** judul awal Blade masih punya cadangan nama kedua `config('app.name', 'Laravel')` (`resources/views/app.blade.php:24`) padahal `config/app.php:16` sudah memberi nilai bawaan. Aturan yang disetujui: cadangan "Laravel" dihapus dan judul awal memakai `config('app.name')`. Sisi test: [../06-testing.md](../06-testing.md) (§Konvensi, kelemahan test judul tab). Sisi `.env`: [../07-environments.md](../07-environments.md) §.env (`APP_NAME`).
+- Judul HTML awal mengambil nama dari `config('app.name')` (`resources/views/app.blade.php:24`). Dampak `APP_NAME` dirinci di [Lingkungan](../07-environments.md#env) dan penjaganya di [Konvensi test](../06-testing-konvensi.md#judul-tab-dan-nama-aplikasi).
 
 ### 3.5 Kapitalisasi
 
@@ -126,7 +126,7 @@ Pola bersama semua Data Table (komponen: [04-components/04-data-table.md](04-com
 - **Tanpa teks jumlah berkata benda di atas daftar** ("32 pasien", "{n} pendaftaran", "{n} lampiran"). Yang tetap ada: rentang "1–10 dari N", "{n} dari {m} baris dipilih", alert prioritas Persetujuan, jumlah di panel notifikasi (`notification-panel-count`), dan "{n} lampiran" di detail kunjungan pasien (`resources/js/components/visits-history/patient-visit-file-list.tsx:37`, bukan daftar Data Table).
 - Nama aksesibel navigasi paginasi: "Halaman daftar {objek}" (`aria-label` diberikan tiap halaman; contoh "Halaman daftar persetujuan").
 - Kalimat saat kata kunci tidak cocok: "Tidak ada {objek} yang cocok. Periksa kata kunci." (halaman pasien, riwayat, dan kontrol: "{Objek} tidak ditemukan. Periksa ejaan kata kunci."). Kalimat saat belum ada data: "Belum ada …". Teks per halaman: `domains/<x>/ui.md` §4.
-- Teks paginasi yang tampak tidak memakai kata "Sebelumnya"/"Berikutnya" dan tidak memakai nomor halaman. **Belum diterapkan di kode; pekerjaan terpisah, lihat [../09-open-items.md](../09-open-items.md):** primitif `PaginationPrevious`/`PaginationNext` di `resources/js/components/ui/pagination.tsx:74–104` (teks tampak "Sebelumnya"/"Berikutnya", baris 86 dan 102) tidak punya pemakai produksi; pencopotan primitif dan test khususnya (`pagination.test.tsx:101–112`) menunggu verifikasi cakupan.
+- Teks paginasi yang tampak tidak memakai kata "Sebelumnya"/"Berikutnya" dan tidak memakai nomor halaman. Larangan nomor halaman berlaku untuk deretan tombol bernomor. Posisi ditampilkan sebagai satu teks “Halaman {x} dari {y}”. Tombol navigasi berikon memiliki nama aksesibel sesuai [Data Table](04-components/04-data-table.md#paginasi).
 
 ### 5.1 Keadaan kosong
 
@@ -203,7 +203,7 @@ Komponen: `DateRangeFilter` (`resources/js/components/date-range-filter.tsx`) da
 - Isian "Tanggal lahir (opsional)" di akun pasien (Tambah anggota keluarga dan Lengkapi identitas) memakai `DateField` dengan teks yang sama dengan untuk petugas: tombol bertuliskan "Pilih tanggal" saat kosong dan pengosongnya "Hapus tanggal".
 - **Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar** (pemicu memakai "Tanggal: {nilai}"). Frasa itu tidak dilarang pada nama aksesibel grup pilihan di alur pendaftaran (§4) dan dipakai sebagai teks kosong isian tanggal formulir.
 - Format rentang: `formatCalendarRange` (`resources/js/lib/format-date.ts:344–355`).
-- Format bulan pendek di dropdown kalender: **belum diterapkan di kode; pekerjaan terpisah, lihat [../09-open-items.md](../09-open-items.md):** aturan yang disetujui memusatkan format bulan tampak di `resources/js/lib/format-date.ts`; keadaan kode sekarang `resources/js/components/ui/calendar.tsx:35–39` membentuknya langsung dengan `toLocaleString("id-ID", { month: "short" })`. Pembantu `formatMonthShort` sudah ada di `resources/js/lib/format-date.ts:72` dan dipakai kartu tanggal di sheet ringkasan pendaftaran (`resources/js/components/booking/booking-summary-sheet.tsx:179`) dan panel riwayat kunjungan kalender (`resources/js/components/assistant-calendar/panels/visit-history-panel.tsx:129`). Tampilan tidak berubah. Cakupan aturan format tanggal: §15.
+- Dropdown kalender memakai bulan pendek Indonesia, misalnya “Jan”, “Mei”, “Agu”, dan “Des”. Formatter bersama `formatMonthShort` (`resources/js/lib/format-date.ts:72`) dipakai juga di kartu tanggal ringkasan pendaftaran (`resources/js/components/booking/booking-summary-sheet.tsx:179`) dan panel riwayat kunjungan kalender (`resources/js/components/assistant-calendar/panels/visit-history-panel.tsx:129`). Cakupan aturan format tanggal ada di §15.
 
 ## 8. Pola pesan
 
@@ -328,7 +328,7 @@ Semua tanggal dan jam dikonversi ke **zona cabang** (`branch_timezone` dari Reso
 
 ### 15.2 Cakupan aturan format tanggal
 
-Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar cakupan: atribut internal komponen (mis. `data-day` di `calendar.tsx:194`), kunci tanggal internal (`queue-today.ts:24–31`, `session-options.ts:107–121`), dan pemisah ribuan pada laporan dan skala odontogram (format angka tersendiri, §15.3). Format bulan pendek di dropdown kalender kit: §7 (belum diterapkan di kode; pekerjaan terpisah).
+Aturan di atas berlaku untuk **tanggal dan jam yang dibaca pengguna**. Di luar cakupan: atribut internal komponen (mis. `data-day` di `calendar.tsx:195`), kunci tanggal internal (`queue-today.ts:24–31`, `session-options.ts:107–121`), dan pemisah ribuan pada laporan dan skala odontogram (format angka tersendiri, §15.3). Format bulan pendek di dropdown kalender kit dijelaskan di §7.
 
 ### 15.3 Angka, nomor antrean, nomor HP
 
@@ -388,16 +388,16 @@ Butir di bawah ini terbuka; tidak diputuskan di dokumen ini. Nomor OQ ada di [..
 - D-524 — teks jadwal mundur di semua layar (petugas, kalender asisten, pasien) tenang dan tanpa menyalahkan, tanpa alasan kepada pasien. Teks persis tiap layar di domain pemilik; kalimat pasien ditetapkan D-703 di 05-queue/spec.md (disesuaikan D-797).
 - D-430 — dokumen memakai satu kutipan lengkap teks netral seperti di aplikasi; versi pendek dihapus.
 - D-431 — istilah baku untuk pasien adalah "Kode OTP"; alasan user: "Selalu gunakan Kode OTP (kuncinya ada di kata OTP) karena itu sudah menjadi bahasa yang dipahami oleh user". Panduan bahasa yang diubah; layar dan test tetap.
-- D-433 — judul tab mengikuti `APP_NAME` (sesuai kode); cadangan nama "Laravel" yang ganda dihapus di pekerjaan kode terpisah.
+- D-433 — judul tab mengikuti `APP_NAME` (sesuai kode); cadangan nama "Laravel" yang ganda dihapus.
 - D-278 — nama klinik di layar dan judul tab berasal dari satu sumber, `APP_NAME` (`config('app.name')`); tidak ada `VITE_APP_NAME`.
 - D-437 — kedua tombol "Cari" di walk-in (cari pasien dan cari akun keluarga) dicatat sesuai kode; cari otomatis tabel dan cari manual walk-in berlaku di tempat masing-masing.
 - D-438 — larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal halaman daftar; label tersembunyi deretan tanggal pendaftaran dicatat di domain pendaftaran.
 - D-448 — label tombol panel probing ("Sebelumnya"/"Gigi NN") dicatat di domain odontogram; larangan "Sebelumnya" pada tabel tidak berlaku di sana.
 - D-458 — teks galat kalender sebaris yang berlaku ("Data belum dapat dimuat" / "Belum diperbarui sejak …") ditulis.
-- D-468 — (8.3) format bulan pendek dipindah ke `format-date.ts` di pekerjaan kode terpisah dengan tampilan tetap; (8.5) "Unduh" untuk berkas yang ada dan "Ekspor" untuk hasil yang dibuat sistem; (8.6) sumber ditautkan per topik dengan titik acuan terbaru.
+- D-468 — (8.3) format bulan pendek memakai `format-date.ts` dengan tampilan tetap; (8.5) "Unduh" untuk berkas yang ada dan "Ekspor" untuk hasil yang dibuat sistem; (8.6) sumber ditautkan per topik dengan titik acuan terbaru.
 - D-421 — aturan umum keadaan kosong tanpa ilustrasi, dengan pengecualian animasi Data Table (D-305).
-- D-420 — primitif paginasi kit yang tidak punya pemakai dan test khususnya dicopot di pekerjaan terpisah setelah cakupan diverifikasi.
-- D-422 — varian dan ekspor kit yang terbukti tak terpakai (termasuk `SidebarRail` bernama aksesibel "Toggle sidebar") dicopot di pekerjaan terpisah; varian bawaan Badge tetap.
+- D-420 — primitif paginasi kit yang tidak punya pemakai dihapus beserta test khususnya.
+- D-422 — varian dan ekspor kit yang terbukti tak terpakai (termasuk `SidebarRail` bernama aksesibel "Toggle sidebar") dihapus; varian bawaan Badge tetap.
 - D-473 — (12.14) toolbar dua baris, cari otomatis, dan pengecualian walk-in dipertahankan sesuai aplikasi; (12.20) label bahasa dan ukuran tombol tutup toast, gaya angka KPI, jeda baris teks panjang, dan penyeragaman teks Data Table dicatat sebagai hal terbuka.
 - D-46 — teks tombol ikon sidebar: "Ciutkan menu"/"Lebarkan menu" di desktop dan "Buka menu" di ponsel, dengan nama aksesibel dan tooltip yang sama.
 - D-160 — waktu notifikasi relatif untuk hari ini dan kemarin, format tanggal + jam untuk yang lebih lama, di zona klinik.

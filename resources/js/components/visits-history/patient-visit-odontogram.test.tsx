@@ -14,7 +14,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { patientOdontogramEntry } from '@/components/visits-history/patient-visit-fixture';
+import { patientOdontogramEntry } from '@/test-support/visits-history/patient-visit-fixture';
 import { PatientVisitOdontogram } from '@/components/visits-history/patient-visit-odontogram';
 
 // Harapan: domains/07-odontogram/ui.md §3.8 `patient/visits/show` (odontogram chart hanya-baca bila ditandai terlihat, ODONTO-07), domains/07-odontogram/ui.md §3.8

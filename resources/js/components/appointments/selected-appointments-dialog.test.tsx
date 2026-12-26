@@ -20,7 +20,7 @@ import {
     recipientsState,
     JOKO,
     ResizeObserverStub,
-} from '@/components/whatsapp/whatsapp-test-fixtures';
+} from '@/test-support/whatsapp/whatsapp-test-fixtures';
 
 import { SelectedAppointmentsDialog } from '@/components/appointments/selected-appointments-dialog';
 import type { SelectedAction } from '@/components/appointments/selected-appointments-text';
@@ -32,7 +32,7 @@ vi.mock('@inertiajs/react', () => ({ router: { post } }));
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

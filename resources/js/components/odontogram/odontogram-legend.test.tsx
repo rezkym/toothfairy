@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { toothConditions } from '@/components/odontogram/odontogram-fixture';
+import { toothConditions } from '@/test-support/odontogram/odontogram-fixture';
 import { OdontogramLegend } from '@/components/odontogram/odontogram-legend';
 
 // Harapan: domains/07-odontogram/ui.md §3.5 legenda "Keterangan" (singkatan + label, "(tidak tersedia)"), D-220 (7) + D-228 (e): kotak warna

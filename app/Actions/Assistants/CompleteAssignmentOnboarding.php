@@ -42,11 +42,11 @@ class CompleteAssignmentOnboarding
     private function complete(DoctorAssistantAssignment $assignment, array $attributes, User $actor): DoctorAssistantAssignment
     {
         return DB::transaction(function () use ($assignment, $attributes, $actor): DoctorAssistantAssignment {
-            // Urutan praktik sebelum assignment sama dengan penerimaan undangan D-83.
-            DoctorBranch::query()->where('doctor_id', $assignment->doctor_id)->where('branch_id', $assignment->branch_id)->lockForUpdate()->firstOrFail();
+            // D-1065: dokter lebih dulu agar tidak saling menunggu dengan perubahan cabang dan pencabutan penugasan.
             $doctor = Doctor::query()->lockForUpdate()->findOrFail($assignment->doctor_id);
             // D-680: kunci bersama cabang sesudah dokter, sebelum penugasan dan bacaan biasa lain.
             Branch::query()->whereKey($assignment->branch_id)->sharedLock()->firstOrFail();
+            DoctorBranch::query()->where('doctor_id', $assignment->doctor_id)->where('branch_id', $assignment->branch_id)->lockForUpdate()->firstOrFail();
             $lockedAssignment = DoctorAssistantAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
             Gate::forUser($actor)->authorize('viewOnboarding', $lockedAssignment);
             if ($lockedAssignment->status !== AssignmentStatus::PendingConfiguration) {

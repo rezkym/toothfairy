@@ -164,7 +164,7 @@ function ArchToothButton(
                     )}
                 >
                     {!flip && chip}
-                    <span className="odo-tooth-stack flex w-full flex-col items-center gap-[calc(var(--odo-mm)*var(--odo-stack-gap))]">
+                    <span className="odo-tooth-stack flex w-full flex-col items-center">
                         <ArchToothArt
                             tooth={tooth}
                             flip={flip}

@@ -87,6 +87,7 @@ Setiap butir wajib punya test; keterangan "ada" merujuk berkas di §1, "belum ad
 | Kode undangan: hanya hash tersimpan, tampil satu kali, tidak masuk audit; kode salah/kedaluwarsa/dicabut/terpakai memberi pesan seragam | ada (`AssistantInviteTest`) |
 | Penerimaan undangan dibatasi 5 percobaan per menit per akun | ada (`AssistantInviteAcceptThrottleTest`) |
 | Dua penerimaan paralel untuk pasangan yang sama diserialkan | ada (`Concurrency/ParallelAssistantInviteTest`) |
+| Ubah cabang praktik, onboarding, undangan, aktif/nonaktif praktik, dan cabut penugasan yang serentak tidak saling menunggu | ada (`Concurrency/ParallelPracticeLockOrderTest`) |
 | Dokter tidak dapat membuat undangan di cabang yang bukan praktiknya; Superadmin tidak membuat undangan | ada (`AssistantInviteTest`) |
 | Pembatalan undangan: dokter pemilik, Admin cabang undangan, Superadmin; Admin cabang lain 404, Admin tanpa cabang 403 | ada (`AssistantInviteRevokeByAdminTest`, `AssistantInviteRevokeDualAccountTest`) |
 | Pendaftaran baru ke praktik nonaktif ditolak semua pelaku | ada (`Feature/Appointments/InactivePracticeBookingTest`; milik [../04-booking/tests.md](../04-booking/tests.md)); akibat nonaktif pada tampilan dan sesi diuji di `DoctorStatusManagementTest`, `DoctorBranchManagementTest` |

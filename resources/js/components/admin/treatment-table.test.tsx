@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { TreatmentTable } from '@/components/admin/treatment-table';
 import type { Treatment } from '@/components/admin/treatment-sheet';
-import { expectEmptyTable } from '@/components/ui/empty-table-expectation';
+import { expectEmptyTable } from '@/test-support/ui/empty-table-expectation';
 
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn() },

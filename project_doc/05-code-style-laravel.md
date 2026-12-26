@@ -13,10 +13,10 @@ Berkas tambahan dari [05-code-style.md](05-code-style.md) (pecahan karena batas 
 
 ### 3.1 Gaya dasar dan alat
 
-- PHP `^8.3` (`composer.json:12`) dengan fitur modern: constructor property promotion, `readonly`, enum, `match`, named arguments bila memperjelas.
+- PHP `^8.3` (`composer.json:13`) dengan fitur modern: constructor property promotion, `readonly`, enum, `match`, named arguments bila memperjelas.
 - File PHP proyek tidak memakai `declare(strict_types=1);`: tidak ada satu pun berkas di `app/` yang memuatnya (dicek dengan pencarian di `app/`, `bootstrap/`, `config/`, `database/`, `routes/`, `tests/`, `lang/`). Jangan ditambahkan, agar seragam dengan kit.
 - Format otomatis dengan Pint (`vendor/bin/pint`, preset `laravel`); jangan memformat manual berbeda dari Pint.
-- Larastan level 7 lulus tanpa baseline baru. Cakupan: `app/`, `bootstrap/app.php`, `config/`, `database/`, `routes/` (`phpstan.neon:6–11`); `tests/` tidak dianalisis. Batas memori 1G (`composer.json:76`).
+- Larastan level 7 lulus tanpa baseline baru. Cakupan: `app/`, `bootstrap/app.php`, `config/`, `database/`, `routes/` (`phpstan.neon:6–11`); `tests/` tidak dianalisis. Batas memori 1G (`composer.json:75`).
 - Tipe parameter dan return wajib pada semua method yang ditulis sendiri.
 - Helper dan facade Laravel yang idiomatis (`now()`, `DB::transaction`, `Str::`, `collect()`), satu gaya per konsep.
 - Logika bersama yang bukan milik satu model atau Action ada di `app/Support/` (mis. `ClinicClock`, `ListPagination`, `ListSearch`, `ListSort`, `AssistantCalendarData`, `FdiTooth`); sebelum menulis pembantu baru, cek folder itu. Peta folder dan daftar pembantu per domain: [02-architecture.md](02-architecture.md) §Struktur folder dan `domains/<NN-nama>/backend.md` §8 Path kode.
@@ -256,7 +256,7 @@ Aturan tabel, kolom, kunci, dan penghapusan: [03-data-model.md](03-data-model.md
 
 ### 3.15 Waktu
 
-- Simpan dan bandingkan dalam UTC dengan `CarbonImmutable` (§3.2). Konfigurasi zona aplikasi langsung menetapkan UTC (`config/app.php:68`). Jam sesi memakai zona cabang. Generator memakai UTC dan pembersihan memakai zona klinik (`routes/console.php:14,18`). Cadangan zona kalender dan kontrak waktu lintas domain dirujuk dari [02-architecture.md](02-architecture.md) §Scheduler dan [domains/03-schedule-sessions/backend.md](domains/03-schedule-sessions/backend.md) §8 Path kode.
+- Simpan dan bandingkan dalam UTC dengan `CarbonImmutable` (§3.2). Konfigurasi zona aplikasi langsung menetapkan UTC (`config/app.php:68`). Jam sesi memakai zona cabang. Generator memakai UTC dan pembersihan memakai zona klinik (`routes/console.php:8,12`). Cadangan zona kalender dan kontrak waktu lintas domain dirujuk dari [02-architecture.md](02-architecture.md) §Scheduler dan [domains/03-schedule-sessions/backend.md](domains/03-schedule-sessions/backend.md) §8 Path kode.
 - Pakai `app/Support/ClinicClock.php` untuk konversi zona dan pemeriksaan apakah sesi berjalan atau selesai. Method yang tersedia ialah `toBranchTimezone()` (`:9`), `toUtc()` (`:14`), `isSessionRunning()` (`:19`), `isSessionFinished()` (`:27`), serta `sessionDate()` (`:45`) dan `sessionTimeRange()` (`:51`) untuk tanggal dan jam sesi di zona cabang pada teks petugas.
 - Di test, waktu dibekukan dengan `$this->travelTo(...)`, bukan `sleep` ([06-testing.md](06-testing.md) §Strategi).
 

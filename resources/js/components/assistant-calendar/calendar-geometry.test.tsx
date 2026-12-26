@@ -34,7 +34,7 @@ import {
     makeException,
     makePendingAppointment,
     makeSession,
-} from '@/components/assistant-calendar/calendar-fixtures';
+} from '@/test-support/assistant-calendar/calendar-fixtures';
 
 // Harapan: design/02-design-tokens-ukuran.md §7.4 (`--slot-top`/`--slot-height` = menit × `--calendar-hour-height` ÷ 60, skala TETAP 80px, D-314; relatif awal sumbu),
 // domains/08-assistant-calendar/ui-calendar-grid.md §3.1 (sesi beririsan), domains/08-assistant-calendar/ui.md §2.7 (celah, Tidak tersedia, Cuti, Tidak ada sesi), domains/08-assistant-calendar/backend.md §3 dan §5 (menit di zona sumbu).

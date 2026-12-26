@@ -69,7 +69,7 @@ it('D-439, backend.md §5: props admin/users tanpa permission_options dan tanpa 
     $this->target->assignRole('assistant');
 
     $this->withoutVite()->actingAs($this->superadmin)->get('/admin/users')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/users', false)
+        ->assertInertia(fn (Assert $page) => $page->component('admin/users')
             ->missing('permission_options')
             ->has('users.data', fn (Assert $rows) => $rows->each(fn (Assert $row) => $row->missing('permissions')->etc())));
 });

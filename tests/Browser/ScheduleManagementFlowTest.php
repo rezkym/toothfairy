@@ -9,6 +9,8 @@ use App\Models\PracticeSchedule;
 use App\Models\ScheduleException;
 use App\Models\User;
 
+require_once __DIR__.'/ExpandableTextHelpers.php';
+
 require_once __DIR__.'/DateFieldHelpers.php';
 
 /**
@@ -575,4 +577,41 @@ it('PK-23, PK-24, D-647, D-648, design/04-components/01-buttons-forms.md §5: Ta
 
     // Dokter yang sudah punya toleransi tidak ditanya lagi.
     $page->click('@add-schedule-button')->assertDontSee('Toleransi keterlambatan (menit)');
+});
+
+/** Alasan pengecualian di batas dua baris (tabel dengan kolom Dokter), per lebar layar. */
+const EXCEPTION_BOUNDARY_REASONS = [
+    768 => 'Gigi geraham bawah kiri sudah ditambal dengan bahan komposit dan permukaannya',
+    800 => 'Gigi geraham bawah kiri sudah ditambal dengan bahan komposit dan permukaannya dipoles',
+    1024 => 'geraham bawah kiri sudah ditambal dengan bahan komposit dan permukaannya',
+];
+
+it('PK-64, design/04-components/03-tables-lists.md §Tampilkan selengkapnya, D-955: alasan pengecualian jadwal (dengan kolom Dokter) tidak menggoyang tombol Ubah di 768/800/1024', function () {
+    $branch = Branch::factory()->create(['name' => 'Cabang Cempaka']);
+    $first = User::factory()->doctor()->create();
+    $second = User::factory()->doctor()->create();
+    $first->doctor->update(['display_name' => 'drg. Pertama']);
+    $second->doctor->update(['display_name' => 'drg. Kedua']);
+    DoctorBranch::factory()->create(['doctor_id' => $first->doctor->id, 'branch_id' => $branch->id]);
+    DoctorBranch::factory()->create(['doctor_id' => $second->doctor->id, 'branch_id' => $branch->id]);
+    $assistant = User::factory()->assistantOf($first->doctor, $branch)->withCurrentConsent()->create();
+    DoctorAssistantAssignment::factory()->create([
+        'assistant_user_id' => $assistant->id, 'doctor_id' => $second->doctor->id, 'branch_id' => $branch->id,
+        'status' => AssignmentStatus::Active,
+    ]);
+    $exception = ScheduleException::factory()->create([
+        'doctor_id' => $second->doctor->id, 'branch_id' => $branch->id, 'date' => '2036-11-10', 'reason' => EXCEPTION_BOUNDARY_REASONS[768],
+    ]);
+    $this->actingAs($assistant);
+    $row = "[data-test=\"exception-{$exception->id}\"]";
+
+    $page = schedulePage('?tab=exceptions', 768);
+
+    foreach (EXCEPTION_BOUNDARY_REASONS as $width => $text) {
+        $exception->update(['reason' => $text]);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("{$row} button[aria-controls]");
+
+        expect(expandableTextPositions($page, "[data-test=\"edit-exception-{$exception->id}\"]"))->toHaveCount(1, "lebar {$width}: tombol Ubah bergoyang");
+        expect(expandableTextLines($page, "{$row} p.break-words"))->toBe([3, 2], "lebar {$width}: teks bukan di batas dua baris");
+    }
 });

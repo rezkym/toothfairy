@@ -138,7 +138,7 @@ function WalkInForm({
             <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
                 <dl
                     data-test="walk-in-session"
-                    className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg bg-muted p-4 text-sm"
+                    className="grid grid-cols-(--calendar-label-value-columns) gap-x-4 gap-y-2 rounded-lg bg-muted p-4 text-sm"
                 >
                     <SummaryRow label={PANEL_TEXT.walkIn.doctor}>
                         {session.doctor_name}

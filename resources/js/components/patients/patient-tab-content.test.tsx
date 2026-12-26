@@ -10,14 +10,14 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { stubMatchMedia } from '@/hooks/stub-match-media';
-import { staffPatientFollowUp } from '@/components/follow-ups/follow-up-fixture';
-import { staffPatientMedicalFile } from '@/components/medical-files/medical-file-fixture';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
+import { staffPatientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
+import { staffPatientMedicalFile } from '@/test-support/medical-files/medical-file-fixture';
 import { singlePage } from '@/components/paginated';
 import type { Paginated } from '@/components/paginated';
 import { PatientTabContent } from '@/components/patients/patient-tab-content';
 import type { StaffPatient } from '@/components/patients/patient-options';
-import { staffVisitHistoryItem } from '@/components/visits-history/patient-visit-fixture';
+import { staffVisitHistoryItem } from '@/test-support/visits-history/patient-visit-fixture';
 
 const { get, pageProps, pageState } = vi.hoisted(() => ({
     get: vi.fn(),

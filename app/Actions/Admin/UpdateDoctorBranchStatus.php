@@ -22,6 +22,8 @@ class UpdateDoctorBranchStatus
     public function handle(Doctor $doctor, Branch $branch, bool $isActive, User $actor): DoctorBranch
     {
         return DB::transaction(function () use ($doctor, $branch, $isActive, $actor): DoctorBranch {
+            // D-1065: samakan urutan dengan ubah seluruh cabang agar audit tidak menunggu dokter sambil memegang praktik.
+            $doctor = Doctor::query()->sharedLock()->findOrFail($doctor->id);
             $pair = DoctorBranch::query()->where('doctor_id', $doctor->id)->where('branch_id', $branch->id)->lockForUpdate()->firstOrFail();
             $before = $pair->is_active;
             if ($before === $isActive) {

@@ -3,6 +3,7 @@ import * as React from "react"
 import { DayPicker, getDefaultClassNames, type DayButton } from "react-day-picker"
 
 import { Button, buttonVariants } from "@/components/ui/button"
+import { formatMonthShort, localToCalendarDate } from "@/lib/format-date"
 import { cn } from "@/lib/utils"
 
 /**
@@ -35,7 +36,7 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString("id-ID", { month: "short" }),
+          formatMonthShort(localToCalendarDate(date)),
         ...formatters,
       }}
       classNames={{

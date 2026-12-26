@@ -120,6 +120,7 @@ describe('D-252: token tema dan CSS odontogram terpisah', () => {
         expect(tokens.get('--background')).toBe('#dbe2da');
         expect(tokens.get('--primary')).toBe('#c94500');
         expect(tokens.get('--radius')).toBe('12px');
+        expect(appCss).toMatch(/--radius-checkbox:\s*4px;/);
         expect(tokens.get('--sidebar')).toBe('transparent');
 
         for (const name of [
@@ -228,6 +229,12 @@ describe('D-306/D-310/D-312: token kalender sesi asisten', () => {
         expect(tokens.get('--motion-panel-duration')).toBe('300ms');
         expect(tokens.get('--motion-panel-ease')).toBe(
             'cubic-bezier(0.22, 1, 0.36, 1)',
+        );
+    });
+
+    it('--calendar-label-value-columns: kolom selebar label lalu kolom isi yang boleh menyusut (D-1090)', () => {
+        expect(tokens.get('--calendar-label-value-columns')).toBe(
+            'auto minmax(0, 1fr)',
         );
     });
 

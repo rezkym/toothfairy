@@ -142,7 +142,7 @@ export function ToothInspector({
                     <div
                         key={`${level}-${groupKey ?? ''}`}
                         className={cn(
-                            'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 duration-400 ease-out motion-reduce:animate-none',
+                            'grid min-w-0 grid-cols-1 gap-5 duration-400 ease-out motion-reduce:animate-none',
                             SLIDE[editor.direction],
                         )}
                     >

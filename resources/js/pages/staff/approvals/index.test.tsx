@@ -17,13 +17,13 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { approvalFixture } from '@/components/appointments/approval-fixture';
+import { approvalFixture } from '@/test-support/appointments/approval-fixture';
 import type { Approval } from '@/components/appointments/approval-options';
 import { singlePage } from '@/components/paginated';
 import {
     resetRecipientsHook,
     ResizeObserverStub,
-} from '@/components/whatsapp/whatsapp-test-fixtures';
+} from '@/test-support/whatsapp/whatsapp-test-fixtures';
 import Approvals from '@/pages/staff/approvals/index';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -49,7 +49,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

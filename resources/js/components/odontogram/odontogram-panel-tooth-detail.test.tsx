@@ -8,7 +8,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { staffOdontogram } from '@/components/odontogram/odontogram-fixture';
+import { staffOdontogram } from '@/test-support/odontogram/odontogram-fixture';
 import { OdontogramPanel } from '@/components/odontogram/odontogram-panel';
 import type {
     OdontogramDetail,

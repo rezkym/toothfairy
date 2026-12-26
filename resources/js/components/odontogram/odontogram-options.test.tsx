@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { draftEntry } from '@/components/odontogram/odontogram-fixture';
+import { draftEntry } from '@/test-support/odontogram/odontogram-fixture';
 import {
     CONDITION_ABBREVIATIONS,
     conditionAbbreviation,

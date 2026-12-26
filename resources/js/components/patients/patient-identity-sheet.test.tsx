@@ -12,7 +12,7 @@ import {
 
 import { PatientIdentitySheet } from '@/components/patients/patient-identity-sheet';
 import type { StaffPatient } from '@/components/patients/patient-options';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 
 vi.mock('@inertiajs/react', () => ({
     // Zona klinik untuk "hari ini" di isian Tanggal lahir (PK-65b).

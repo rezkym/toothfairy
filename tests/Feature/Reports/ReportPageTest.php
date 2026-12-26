@@ -54,7 +54,7 @@ it('REPORT-08, TC-36: tamu ke login, pasien dan izin reports.view dicabut 403, p
     $this->actingAs($patient)->get(route('staff.reports.index'))->assertForbidden();
     foreach ([$this->staff, $this->assistant, $this->superadmin] as $actor) {
         $this->actingAs($actor)->get(route('staff.reports.index'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('staff/reports/index', false));
+            ->assertInertia(fn (Assert $page) => $page->component('staff/reports/index'));
     }
 });
 
@@ -148,7 +148,7 @@ it('REPORT-08, D-208: Superadmin hanya 404 untuk ID yang tidak ada dan boleh mem
 
 it('REPORT-01..03, DL-32, D-208: kontrak props persis filters, report dan options tanpa prop can', function () {
     $props = $this->actingAs($this->staff)->get(route('staff.reports.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('staff/reports/index', false)
+        ->component('staff/reports/index')
         ->where('report.timezone', 'Asia/Jakarta')
         ->where('report.counts', ['registered' => 0, 'completed' => 0, 'cancelled' => 0, 'ever_late' => 0,
             'no_show' => 0, 'new_patients' => 0, 'returning_patients' => 0])

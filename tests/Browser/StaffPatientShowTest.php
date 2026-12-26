@@ -16,6 +16,8 @@ use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Models\Role;
 
+require_once __DIR__.'/ExpandableTextHelpers.php';
+
 /**
  * AUTH-18, domains/04-booking/spec.md §4.8, domains/01-auth-account/ui.md §1 (Catatan & lampiran), D-28; halaman `staff/patients/show` (domains/01-auth-account/ui.md §2) — header objek
  * pasien, tab Ringkasan (kartu info, kosong "—"), menu "Lainnya" → "Ubah identitas" (sheet, galat di bawah field, toast),
@@ -890,4 +892,29 @@ it('D-255, design/04-components/03-tables-lists.md §Tabel dan bingkai gulir, §
 
     $page->fill('#patient-visits-search', 'Zulkarnain')->assertQueryStringHas('q', 'Zulkarnain')
         ->assertSee('Kunjungan tidak ditemukan. Periksa ejaan kata kunci.');
+});
+
+/** Saran kontrol di batas dua baris (tab Kontrol halaman pasien), per lebar layar. */
+const PATIENT_FOLLOW_UP_BOUNDARY_NOTES = [
+    768 => 'kiri sudah ditambal dengan bahan komposit',
+    800 => 'Gigi geraham bawah kiri sudah ditambal dengan bahan',
+    1024 => 'Gigi geraham bawah kiri sudah ditambal dengan',
+];
+
+it('PK-64, design/04-components/03-tables-lists.md §Tampilkan selengkapnya, D-955: saran kontrol di halaman pasien petugas tidak menggoyang tautan kunjungan di 768/800/1024', function () {
+    [$staff, $patient, $visits] = patientFilesFixture();
+    $followUp = FollowUp::factory()->create([
+        'visit_id' => $visits[0]->id, 'created_by_user_id' => $staff->id, 'due_on' => '2036-11-20', 'note' => PATIENT_FOLLOW_UP_BOUNDARY_NOTES[768],
+    ]);
+    $row = "[data-test=\"staff-follow-up-{$followUp->id}\"]";
+
+    $page = visit("/staff/patients/{$patient->id}?tab=follow-ups");
+
+    foreach (PATIENT_FOLLOW_UP_BOUNDARY_NOTES as $width => $text) {
+        $followUp->update(['note' => $text]);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("{$row} button[aria-controls]");
+
+        expect(expandableTextPositions($page, "[data-test=\"follow-up-visit-{$followUp->id}\"]"))->toHaveCount(1, "lebar {$width}: tautan kunjungan bergoyang");
+        expect(expandableTextLines($page, "{$row} p.break-words"))->toBe([3, 2], "lebar {$width}: teks bukan di batas dua baris");
+    }
 });

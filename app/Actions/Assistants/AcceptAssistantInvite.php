@@ -4,6 +4,7 @@ namespace App\Actions\Assistants;
 
 use App\Enums\AssignmentStatus;
 use App\Enums\InviteStatus;
+use App\Models\Doctor;
 use App\Models\DoctorAssistantAssignment;
 use App\Models\DoctorAssistantInvite;
 use App\Models\DoctorBranch;
@@ -45,9 +46,11 @@ class AcceptAssistantInvite
 
     private function lockPractice(DoctorAssistantInvite $invite): void
     {
+        // D-1065: ikuti urutan ubah cabang agar kunci praktik tidak menahan pemegang kunci dokter.
+        $doctor = Doctor::query()->sharedLock()->findOrFail($invite->doctor_id);
         // Kunci pasangan praktik juga menyerialkan dua kode berbeda bagi asisten yang sama.
         $practice = DoctorBranch::query()->where('doctor_id', $invite->doctor_id)->where('branch_id', $invite->branch_id)->lockForUpdate()->first();
-        if (! $practice?->is_active || ! $practice->doctor()->where('is_active', true)->exists()
+        if (! $practice?->is_active || ! $doctor->is_active
             || ! $practice->branch()->where('is_active', true)->exists()) {
             throw ValidationException::withMessages(['code' => trans('assistants.invalid_code')]);
         }

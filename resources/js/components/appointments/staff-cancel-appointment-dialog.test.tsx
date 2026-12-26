@@ -13,7 +13,7 @@ import {
     recipientsState,
     BUDI,
     JOKO,
-} from '@/components/whatsapp/whatsapp-test-fixtures';
+} from '@/test-support/whatsapp/whatsapp-test-fixtures';
 
 import { StaffCancelAppointmentDialog } from '@/components/appointments/staff-cancel-appointment-dialog';
 
@@ -24,7 +24,7 @@ vi.mock('@inertiajs/react', () => ({ router: { post } }));
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

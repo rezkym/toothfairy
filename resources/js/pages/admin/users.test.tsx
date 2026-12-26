@@ -10,7 +10,7 @@ import {
 } from 'vite-plus/test';
 
 import type { AdminUser } from '@/components/admin/user-options';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import Users from '@/pages/admin/users';
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({

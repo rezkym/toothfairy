@@ -17,13 +17,13 @@
 - **Teks.** Nilai kosong memakai tanda “—” dengan warna redup. Pesan tabel kosong berasal dari halaman. Teks panjang memakai §Tampilkan selengkapnya. Lihat [Teks UI](../05-ux-writing.md) §Pola cari, paginasi dan keadaan kosong serta contoh sel di `resources/js/components/patients/patient-table.tsx`.
 - **Aksesibilitas.** Semantik HTML tetap `table`, `thead`, `tbody`, `tr`, `th`, `td`. `TableHead` memakai `scope="col"`. Kepala tabel biasa tetap terbaca lewat `sr-only` di bentuk daftar. Gulir horizontal berada di bingkai tabel; halaman memakai lebar layar. Sisakan ruang untuk cincin fokus di tepi bingkai: `px-2` pada baris ponsel dan sel desktop, `md:first:pl-3` untuk kolom pertama agar tombol urut dengan `-ml-2` tetap terlihat utuh. Aksi keyboard memakai tombol atau tautan di dalam baris. `ui/table.tsx:18–65,67–164` dan `resources/js/components/data-table/data-table-column-header.tsx:89–105`. Lihat [Aksesibilitas](../06-accessibility.md) §Tabel, kontrol, dan pemilih tanggal.
 - **Path kode.** `resources/js/components/ui/table.tsx`, `resources/js/components/ui/table-layout.tsx`. Keduanya berkas di repo (alias `ui` pada `components.json` menunjuk `@/components/ui`), bukan paket npm.
-- **Test penjaga.** `resources/js/components/ui/table.test.tsx` memeriksa semantik, bentuk responsif, bingkai, jarak cincin fokus dan baris kosong. `resources/js/components/ui/empty-table-expectation.ts` memeriksa judul tetap ada, satu baris isi dan `colSpan`. `tests/Browser/TableFrameEmptyStateTest.php` memeriksa bingkai, fokus, gulir dan keadaan kosong/berisi. Cakupan per domain ada di [Pola Browser](../../06-testing-pola-browser.md) §Bingkai tabel dan ukuran target sentuh.
+- **Test penjaga.** `resources/js/components/ui/table.test.tsx` memeriksa semantik, bentuk responsif, bingkai, jarak cincin fokus dan baris kosong. `resources/js/test-support/ui/empty-table-expectation.ts` memeriksa judul tetap ada, satu baris isi dan `colSpan`. `tests/Browser/TableFrameEmptyStateTest.php` memeriksa bingkai, fokus, gulir dan keadaan kosong/berisi. Cakupan per domain ada di [Pola Browser](../../06-testing-pola-browser.md) §Bingkai tabel dan ukuran target sentuh.
 
 ## Primitif paginasi
 
-- **Kapan dipakai / tidak.** Pola daftar berpaginasi dan aturan penghapusan primitif paginasi tanpa pemakai produksi dimiliki [Data Table](04-data-table.md) §Paginasi; bagian ini tidak mengulangnya. Dari kit hanya pembungkus `Pagination` yang dipakai produksi (`resources/js/components/data-table/data-table-pagination.tsx:18,86`).
-- **Anatomi.** `Pagination` adalah elemen `nav` (`resources/js/components/ui/pagination.tsx:14–22`).
-- **Varian & semua keadaan.** Tidak ada. Ekspor kit lain dan keadaan kodenya dirinci di [Data Table](04-data-table.md) §Paginasi, butir Path kode.
+- **Kapan dipakai / tidak.** Pembungkus kit `Pagination` dipakai oleh [Data Table](04-data-table.md) §Paginasi (`resources/js/components/data-table/data-table-pagination.tsx:18,86`).
+- **Anatomi.** `Pagination` adalah elemen `nav` (`resources/js/components/ui/pagination.tsx:6–14`).
+- **Varian & semua keadaan.** Tidak ada.
 - **Token.** Tidak ada. Ukuran tombol paginasi ada di [Data Table](04-data-table.md) §Paginasi, butir Token.
 - **Teks.** Tidak ada. Teks paginasi ada di [Data Table](04-data-table.md) §Paginasi, butir Teks.
 - **Aksesibilitas.** `nav` mendapat nama dari pemanggil; rincian di [Data Table](04-data-table.md) §Paginasi, butir Aksesibilitas.
@@ -61,7 +61,18 @@
 - **Teks.** “Tampilkan selengkapnya” saat terlipat dan “Tampilkan lebih sedikit” saat terbuka. `expandable-text.tsx:52–54` dan [Teks UI](../05-ux-writing.md) §Kata baku tindakan.
 - **Aksesibilitas.** Teks lengkap tetap di DOM. Tombol memakai `aria-expanded` dan `aria-controls` yang menunjuk id paragraf. `expandable-text.tsx:36–54`.
 - **Path kode.** `resources/js/components/expandable-text.tsx`.
-- **Test penjaga.** `resources/js/components/expandable-text.test.tsx:47–165` memeriksa pengukuran, buka-tutup, asosiasi ARIA, isi DOM, target sentuh dan fokus. Kestabilan tata letak hanya dapat dibuktikan di Browser (jsdom tidak punya lebar kolom): `tests/Browser/BranchManagementFlowTest.php`, test D-955 (posisi tombol ⋮ baris tetap selama 60 frame di 768, 800 dan 1024 untuk dua alamat tetap yang mendekati batas dua baris, lalu menu Ubah membuka sheet).
+- **Test penjaga.** `resources/js/components/expandable-text.test.tsx:47–165` memeriksa pengukuran, buka-tutup, asosiasi ARIA, isi DOM, target sentuh dan fokus. Kestabilan tata letak hanya dapat dibuktikan di Browser (jsdom tidak punya lebar kolom), dengan [pembantu ukur](../../06-testing-pola-browser.md#teks-panjang-di-daftar). Test di bawah ada di `tests/Browser/`. Kolom "Terbukti goyang" menyebut lebar tempat test terbukti menangkap goyang bila perbaikan D-955 dicabut, jadi lebar di kolom itu tidak boleh dibuang dari test. Lebar lain tidak terbukti: tetap diam walau perbaikannya dicabut, atau, pada test D-955 di 800 px, goyangnya hanya terukur di Mac dan di mesin CI alamatnya tidak berada di batas dua baris.
+
+| Daftar | Berkas test | Diperiksa (px) | Terbukti goyang (px) |
+|---|---|---|---|
+| Cabang, menu baris lalu sheet Ubah (test D-955, dua alamat; syarat batas di 768) | `BranchManagementFlowTest.php` | 768, 800, 1024 | 768 |
+| Cabang, menu baris (syarat batas di 768) | `BranchTableActionsLayoutTest.php` | 390, 768, 1440 | 768 |
+| Permintaan perubahan, kolom Pasien | `StaffChangeRequestsIndexTest.php` | 768, 800, 1024 | 768 |
+| Pengecualian jadwal, dengan kolom Dokter | `ScheduleManagementFlowTest.php` | 768, 800, 1024 | 768, 800 |
+| Permintaan delegasi, tampilan dokter | `StaffDelegationsIndexTest.php` | 768, 800, 1024 | 768, 800, 1024 |
+| Permintaan delegasi, tampilan asisten | `AssistantDelegationsIndexTest.php` | 768, 800, 1024 | 768 |
+| Kontrol di halaman pasien petugas | `StaffPatientShowTest.php` | 768, 800, 1024 | 768, 1024 |
+| Kontrol sisi pasien | `PatientFollowUpsTest.php` | 768, 800, 1024 | 768, 800, 1024 |
 
 ## Hal terbuka
 
@@ -79,7 +90,7 @@
 - D-289 — Daftar rekaman klinis dan operasional memakai tabel bergaris agar data dan aksi berada di kolom.
 - D-290 — Sel kosong menjadi blok selebar bingkai pada bentuk daftar agar pesannya terpusat.
 - D-297 — Tombol aksi kolom mengikuti ukuran kontrol baris menurut lebar layar.
-- D-420 — Primitif paginasi kit tanpa pemakai produksi dan tes khususnya dihapus melalui pekerjaan terpisah; aturan dan keadaan kode ada di [Data Table](04-data-table.md) §Paginasi.
+- D-420 — Primitif paginasi kit tanpa pemakai produksi dan tes khususnya dihapus; aturan dan keadaan kode ada di [Data Table](04-data-table.md) §Paginasi.
 - D-421 — Keadaan kosong umum memakai teks, dengan pengecualian animasi Data Table yang didokumentasikan pada [Data Table](04-data-table.md) §Keadaan kosong.
 - D-468 — Kata kerja “Unduh” dan “Ekspor” mengikuti asal berkas yang diberikan kepada pengguna.
 - D-473 — Ukuran dan bentuk yang belum diputuskan dicatat di Hal terbuka.

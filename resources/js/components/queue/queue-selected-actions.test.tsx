@@ -20,7 +20,7 @@ import { QueueTable } from '@/components/queue/queue-table';
 import {
     resetRecipientsHook,
     ResizeObserverStub,
-} from '@/components/whatsapp/whatsapp-test-fixtures';
+} from '@/test-support/whatsapp/whatsapp-test-fixtures';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
@@ -38,7 +38,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock(
     '@/hooks/use-whatsapp-recipients',
     async () =>
-        (await import('@/components/whatsapp/whatsapp-test-fixtures'))
+        (await import('@/test-support/whatsapp/whatsapp-test-fixtures'))
             .recipientsHookMock,
 );
 

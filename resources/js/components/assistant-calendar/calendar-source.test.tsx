@@ -3,21 +3,21 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-// Penjaga token kalender asisten (design/02-design-tokens.md §12 butir 6, 05-code-style-react.md §4.4, ATURAN-F1 §3): berkas milik worker K
-// tanpa hex/`rgb(`, tanpa kelas varian gelap, tanpa nilai arbitrer `[…px]`/`[calc(…)]`, dan `style` hanya untuk variabel `--slot-*`.
+// Penjaga token kalender asisten (design/02-design-tokens.md §12 butir 6, 05-code-style-react.md §4.4): berkas kalender beserta
+// subfoldernya (termasuk `panels/`) dan halaman dashboard asisten tanpa hex/`rgb(`, tanpa kelas varian gelap, tanpa nilai arbitrer
+// `[…px]`/`[calc(…)]`, dan `style` hanya untuk variabel `--slot-*`. Berkas *.test.ts(x) tidak dipindai.
 const jsDir = join(process.cwd(), 'resources/js');
 const calendarDir = join(jsDir, 'components/assistant-calendar');
 
 const files = [
-    ...readdirSync(calendarDir, { withFileTypes: true })
+    ...readdirSync(calendarDir, { withFileTypes: true, recursive: true })
         .filter(
             (entry) =>
                 entry.isFile() &&
                 /\.tsx?$/.test(entry.name) &&
-                !/\.test\.tsx?$/.test(entry.name) &&
-                entry.name !== 'calendar-fixtures.ts',
+                !/\.test\.tsx?$/.test(entry.name),
         )
-        .map((entry) => join(calendarDir, entry.name)),
+        .map((entry) => join(entry.parentPath, entry.name)),
     join(jsDir, 'pages/staff/assistant-dashboard.tsx'),
 ];
 
@@ -27,6 +27,18 @@ const DARK_VARIANT = new RegExp(`\\b${['dar', 'k'].join('')}:`);
 
 const read = (path: string): string => readFileSync(path, 'utf8');
 const label = (path: string): string => path.replace(`${jsDir}/`, '');
+
+// Satu-satunya `style` di luar `--slot-*`: nilainya baru ada saat drag, dihasilkan `@dnd-kit` (05-code-style-react.md §4.4).
+// Teksnya dicocokkan persis dan hanya satu kemunculan di berkas itu yang dibuang, supaya `style` lain tetap gagal.
+const DND_STYLE_EXCEPTION = {
+    file: 'components/assistant-calendar/panels/session-reorder-list.tsx',
+    text: 'style={{ transform: CSS.Transform.toString(transform), transition }}',
+};
+
+const readWithoutDndStyle = (path: string): string =>
+    label(path) === DND_STYLE_EXCEPTION.file
+        ? read(path).replace(DND_STYLE_EXCEPTION.text, '')
+        : read(path);
 
 describe('berkas kalender asisten: token saja', () => {
     it('ada berkas yang dipindai', () => {
@@ -66,7 +78,7 @@ describe('berkas kalender asisten: token saja', () => {
     it.each(files.map((path) => [label(path), path]))(
         '%s: atribut style hanya dari slotStyle/axisStyle (variabel --slot-*; skala tetap D-314)',
         (_name, path) => {
-            const source = read(path);
+            const source = readWithoutDndStyle(path);
 
             expect(source).not.toMatch(/style=\{\{/);
 
@@ -75,6 +87,12 @@ describe('berkas kalender asisten: token saja', () => {
             }
         },
     );
+
+    it('pengecualian style @dnd-kit masih dipakai di berkasnya', () => {
+        expect(read(join(jsDir, DND_STYLE_EXCEPTION.file))).toContain(
+            DND_STYLE_EXCEPTION.text,
+        );
+    });
 
     it('variabel --slot-* hanya ditulis di calendar-geometry.ts (satu pintu)', () => {
         const writers = files.filter((path) =>

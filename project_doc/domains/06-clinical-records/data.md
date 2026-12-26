@@ -282,7 +282,7 @@ Pilihan tindakan dan bank ditulis tanpa mengunci `clinics` maupun baris `treatme
 | Ajukan permintaan delegasi | baris penugasan asisten aktif (dikunci) | |
 | Setujui permintaan delegasi | permintaan → (di dalam `Grant`) penugasan | `Grant` dipakai apa adanya dalam transaksi luar; masa berlaku diperiksa lagi sesudah `Grant`; bila gagal semuanya rollback |
 | Tolak permintaan delegasi | permintaan | |
-| Cabut penugasan asisten (milik 02) | penugasan → delegasi aktif pada pasangan itu (urut `id`) | |
+| Cabut penugasan asisten (milik 02) | dokter (kunci bersama) → penugasan → delegasi aktif pada pasangan itu (urut `id`) | |
 | Cetak PDF (`PrintVisitSummary`) | tanpa kunci baris | PDF dibuat lebih dulu; lalu audit baca lintas dokter (bila perlu) dan `print_visit_summary` satu transaksi |
 
 Nomor RM: `CreatePatient` membuka transaksi lalu memanggil `GenerateMedicalRecordNumber`, yang menghitung `tahun` menurut zona klinik (`config('clinic.timezone')`), memanggil `ReserveNextNumber` dengan kunci `medical_record:{tahun}`, dan mengembalikan `RM-{tahun}-{nomor 5 digit}` (`sprintf('RM-%d-%05d')`); `CreatePatient` membuat pasien dengan nomor itu. `PatientFactory` memakai Action yang sama. `ReserveNextNumber` melempar `LogicException` bila dipanggil di luar transaksi; ia melakukan upsert atomik pada `number_sequences` (kunci eksklusif langsung, tanpa kenaikan dari shared lock) lalu membaca `last_number`. Aturan penomoran lintas domain: [03-data-model](../../03-data-model.md#5-transaksi--locking).

@@ -15,7 +15,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { staffFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { staffFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import { StaffFollowUpList } from '@/components/follow-ups/staff-follow-up-list';
 
 // D-289 (2): panel menjadi Data Table tanpa cari dan tanpa paginasi; `useDataTable` membaca `usePage().url`.

@@ -45,7 +45,7 @@ beforeEach(function () {
         'starts_at' => '2036-11-08 02:00:00', 'ends_at' => '2036-11-08 03:00:00',
     ]), 'session')->create(['status' => AppointmentStatus::Waiting, 'queue_number' => 1, 'sort_order' => 1]);
     $this->calendar = fn (User $user) => $this->actingAs($user)->get('/staff/dashboard')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard', false))->inertiaProps();
+        ->assertInertia(fn (Assert $page) => $page->component('staff/assistant-dashboard'))->inertiaProps();
 });
 
 it('PK-26, D-529: asisten murni dengan schedules.manage menerima needsAttention.sessions dengan isi yang sama dengan dashboard dokter', function () {

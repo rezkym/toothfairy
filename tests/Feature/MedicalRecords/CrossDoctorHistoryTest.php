@@ -69,7 +69,7 @@ it('TC-51, domains/06-clinical-records/spec.md §3 ACCESS-12 (dulu Q54): dokter 
     MedicalRecord::factory()->create(['visit_id' => $theirs->id, 'diagnosis' => 'Diagnosis dokter lain', 'internal_note' => 'Catatan internal dokter lain', 'version' => 2]);
 
     $props = ($this->open)($this->reader, $theirs)->assertOk()->assertDontSee('Catatan internal dokter lain')->assertInertia(fn (Assert $page) => $page
-        ->component('staff/visits/show', false))->inertiaProps();
+        ->component('staff/visits/show'))->inertiaProps();
 
     expect($props['visit']['doctor_name'])->toBe('drg. Budi')
         ->and($props['medicalRecord']['diagnosis'])->toBe('Diagnosis dokter lain')

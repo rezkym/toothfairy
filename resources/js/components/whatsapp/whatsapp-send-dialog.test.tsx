@@ -16,7 +16,7 @@ import {
     recipientsState,
     ResizeObserverStub,
     SITI,
-} from '@/components/whatsapp/whatsapp-test-fixtures';
+} from '@/test-support/whatsapp/whatsapp-test-fixtures';
 import type { WhatsappRecipientsState } from '@/hooks/use-whatsapp-recipients';
 
 // Sumber harapan: spec tukang 3b §3.3 (D-847: judul, kalimat akibat, tombol, Alasan opsional maksimal 255), domains/09-notifications/ui.md

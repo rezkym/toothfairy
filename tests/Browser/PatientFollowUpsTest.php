@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
 
+require_once __DIR__.'/ExpandableTextHelpers.php';
+
 /**
  * MED-07, domains/06-clinical-records/ui.md §1 Tindak lanjut; halaman `patient/follow-ups/index` (domains/06-clinical-records/ui.md §2.7) dan kartu "Kontrol berikutnya" Beranda
  * (isi kartu domains/06-clinical-records/ui.md §2.7; letak di Beranda domains/04-booking/ui.md §2.2) — MT-T6.8-02 bagian B, D-190. Isi halaman (judul, h1, baris tabel seluruh keluarga, badge, kosong,
@@ -100,5 +102,30 @@ it('NFR-01, design/03-layout-navigation.md §3 dan §6, design/04-components/04-
                 expect($width < 768 ? $controlWidth > $width - 80 : $controlWidth < 260)->toBeTrue("{$path} lebar {$width}");
             }
         }
+    }
+});
+
+/** Saran kontrol di batas dua baris (halaman pasien), per lebar layar. */
+const OWN_FOLLOW_UP_BOUNDARY_NOTES = [
+    768 => 'Gigi geraham bawah kiri sudah ditambal dengan',
+    800 => 'Gigi geraham bawah kiri sudah ditambal dengan bahan',
+    1024 => 'Gigi geraham bawah kiri sudah ditambal',
+];
+
+it('PK-64, design/04-components/03-tables-lists.md §Tampilkan selengkapnya, D-955: saran kontrol di halaman Kontrol pasien tidak bergoyang di 768/800/1024', function () {
+    [, $self, , $visits] = followUpsFixture();
+    $followUp = FollowUp::factory()->create([
+        'visit_id' => $visits[$self->id]->id, 'due_on' => '2036-11-20', 'note' => OWN_FOLLOW_UP_BOUNDARY_NOTES[768],
+    ]);
+    $cell = "[data-test=\"patient-follow-up-{$followUp->id}\"] td:has(p.break-words)";
+
+    $page = followUpsPage(768);
+
+    foreach (OWN_FOLLOW_UP_BOUNDARY_NOTES as $width => $text) {
+        $followUp->update(['note' => $text]);
+        $page->resize($width, 900)->refresh()->assertNoJavaScriptErrors()->assertPresent("{$cell} button[aria-controls]");
+
+        expect(expandableTextPositions($page, $cell))->toHaveCount(1, "lebar {$width}: kolom Saran kontrol bergoyang");
+        expect(expandableTextLines($page, "{$cell} p.break-words"))->toBe([3, 2], "lebar {$width}: teks bukan di batas dua baris");
     }
 });

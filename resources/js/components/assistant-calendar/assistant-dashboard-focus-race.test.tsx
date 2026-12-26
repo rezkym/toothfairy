@@ -20,7 +20,7 @@ import {
     makeCalendar,
     makeColumn,
     makeSession,
-} from '@/components/assistant-calendar/calendar-fixtures';
+} from '@/test-support/assistant-calendar/calendar-fixtures';
 import { PanelHeader } from '@/components/assistant-calendar/panels/panel-layer';
 import AssistantDashboard from '@/pages/staff/assistant-dashboard';
 import type { AssistantDashboardProps } from '@/types/assistant-calendar';

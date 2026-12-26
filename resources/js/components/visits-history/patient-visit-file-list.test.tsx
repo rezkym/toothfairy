@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { patientVisitFile } from '@/components/visits-history/patient-visit-fixture';
+import { patientVisitFile } from '@/test-support/visits-history/patient-visit-fixture';
 import { PatientVisitFileList } from '@/components/visits-history/patient-visit-file-list';
 
 afterEach(() => cleanup());

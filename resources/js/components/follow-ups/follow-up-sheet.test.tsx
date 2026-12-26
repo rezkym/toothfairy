@@ -15,7 +15,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { staffFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { staffFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import { FollowUpSheet } from '@/components/follow-ups/follow-up-sheet';
 
 const post = vi.hoisted(() => vi.fn());

@@ -8,6 +8,7 @@ import type {
     DelayMarkText,
     PastHoursMarkText,
 } from '@/components/assistant-calendar/calendar-text';
+import { spacingPx } from '@/components/assistant-calendar/spacing-px';
 import type {
     CalendarAppointmentStatus,
     CalendarAxis,
@@ -26,7 +27,7 @@ const MINUTES_PER_HOUR = 60;
  * Tinggi satu jam dalam px = token `--calendar-hour-height` (`--spacing(20)`, design/02-design-tokens-ukuran.md §7.4, D-314). Hanya untuk aturan muat
  * pita di JS; posisi CSS tetap membaca token lewat `var(…)`. Kesamaan dengan `app.css` dijaga test.
  */
-export const CALENDAR_HOUR_PX = 80;
+export const CALENDAR_HOUR_PX = spacingPx(20);
 
 /** Menit → nilai CSS `--slot-*`: menit × `--calendar-hour-height` ÷ 60 (skala tetap, D-314). */
 function minutesToLength(minutes: number): string {
@@ -41,11 +42,11 @@ export function sessionHeightPx(minutes: number): number {
 // Kotak teks label jam sumbu dan gelembung jam sekarang (`hour-axis.tsx`, domains/08-assistant-calendar/ui.md §2.5; R5 temuan 2, D-379 merujuk D-369/A1 #15).
 // Label jam biasa duduk `pt-1` di bawah garis jamnya; label penutup `pb-1` di atas garis akhir; keduanya `text-xs` (baris 16px).
 /** Jarak teks label jam dari garis jamnya (`pt-1`/`pb-1`). */
-export const HOUR_LABEL_OFFSET_PX = 4;
+export const HOUR_LABEL_OFFSET_PX = spacingPx(1);
 /** Tinggi baris teks label jam (`text-xs`). */
-export const HOUR_LABEL_HEIGHT_PX = 16;
+export const HOUR_LABEL_HEIGHT_PX = spacingPx(4);
 /** Setengah tinggi gelembung jam sekarang (`text-xs` tanpa padding vertikal, dipusatkan pada menit sekarang). */
-export const NOW_BUBBLE_HALF_PX = 8;
+export const NOW_BUBBLE_HALF_PX = spacingPx(2);
 /** Ruang kosong minimum antara gelembung jam sekarang dan teks label jam. */
 export const NOW_LABEL_GAP_PX = 2;
 
@@ -71,30 +72,30 @@ export function nowCoversHourLabel(labelTopPx: number, nowPx: number): boolean {
 // Ukuran unsur sesi dalam px (D-360, D-371; design/02-design-tokens-ukuran.md §7.4, domains/08-assistant-calendar/ui-calendar-grid.md §3.1): kepala `h-4`, padding atas+bawah `py-1`, semua
 // jarak `gap-1`, kotak `h-8` (ponsel `min-h-11`), tombol teks "+N lainnya" `h-4` (ponsel `h-11`), slot "Daftarkan" minimal
 // `h-6` (ponsel `min-h-11`).
-const HEAD_PX = 16;
-const PADDING_PX = 8;
-const GAP_PX = 4;
-const BOX_PX = { desktop: 32, phone: 44 } as const;
+const HEAD_PX = spacingPx(4);
+const PADDING_PX = spacingPx(2);
+const GAP_PX = spacingPx(1);
+const BOX_PX = { desktop: spacingPx(8), phone: spacingPx(11) } as const;
 /** Ponsel: tombol teks di bawah dan slot setinggi target sentuh 44px (`h-11`/`min-h-11`), tidak diperluas menimpa kotak. */
-const MORE_PX = { desktop: 16, phone: 44 } as const;
-const SLOT_PX = { desktop: 24, phone: 44 } as const;
+const MORE_PX = { desktop: spacingPx(4), phone: spacingPx(11) } as const;
+const SLOT_PX = { desktop: spacingPx(6), phone: spacingPx(11) } as const;
 /** Ringkasan kolom sempit (D-372): padding 2 + label 16 + jarak 4 + tombol teks 16 + padding 2 = 40 (sesi 30 menit). */
-const SUMMARY_PX = 40;
+const SUMMARY_PX = spacingPx(10);
 
 // Lebar (D-375, D-377, design/02-design-tokens-ukuran.md §7.4, domains/08-assistant-calendar/ui-calendar-grid.md §3.1): nama kotak tidak pernah di bawah NAME_MIN_PX di lebar mana pun.
 // Perkiraan deterministik dari lebar lajur terukur dan angka TERUKUR di browser (K4r4, font Lexend 12px/500), tanpa
 // mengukur teks saat jalan.
 /** Lebar minimum nama pasien di kotak (semua lebar layar, D-375). */
-export const NAME_MIN_PX = 48;
+export const NAME_MIN_PX = spacingPx(12);
 /** Huruf `text-xs` 500 (terukur 5,45–5,87px per huruf) dan margin kecil per teks (D-377). */
 const TEXT_XS_CHAR_PX = 5.6;
 const TEXT_MARGIN_PX = 4;
 /** Padding kiri-kanan pita (`px-0.5`). */
-const BAND_PADDING_PX = 4;
+const BAND_PADDING_PX = spacingPx(1);
 /** Tombol teks sebaris: padding `px-1` 8, lebar minimal 24. */
-const CHIP_PADDING_PX = 8;
+const CHIP_PADDING_PX = spacingPx(2);
 /** Lebar minimal tombol teks sebaris; ponsel 44px = `min-w-11` di `session-text-button.tsx`, target sentuh ≥ 44×44 (D-390). */
-const CHIP_MIN_PX = { desktop: 24, phone: 44 } as const;
+const CHIP_MIN_PX = { desktop: spacingPx(6), phone: spacingPx(11) } as const;
 /**
  * Tepi kotak janji temu selain nama dan teks status (terukur 70,4 untuk nomor 1 angka): padding 16 + ikon 16 + tiga jarak
  * `gap-2` 24 + titik status 6 = 62, ditambah 9px per angka nomor (terukur 8,4).
@@ -126,7 +127,7 @@ export const RESCHEDULE_TEXT_PX = 83;
  * Ikon penanda pita `size-3` (design/02-design-tokens-ukuran.md §7.4): `ClockAlert` jadwal mundur (D-717) dan `TimerOff` melewati jam praktik (D-783);
  * jaraknya ke teks dan ke penanda lain `gap-1` = GAP_PX.
  */
-const DELAY_ICON_PX = 12;
+const DELAY_ICON_PX = spacingPx(3);
 
 /** Perkiraan lebar teks `text-xs` (px, D-377): huruf × 5,6 + margin 4. */
 export function estimateTextPx(text: string): number {

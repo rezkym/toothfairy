@@ -42,13 +42,22 @@ Migrasi skema terdapat pada `0001_01_01_000000_create_users_table.php`, `2026_11
 | Membuat pasien | `CreatePatient` mengalokasikan No. RM di transaksi yang sama dengan pasien. Aksi walk-in terkait mengunci sesi dan memeriksa ulang otorisasi. Jalur tambah anggota walk-in juga mengunci akun tujuan. |
 | Ubah identitas pasien | `UpdatePatientIdentity` mengunci baris pasien. Penulisan bidang terpilih dan audit perubahan petugas berada dalam satu transaksi. |
 | Pindah dan tautkan | `AssignsPatientAccount` mengunci pasien lalu akun tujuan lama yang dipilih atau membuat akun baru dalam transaksi. Action memeriksa ulang kebijakan dan keabsahan tujuan. Audit merekam perubahan pemilik dan hubungan serta alasan pindah atau pemeriksaan identitas untuk tautkan. Pindah ke akun baru mengikutkan audit pembuatan dan pemberian peran di transaksi yang sama. |
-| Ubah nama Profil | `ChangeProfileName` menulis nama akun dan nama pasien diri sendiri dalam satu transaksi, tanpa audit. |
-| Ubah nomor HP | `ChangePhone` menulis HP akun, HP pasien diri sendiri dan audit dalam satu transaksi. Jalur penggantian nomor akun nonaktif dimiliki [akses dan organisasi](../02-access-organization/backend.md). |
+| Ubah nama Profil | `ChangeProfileName` menulis nama akun dan nama pasien diri sendiri dalam satu transaksi, tanpa audit. Urutan kunci: pasien, lalu akun (`WriteAccountWithSelfPatients`). |
+| Ubah nomor HP | `ChangePhone` menulis HP akun, HP pasien diri sendiri dan audit dalam satu transaksi. Urutan kunci: pasien, lalu akun (`WriteAccountWithSelfPatients`). Jalur penggantian nomor akun nonaktif dimiliki [akses dan organisasi](../02-access-organization/backend.md). |
 | Ubah sandi dari akun sesi | `ChangePassword` atau `ChangeTemporaryPassword` menulis sandi, menghapus sesi lain dan mencatat audit dalam transaksi. |
 | Minta dan verifikasi OTP | `RequestPasswordResetOtp` mengunci akun aktif, mengakhiri tantangan `pending` dan `verified` lama, membuat tantangan baru dan audit. Pesan Kode OTP masuk antrean layanan setelah transaksi selesai, sehingga antrean yang menolak tidak membatalkan tantangan. `VerifyPasswordResetOtp` memakai `lockForUpdate` pada tantangan pending terbaru dan menyimpan perubahan status atau penghitung sebelum melempar galat validasi. |
 | Pakai token reset OTP | `ResetPasswordWithToken` mengunci tantangan terverifikasi dan akun. Sesudah pemeriksaan ulang, sandi berubah, flag sementara dibersihkan, tantangan ditandai terpakai, sesi lain dihapus dan aksi diaudit. |
 | Terbitkan kode reset manual | `IssueManualPasswordReset` mengunci akun tujuan, menandai kode lama yang masih belum terpakai dan belum dicabut, menyimpan hash baru dan audit. Notifikasi dikirim seusai commit. |
 | Verifikasi dan pakai kode reset manual | `VerifyManualResetCode` mengunci kode terbaru yang masih memenuhi syarat seleksi dan menyimpan upaya gagal sebelum mengembalikan galat. `ResetPasswordWithManualCode` mengunci kode dan akun, memeriksa ulang masa berlaku dan batas salah, menulis sandi, menandai pemakaian, menghapus sesi lain dan mengaudit. |
+
+Ubah nama Profil, ubah nomor HP, dan ganti nomor HP akun nonaktif memakai `WriteAccountWithSelfPatients`. Urutan kuncinya pasien lalu akun, sama dengan pendaftaran online serta pindah dan tautkan akun:
+
+1. Id pasien diri sendiri dibaca sebelum transaksi.
+2. Pasien itu dikunci dengan id utama, urut id. Kunci lewat pemilik ikut mengunci celah indeks, sehingga saling menunggu dengan tambah anggota keluarga oleh petugas.
+3. Akun dikunci.
+4. Daftar pasien diri sendiri dibaca ulang. Bila ada pasien yang baru ditautkan di sela, transaksi dibatalkan dan diulang satu kali; bila terjadi lagi, `SelfPatientLinkedMeanwhile` dilempar tanpa menulis apa pun. Pasien yang sudah pindah tidak ditulis.
+
+`WriteAccountWithSelfPatients` tidak boleh dipanggil di dalam transaksi lain. Test: `tests/Concurrency/ParallelAccountLockOrderTest.php` dan `tests/Feature/Settings/SelfPatientLinkedDuringSaveTest.php`.
 
 ## 4. ERD mermaid domain
 

@@ -17,7 +17,7 @@ import {
 
 import type { Paginated } from '@/components/paginated';
 import type { PatientVisitListItem } from '@/components/visits-history/patient-visit';
-import { patientVisitListItem } from '@/components/visits-history/patient-visit-fixture';
+import { patientVisitListItem } from '@/test-support/visits-history/patient-visit-fixture';
 import { PatientVisitTable } from '@/components/visits-history/patient-visit-table';
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));

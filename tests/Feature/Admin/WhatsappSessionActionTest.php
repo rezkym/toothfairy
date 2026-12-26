@@ -76,7 +76,7 @@ it('D-881, D-882: GET branches/{cabang}/qr saat perlu scan QR — prop pairing, 
 
     $response = $this->actingAs($this->adminPadang)->get(route('admin.whatsapp.branches.qr', $this->padang))->assertOk();
 
-    $response->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp', false)
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/whatsapp')
         ->where('pairing', ['session' => "branch:{$this->padang->id}", 'name' => 'Cabang Padang', 'state' => 'needs_pairing', 'qr' => WSC_QR])->where('serviceError', null));
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
     Http::assertSent(fn (Request $request) => $request->method() === 'GET'

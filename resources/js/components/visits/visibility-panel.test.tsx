@@ -8,7 +8,7 @@ import {
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { staffVisibility } from '@/components/visits/staff-visit-fixture';
+import { staffVisibility } from '@/test-support/visits/staff-visit-fixture';
 import { VisibilityPanel } from '@/components/visits/visibility-panel';
 
 type VisitOptions = {

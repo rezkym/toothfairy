@@ -81,7 +81,7 @@ Berkas ini memiliki **status** tiap pekerjaan; **isi** tiap butir (apa yang dike
 
 - **No:** nomor tetap butir di 09. Butir yang dipecah memakai huruf (`PK-17a`), bagian paket WhatsApp memakai `PK-44.N`, dan butir yang satu pekerjaan dengan butir lain ditulis di kolom Pekerjaan sebagai "digabung dengan" atau "sama dengan"; keduanya punya gelombang dan paket yang sama.
 - **Gelombang:** urutan besar pengerjaan: G1 sampai G7, lalu butir terakhir. Tanda "—" berarti gelombangnya belum ditetapkan. Satu nomor satu gelombang. Gelombang dimulai bila prasyarat keras dari gelombang sebelumnya sudah di `staging`. Butir yang prasyaratnya ada di gelombang yang sama baru dimulai setelah paket prasyarat itu masuk `pre-staging` ([05-code-style.md](05-code-style.md#75-branch-dan-alur-menuju-staging)).
-- **Paket:** satu paket = satu mandor = satu branch. Paket gelombang 1 sampai 6 sudah ditetapkan; untuk gelombang 7 dan butir terakhir kolom ini diisi "ditetapkan sebelum gelombang dimulai". Orchestrator utama memutuskan pembagian paketnya dari kode terbaru dan melaporkannya ke user; PR status gelombang sebelumnya menuliskannya di kolom ini.
+- **Paket:** satu paket = satu mandor = satu branch. Paket gelombang 1 sampai 7 sudah ditetapkan; untuk butir terakhir kolom ini diisi "ditetapkan sebelum gelombang dimulai". Orchestrator utama memutuskan pembagian paketnya dari kode terbaru dan melaporkannya ke user; PR status gelombang sebelumnya menuliskannya di kolom ini.
 - **Prasyarat keras:** nomor yang harus sudah selesai sebelum butir ini boleh dimulai; keterangan dalam kurung berarti hanya bagian itu yang menunggu. Tanda "—" berarti tidak ada. Hubungan yang hanya "sebaiknya lebih dulu" (berkas yang sama) tidak dicatat di sini dan dipakai saat menetapkan paket.
 - **Status:** `belum`, `di pre-staging`, atau `di staging`. Awalnya semua `belum`. PR paket mengubah barisnya menjadi `di pre-staging` (benar saat PR itu digabung). Sebelum PR `pre-staging` ke `staging` di akhir gelombang, satu PR kecil ke `pre-staging` oleh worker dokumen mengubah baris gelombang itu menjadi `di staging`, memperbarui "Nomor berikutnya" di [09-open-items.md](09-open-items.md) dan kolom Paket gelombang berikutnya. Keadaan sedang dikerjakan atau menunggu user hanya dilaporkan orchestrator utama ke user dan tidak ditulis di sini.
 
@@ -96,6 +96,8 @@ Urutan jalan gelombang 4 (paling banyak tiga mandor bersamaan): paket `G4-mundur
 Urutan jalan gelombang 5 (paling banyak tiga mandor bersamaan; gelombang ini seluruhnya soal WhatsApp): tahap 1 `G5-otp` bersama `G5-masa-simpan`, karena `G5-otp` memasang tanda tangan baru, klien layanan, dan alur OTP lewat antrean layanan, sedangkan `G5-masa-simpan` hanya menyentuh Pengaturan sistem dan jadwal pembersihan. Tahap 2 `G5-pemberitahuan` bersama `G5-nomor`, setelah `G5-otp` masuk `pre-staging`. Tahap 3 `G5-antrean` bersama `G5-peringatan`, setelah `G5-pemberitahuan` dan `G5-nomor` masuk `pre-staging`. Tahap 4 `G5-jadwal-mundur` (PK-45), setelah `G5-antrean` masuk `pre-staging`. Terakhir `G5-periksa-kirim` (PK-69), ditambahkan atas persetujuan user 22 Des 2026 dan selesai sebelum gelombang ini naik ke `staging`, karena pemeriksaan "masih berlaku" tepat sebelum kirim berlaku untuk semua jenis pemberitahuan. Urutan dalam paket: `G5-otp` PK-44.6 (dengan PK-17b) dan PK-68; `G5-pemberitahuan` PK-44.8, PK-44.9, PK-44.P, lalu PK-28W; `G5-nomor` PK-44.10 (dengan PK-08). Dua perbaikan sampingan ikut digabung: tampilan tombol "Tampilkan selengkapnya" (`ExpandableText`) dan pemilih tanggal di test Browser.
 
 Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpanan` bersama `G6-bank-tindakan`, karena berkas kodenya terpisah. `G6-akses-superadmin` dimulai setelah `G6-simpanan` masuk `pre-staging`, karena keduanya mengubah test dan kode kalender yang sama. Lalu `G6-pakai-tindakan` dan `G6-riwayat-gigi` setelah ketiganya, bersamaan bila berkasnya tidak bertabrakan.
+
+Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-bersamaan` bersama `G7-komponen-dasar`, karena berkasnya terpisah. Lalu `G7-gigi-kalender` bersama `G7-aksesibilitas`; `G7-gigi-kalender` menunggu `G7-komponen-dasar` masuk `pre-staging` karena keduanya mengubah `app.css` dan dokumen token. `G7-bersih-bersih` dikerjakan terakhir dan sendirian, karena memindahkan berkas pendukung yang dipakai puluhan test.
 
 | No | Pekerjaan | Kelompok | Gelombang | Paket | Prasyarat keras | Status |
 |---|---|---|---|---|---|---|
@@ -161,30 +163,30 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 | PK-44.13 | Masa simpan Pengiriman WhatsApp | WhatsApp dan notifikasi | G5 | G5-masa-simpan | PK-44.5 | di staging |
 | PK-44.14 | Dokumen setup, env, dan compose | WhatsApp dan notifikasi | G4 | G4-whatsapp | PK-44.2 | di staging |
 | PK-45 | Pemberitahuan WhatsApp jadwal mundur (teks pesan satu pola dengan PK-44.9) | WhatsApp dan notifikasi | G5 | G5-jadwal-mundur | PK-30, PK-44.8, PK-44.4 (PK-44.2 ikut), PK-44.9, PK-44.11, PK-14 | di staging |
-| PK-46 | Hapus primitif paginasi tak terpakai (digabung dengan PK-47) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-47 | Hapus varian Badge dan SidebarRail (digabung dengan PK-46) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-48 | Ukuran arbitrer kit diganti token | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-49 | Nama transisi tinggi odontogram (digabung dengan PK-52) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-50a | Grid arbitrer di kit alert dan table | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-50b | Grid arbitrer di odontogram | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-50c | Grid panel walk-in dan penjaga token panels | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-51 | Hapus cadangan nama Laravel ganda | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-52 | Bayangan dan jarak gigi memakai token (digabung dengan PK-49) | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-53 | Konstanta piksel kalender tahap 1 | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-46 | Hapus primitif paginasi tak terpakai (digabung dengan PK-47) | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
+| PK-47 | Hapus varian Badge dan SidebarRail (digabung dengan PK-46) | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
+| PK-48 | Ukuran arbitrer kit diganti token | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
+| PK-49 | Nama transisi tinggi odontogram (digabung dengan PK-52) | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
+| PK-50a | Grid arbitrer di kit alert dan table | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
+| PK-50b | Grid arbitrer di odontogram | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
+| PK-50c | Grid panel walk-in dan penjaga token panels | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
+| PK-51 | Hapus cadangan nama Laravel ganda | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
+| PK-52 | Bayangan dan jarak gigi memakai token (digabung dengan PK-49) | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
+| PK-53 | Konstanta piksel kalender tahap 1 | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
+| PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
+| PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
+| PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
 | PK-57 | Seeder patuh aturan dan isi ulang basis data | Desain dan engineering | Terakhir | ditetapkan sebelum gelombang dimulai | PK-15, PK-58, PK-22, PK-24, PK-31 | belum |
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | di staging |
 | PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di staging |
-| PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | G7-simpan-bersamaan | — | di staging |
 | PK-61 | Keterangan "Terakhir diubah" tabel kuota cabang pindah ke bawah nama cabang | Desain dan engineering | G4 | G4-laporan | — | di staging |
-| PK-62 | Urutan kunci basis data onboarding asisten disamakan dengan ubah toleransi dan ubah cabang dokter | Jadwal, sesi, dan pendaftaran | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-63 | Hubungan galat dan bantuan untuk pembaca layar di unggah berkas kunjungan dan form akses pengguna | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-64 | Periksa daftar lain berteks "Tampilkan selengkapnya" terhadap lebar kolom yang berubah | Desain dan engineering | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
+| PK-62 | Urutan kunci basis data onboarding asisten disamakan dengan ubah toleransi dan ubah cabang dokter | Jadwal, sesi, dan pendaftaran | G7 | G7-simpan-bersamaan | — | di staging |
+| PK-63 | Hubungan galat dan bantuan untuk pembaca layar di unggah berkas kunjungan dan form akses pengguna | Desain dan engineering | G7 | G7-aksesibilitas | — | di staging |
+| PK-64 | Periksa daftar lain berteks "Tampilkan selengkapnya" terhadap lebar kolom yang berubah | Desain dan engineering | G7 | G7-aksesibilitas | — | di staging |
 | PK-65 | Isian tanggal di formulir memakai pemilih tanggal kit | Desain dan engineering | G4 | G4-laporan | — | di staging |
-| PK-66 | Urutan kunci basis data ganti nama Profil, ubah nomor HP, dan simpan jenis gigi disamakan | Jadwal, sesi, dan pendaftaran | G7 | ditetapkan sebelum gelombang dimulai | — | belum |
-| PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | — | — | — | belum |
+| PK-66 | Urutan kunci basis data ganti nama Profil, ubah nomor HP, dan simpan jenis gigi disamakan | Jadwal, sesi, dan pendaftaran | G7 | G7-simpan-bersamaan | — | di staging |
+| PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
 | PK-68 | Celah `ws` di layanan WhatsApp (lewat Baileys) diperbaiki | Keamanan dan konfigurasi | G5 | G5-otp | — | di staging |
 | PK-69 | Pemeriksaan "masih berlaku" tepat sebelum kirim pemberitahuan WhatsApp | WhatsApp dan notifikasi | G5 | G5-periksa-kirim | PK-45, PK-44.8 | di staging |
 | PK-70 | Lonceng saat layanan WhatsApp mati total | WhatsApp dan notifikasi | — | — | — | belum |
@@ -209,7 +211,7 @@ Urutan jalan gelombang 6 (paling banyak tiga mandor bersamaan): paket `G6-simpan
 Yang tertulis di bahan sebagai langkah lanjutan:
 
 - Keputusan user atas pertanyaan di [09-open-items.md](09-open-items.md#oq); sebagian wajib diputuskan sebelum data nyata dipakai.
-- Pekerjaan kode di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah), per gelombang menurut [tabel pelacakan](#pelacakan-pekerjaan-kode-terpisah) atas perintah user. Sesudah gelombang 6 yang tersisa: gelombang 7 (desain dan engineering), PK-57 sebagai butir terakhir, dan PK-67, PK-70, serta PK-74 yang belum punya gelombang. PK-70 menunggu aturan dan teksnya diputuskan user.
+- Pekerjaan kode di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah), per gelombang menurut [tabel pelacakan](#pelacakan-pekerjaan-kode-terpisah) atas perintah user. Sesudah gelombang 7 yang tersisa: PK-57 sebagai butir terakhir, dan PK-70 serta PK-74 yang belum punya gelombang. PK-70 menunggu aturan dan teksnya diputuskan user.
 - Penggabungan `experimental/google-analytics-cabang` oleh user.
 - Butir di [Yang ditunda](#yang-ditunda).
 
@@ -231,4 +233,5 @@ Milestone baru dibuat hanya atas perintah langsung user. Urutan pengerjaan butir
 - D-950 — gelombang 5 ditutup dengan seluruh barisnya `di staging`, termasuk PK-69 yang ditambahkan atas persetujuan user 22 Des 2026 dan selesai sebelum gelombang naik ke `staging`; PK-70 dicatat belum bergelombang; alasan: persetujuan user 22 Des 2026 untuk PK-69 dan aturan status di bagian Pelacakan (baris gelombang menjadi `di staging` di PR penutup).
 - D-1055 — gelombang 6 ditutup dengan seluruh barisnya `di staging`; alasan: aturan status di bagian Pelacakan (baris gelombang menjadi `di staging` di PR penutup).
 - D-1056 — temuan di luar rancangan paket dicatat dan dikerjakan setelah semua gelombang selesai, kecuali yang mendesak, yang ditanyakan dulu ke user; alasan: keputusan user 24 Des 2026, supaya pekerjaan yang sedang berjalan selesai lebih dulu.
+- D-1130 — gelombang 7 ditutup dengan seluruh barisnya `di staging`; PK-53 selesai untuk tahap 1, sedangkan tahap 2 menunggu persetujuan user; alasan: aturan status di bagian Pelacakan (baris gelombang menjadi `di staging` di PR penutup).
 - DL-01 — fitur starter kit yang tidak tercakup PRD dihapus.

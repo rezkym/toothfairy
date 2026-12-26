@@ -9,7 +9,7 @@
 
 Baca berkas ini sebelum menulis kode. Ikuti aturan proyek saat kebiasaan pribadi berbeda. Peta folder dan contoh kelas per lapisan ada di [02-architecture.md](02-architecture.md) §Struktur folder. Aturan dokumen ada di [README.md](README.md) §Aturan dokumen.
 
-Alat pemeriksa wajib (bersih tanpa peringatan): Pint preset `laravel` (`pint.json:2`), Larastan level 7 (`phpstan.neon:13`), `vp check` (lint + format, `denyWarnings` di `vite.config.ts:53`), `tsc --noEmit` (`package.json:11`). Inventaris paket dan versi alat ada di [07-environments.md](07-environments.md) dan [02-architecture.md](02-architecture.md) §Stack.
+Alat pemeriksa wajib (bersih tanpa peringatan): Pint preset `laravel` (`pint.json:2`), Larastan level 7 (`phpstan.neon:13`), `vp check` (lint + format, `denyWarnings` di `vite.config.ts:53`), `tsc --noEmit` (`package.json:12`). Inventaris paket dan versi alat ada di [07-environments.md](07-environments.md) dan [02-architecture.md](02-architecture.md) §Stack.
 
 ## Daftar isi
 
@@ -200,8 +200,6 @@ Kontrak HTTP, idempotensi, dan path kode service: [domains/12-whatsapp-service/b
 | Memaksa instalasi (`--ignore-platform-reqs`) | | Review |
 | Mematikan test agar hijau atau mengubah harapan test agar cocok dengan kode | Bila dokumen keliru atau tidak jelas, tanya user ([06-testing.md](06-testing.md) §Strategi) | Review |
 
-**Pekerjaan kode terpisah.** Hapus command contoh `inspire`. Kode saat ini masih mendaftarkannya di `routes/console.php:10–12`. Lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah).
-
 Aturan perilaku AI ada di [AGENTS.md](../AGENTS.md).
 
 ## 7. Alur kerja dan checklist review
@@ -227,7 +225,7 @@ npm run types:check
 npm --prefix whatsapp-service run typecheck   # bila menyentuh service
 ```
 
-Pint memeriksa format PHP (`composer.json:66–68` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:75–77`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:10`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
+Pint memeriksa format PHP (`composer.json:65–67` menjalankan varian paralelnya). Larastan memakai batas memori 1G di perintah langsung dan di `composer types:check` (`composer.json:74–76`). Formatter mengecualikan `project_doc/**`, `*.md`, `docker-compose.yml`, dan `docker-compose.staging.yml` (`vite.config.ts:64–73`). Perbaikan otomatis tersedia lewat `vendor/bin/pint` dan `npm run check:fix` (`package.json:11`). Untuk menyiapkan keluaran Wayfinder sebelum pemeriksaan TypeScript, lihat [07-environments.md](07-environments.md) §Lokal.
 
 ### 7.3 Checklist review
 
@@ -271,6 +269,7 @@ Semua pekerjaan baru (paket pelacakan, perbaikan, dokumen, dan eksperimen) diker
 - Paket yang prasyaratnya ada di gelombang yang sama baru dimulai setelah paket prasyarat itu masuk `pre-staging`; branch paketnya dibuat dari `pre-staging` sesudahnya.
 - Bila `pre-staging` berubah setelah PR paket dibuka, mandor menggabungkan `pre-staging` terbaru ke branch paket dengan merge biasa (tanpa rebase), konflik diselesaikan tukang, dan CI harus hijau lagi sebelum PR digabung. Persetujuan user tidak perlu diulang bila perubahannya hanya penyelesaian konflik; mandor melaporkannya.
 - Merge selalu `--no-ff`, kecuali fast-forward `pre-staging` ke `staging` di awal gelombang. Tanpa rebase, force, atau amend. Membangun merge tanpa checkout dengan `git merge-tree` dan `git commit-tree` diperbolehkan.
+- Setiap kali `staging` di GitHub bertambah, orchestrator utama menyamakan folder utama di Mac dengan `staging` secara fast-forward, lalu memasang paket dan menjalankan migrasi bila berubah. Bila ada berkas lokal yang bentrok, berhenti dan tanya user.
 
 Alur:
 
@@ -313,9 +312,9 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-469 — zona waktu aplikasi langsung UTC di `config/app.php` (`APP_TIMEZONE` tidak dipakai), jam sesi memakai zona cabang, pembersihan memakai zona klinik, dan peta folder serta contoh kelas milik [02-architecture.md](02-architecture.md) §Struktur folder (alasan tidak tertulis di sumber).
 - D-475 — tempat pasien Tidak Hadir dikembalikan ke kuota dan petugas boleh memulihkan melebihi kuota dengan peringatan; diterapkan D-639 dan D-640, rujukannya di [05-code-style-laravel.md](05-code-style-laravel.md) §3.10 (alasan tidak tertulis di sumber).
 - D-473 — dokumen mengikuti keadaan aplikasi (mis. skala kalender 80 px, bukan 96 px) dan aturan yang masih berlaku dari keputusan lama dibawa; ambang inspector odontogram 17,5 rem diputuskan terpisah.
-- D-468 — format bulan pendek dipusatkan di `format-date.ts` (kode terpisah, tampilan tetap); sumber dilebur ditautkan per topik.
+- D-468 — format bulan pendek dipusatkan di `format-date.ts` (tampilan tetap); sumber dilebur ditautkan per topik.
 - D-549 — rujukan dokumen di komentar dan judul test memakai path berkas lengkap dan bagiannya (§1.4), karena nomor pendek berpindah arti saat dokumen dinomori ulang, sedangkan nama berkas lengkap akan putus terang-terangan.
-- D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, pertahankan aturan commit dan branch, serta tangani penghapusan `inspire` dan koreksi komentar PHPStan dalam pekerjaan kode terpisah.
+- D-470 — dokumentasikan kontrak pencatat kejadian, tipe `authorize()` dan pemisahan polling dari jam lokal, serta pertahankan aturan commit dan branch.
 
 **Alat dan paket**
 
@@ -348,12 +347,12 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-389 — aturan pindah jadwal, pengganti menunggu, dan syarat setujui sesi dipusatkan satu konstanta, relasi, dan method; pengecualian `setInterval` kalender dicatat.
 - D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara, agar peninjau tidak menganggap semua tanda kurung siku melanggar.
 - D-420 — penghapusan primitif paginasi tanpa pemakai dan test khususnya mencegah pola navigasi yang sudah ditinggalkan masuk ke tabel baru.
-- D-422 — varian dan ekspor kit yang terbukti tidak terpakai dihapus; varian bawaan Badge tetap (pekerjaan terpisah).
+- D-422 — varian dan ekspor kit yang terbukti tidak terpakai dihapus; varian bawaan Badge tetap.
 - D-532 — varian Button `secondary` dipertahankan karena varian terdaftar di kit dan masih dipakai (penanda pilihan cepat aktif di Pemilih tanggal); sisa D-422 tetap.
-- D-423 — ukuran arbitrer kit diganti skala setara, atau token bernama bila cek visual menuntut ukuran tetap (pekerjaan terpisah).
-- D-425 — transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual (pekerjaan terpisah).
-- D-449 — bayangan 1 px dan rumus jarak grafik gigi dirapikan memakai token resmi (pekerjaan terpisah); D-450 — nilai cadangan, jeda animasi, dan rumus turunan dicatat sesuai kode di dokumen token.
-- D-454 — konstanta piksel kalender dirapikan bertahap: kelipatan 4 dari token tanpa ubah perilaku, lalu pengukuran teks DOM setelah user setuju.
+- D-423 — ukuran arbitrer kit diganti skala setara, atau token bernama bila cek visual menuntut ukuran tetap; ukuran lain di `sidebar.tsx` menunggu [OQ-154](09-open-items.md#oq-154).
+- D-425 — transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual (selesai lewat D-1093).
+- D-449 — bayangan 1 px dan rumus jarak grafik gigi dirapikan memakai token resmi (selesai lewat D-1094); D-450 — nilai cadangan, jeda animasi, dan rumus turunan dicatat sesuai kode di dokumen token.
+- D-454 — konstanta piksel kalender dirapikan bertahap: kelipatan 4 dari token tanpa ubah perilaku, lalu pengukuran teks DOM setelah user setuju. Tahap 1 selesai lewat D-1092; tahap 2 menunggu persetujuan user.
 - D-457 — penjaga token kalender diperluas ke `panels/` dan grid arbitrer panel walk-in diperbaiki dalam satu pekerjaan kode, dengan cek 390, 768, 1440.
 
 **Git dan alur kerja**
@@ -364,3 +363,4 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-401 — pemeriksaan lokal ringan di Mac (hanya test yang berkaitan, maksimal 2 proses) dan suite penuh hanya di GitHub Actions; push branch kerja diizinkan untuk PR ke `staging`; alasan: Mac 8 GB menjadi panas bila suite penuh dijalankan; tujuan PR diganti sebagian D-576.
 - D-474 — tiap topik punya satu dokumen pemilik dan bila dua sumber bertentangan AI berhenti dan melapor tanpa urutan menang otomatis, karena user menilai dokumen yang tidak sinkron sebagai masalah serius; aturan lengkap di [README.md](README.md) §Aturan dokumen.
 - D-576 — Semua pekerjaan baru (paket, perbaikan, dokumen, eksperimen) dikerjakan di branch dari `pre-staging`, digabung ke sana lewat PR dengan CI hijau setelah user menyetujui hasilnya, dan `pre-staging` masuk `staging` lewat PR di akhir gelombang atas izin user, tanpa PR langsung ke `staging` kecuali pekerjaan yang membuat aturan ini; `pre-staging` disamakan dengan `staging` di awal gelombang lewat fast-forward tanpa force bila tidak punya commit yang belum ada di `staging`, paket yang berprasyarat dalam gelombang yang sama menunggu prasyaratnya masuk `pre-staging`, dan bila `pre-staging` berubah mandor menggabungkannya ke branch paket; ini mempersempit D-35, memperjelas D-380, dan mengganti tujuan PR `staging` pada D-401; alasan: keputusan user 13 Des 2026 (hasil tiap paket diperiksa user, gabungan diuji di `pre-staging` sebelum `staging`, dan push langsung ke `pre-staging` tidak menjalankan CI).
+- D-1131 — folder utama di Mac disamakan setiap kali `staging` bertambah, sedangkan perubahan berkas tetap dikerjakan di workspace Orca; alasan: keputusan user 25 Des 2026, supaya folder utama tidak tertinggal dari GitHub.

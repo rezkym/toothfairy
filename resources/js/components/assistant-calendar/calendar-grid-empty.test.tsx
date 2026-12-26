@@ -14,7 +14,7 @@ import {
     makeColumn,
     makePendingAppointment,
     makeSession,
-} from '@/components/assistant-calendar/calendar-fixtures';
+} from '@/test-support/assistant-calendar/calendar-fixtures';
 import { CalendarGrid } from '@/components/assistant-calendar/calendar-grid';
 import type {
     AssistantCalendar,

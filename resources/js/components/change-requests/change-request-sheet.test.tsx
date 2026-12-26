@@ -9,7 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { changeRequest } from '@/components/change-requests/change-request-fixture';
+import { changeRequest } from '@/test-support/change-requests/change-request-fixture';
 import type { ChangeRequest } from '@/components/change-requests/change-request-options';
 import { ChangeRequestSheet } from '@/components/change-requests/change-request-sheet';
 

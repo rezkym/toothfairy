@@ -16,8 +16,8 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { rescheduleAppointment } from '@/components/booking/reschedule-fixture';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { rescheduleAppointment } from '@/test-support/booking/reschedule-fixture';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import WalkInCreate from '@/pages/staff/walk-in/create';
 
 const mocks = vi.hoisted(() => ({

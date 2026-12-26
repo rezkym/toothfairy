@@ -10,7 +10,7 @@ import {
 } from 'vite-plus/test';
 
 import type { AuditLogEntry } from '@/components/admin/audit-log-options';
-import { stubMatchMedia } from '@/hooks/stub-match-media';
+import { stubMatchMedia } from '@/test-support/hooks/stub-match-media';
 import AuditLog from '@/pages/admin/audit-log';
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({

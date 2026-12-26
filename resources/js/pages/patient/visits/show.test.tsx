@@ -9,12 +9,12 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { patientFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { patientFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import {
     patientOdontogramEntry,
     patientVisit,
     patientVisitFile,
-} from '@/components/visits-history/patient-visit-fixture';
+} from '@/test-support/visits-history/patient-visit-fixture';
 import VisitShow from '@/pages/patient/visits/show';
 
 const { setLayoutProps } = vi.hoisted(() => ({ setLayoutProps: vi.fn() }));

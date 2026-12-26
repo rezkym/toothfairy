@@ -14,7 +14,7 @@ import {
     vi,
 } from 'vite-plus/test';
 
-import { staffFollowUp } from '@/components/follow-ups/follow-up-fixture';
+import { staffFollowUp } from '@/test-support/follow-ups/follow-up-fixture';
 import { VisitFollowUpsPanel } from '@/components/follow-ups/visit-follow-ups-panel';
 
 // D-289 (2): daftar di dalam panel = Data Table (`StaffFollowUpList`) yang membaca `usePage().url`.

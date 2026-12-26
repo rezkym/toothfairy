@@ -52,16 +52,18 @@ Berkas ini adalah isi bagian **Konvensi** dari [06-testing.md](06-testing.md); d
 
 ### Fixture, harness, dan data golden
 
-**Aturan:** berkas pendukung test (fixture, harness, data golden) yang masih dipakai dipindah ke folder fixture khusus test dan tetap di git. Tujuannya agar berkas khusus test tidak mudah terimpor sumber produksi dan lokasi fixture baru konsisten. Nama dan lokasi folder ditetapkan saat pekerjaan pemindahan.
+**Aturan.** Simpan fixture, harness, pembantu, dan data golden di Git dalam `resources/js/test-support/<domain>/`. Letaknya di dalam `resources/js` agar alias `@/` dan pemeriksaan tipe TypeScript tetap berlaku. Berkas `*.test.tsx` tetap di samping berkas yang diuji. Kode aplikasi tidak boleh mengimpor dari `test-support/`.
 
-**Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** berkas pendukung berada di folder sumber `resources/js` dan ikut dicakup `tsconfig.json` (`include: resources/js/**/*.ts` dan `*.tsx`):
+Berkas pendukung saat ini (jalur relatif ke `resources/js/test-support/`):
 
-- fixture: `components/appointments/approval-fixture.ts`, `components/appointments/staff-appointment-fixture.ts`, `components/assistant-calendar/calendar-fixtures.ts`, `components/assistant-calendar/panels/panel-fixtures.ts`, `components/booking/reschedule-fixture.ts`, `components/change-requests/change-request-fixture.ts`, `components/follow-ups/follow-up-fixture.ts`, `components/medical-files/medical-file-fixture.ts`, `components/odontogram/odontogram-fixture.ts`, `components/visits-history/patient-visit-fixture.ts`, `components/visits/staff-visit-fixture.ts`;
-- harness: `components/appointments/approval-table-harness.tsx`, `components/assistant-calendar/panels/panel-harness.tsx`;
-- pembantu: `components/ui/empty-table-expectation.ts`, `hooks/stub-match-media.ts`;
-- data golden: `components/odontogram/odontogram-geometry.golden.ndjson.gz`.
+| Jenis | Berkas |
+|---|---|
+| Fixture | `appointments/approval-fixture.ts`, `appointments/staff-appointment-fixture.ts`, `assistant-calendar/calendar-fixtures.ts`, `assistant-calendar/panel-fixtures.ts`, `booking/reschedule-fixture.ts`, `change-requests/change-request-fixture.ts`, `dashboard/needs-attention-fixtures.ts`, `follow-ups/follow-up-fixture.ts`, `medical-files/medical-file-fixture.ts`, `odontogram/odontogram-fixture.ts`, `visits-history/patient-visit-fixture.ts`, `visits/staff-visit-fixture.ts`, `whatsapp/whatsapp-test-fixtures.ts` |
+| Harness | `appointments/approval-table-harness.tsx`, `assistant-calendar/panel-harness.tsx` |
+| Pembantu | `hooks/stub-match-media.ts`, `ui/empty-table-expectation.ts` |
+| Data golden | `odontogram/odontogram-geometry.golden.ndjson.gz` |
 
-(semua path relatif ke `resources/js/`). Rujukan pada test, contoh `components/assistant-calendar/panels/walk-in-panel.test.tsx:11–19`, ikut diperbarui saat dipindah.
+Penjaga `resources/js/lib/test-support-imports.test.tsx` menyebut berkas yang melanggar. Ia memeriksa impor statis dan dinamis dari sumber TypeScript lewat alias atau jalur relatif. Di luar `test-support/` dan berkas test, pola nama `*-fixture.ts(x)`, `*-fixtures.ts(x)`, `*-harness.tsx`, `*.golden.*`, `*-expectation.ts`, dan `stub-*.ts` menandai berkas pendukung yang salah tempat.
 
 ### Test kebocoran: satu nilai per asersi
 
@@ -84,7 +86,7 @@ Keputusan: [06-testing.md](06-testing.md) §Keputusan & alasan.
 - `Feature` dengan `assertInertia` memeriksa nama komponen dan props. Pemeriksaan keberadaan berkas halaman sudah dijaga `config/inertia.php` (`testing.ensure_pages_exist` bernilai `true`).
 - `withoutVite()` hanya dipakai test yang menguji props tanpa memerlukan aset build (manifest Vite). Test yang merender halaman penuh membutuhkan hasil `npm run build` (lihat [06-testing.md](06-testing.md) §Cara menjalankan).
 - `component('nama', false)` tidak dipakai untuk halaman yang sudah ada: argumen `false` melemahkan asersi tanpa manfaat.
-- **Keadaan sekarang (belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah)):** `component('…', false)` masih ada di test halaman yang sudah ada, contoh `tests/Feature/Calendar/AssistantCalendarPageTest.php:47,52,64,72`, `tests/Feature/Admin/WhatsappConnectionTest.php:52,83`, `tests/Feature/FollowUps/StaffFollowUpsPropsTest.php:59`, `tests/Feature/MedicalFiles/StaffMedicalFilesPropsTest.php:67`. Pelepasan `false` dikerjakan terpisah.
+- **Keadaan sekarang:** asersi `component()` di test halaman memakai pengaturan baku Inertia untuk memeriksa keberadaan berkas halaman.
 
 ### Status HTTP penolakan: 403 dan 404
 
@@ -131,12 +133,12 @@ Validasi `ids` aksi massal (mis. "Setujui yang dipilih", "Tandai tidak hadir") m
 
 ### Test konfigurasi
 
-Test yang mengubah variabel lingkungan (contoh `tests/Unit/AppNameConfigTest.php`) mengosongkan dan memulihkan ketiga sumber yang dibaca `env()`: `$_ENV`, `$_SERVER`, dan `putenv`, di blok `try/finally`. `Env::getRepository()->clear()` tidak cukup karena variabel dari luar Dotenv (mis. `phpunit.xml`, env job CI) bersifat immutable. Pola ini berlaku pada proses serial dan paralel, termasuk saat memeriksa nama cabang.
+Test yang mengosongkan variabel lingkungan memakai pembantu `withoutEnvironment()` di `tests/Pest.php` (contoh `tests/Unit/AppNameConfigTest.php`, `tests/Unit/DatabaseConnectionConfigTest.php`). Pembantu itu mengosongkan dan memulihkan ketiga sumber yang dibaca `env()`: `$_ENV`, `$_SERVER`, dan `putenv`, di blok `try/finally`. `Env::getRepository()->clear()` tidak cukup karena variabel dari luar Dotenv (mis. `phpunit.xml`, env job CI) bersifat immutable. Pola ini berlaku pada proses serial dan paralel, termasuk saat memeriksa nama cabang.
 
 ### Judul tab dan nama aplikasi
 
-- Judul tab mengikuti nama aplikasi (`APP_NAME`): `resources/js/app.tsx:7–11` memberi judul `"{h1} · {nama aplikasi}"` dari shared prop `name`; judul awal Blade memakai `config('app.name', 'Laravel')` (`resources/views/app.blade.php:24`); nilai bawaan `config/app.php:16` adalah `Klinik Gigi Dr. Edrizal`. Judul tab **tidak** tetap nama klinik: ia mengikuti `APP_NAME`.
-- Cadangan nama `Laravel` pada judul awal Blade bersifat ganda dengan nilai bawaan konfigurasi. **Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md):** menghapus cadangan itu.
+- Inertia memberi judul tab “{h1} · {nama aplikasi}” dari shared prop `name` (`resources/js/app.tsx:7–11`). Judul HTML awal memakai `config('app.name')` (`resources/views/app.blade.php:24`). `tests/Feature/Ui/DocumentTitleTest.php` mengubah nama dalam konfigurasi dan memeriksa isi satu tag `<title>` di halaman Masuk.
+- `tests/Unit/AppNameConfigTest.php` memastikan cadangan nama untuk pengirim email dan Slack sama dengan nama aplikasi. Nilai dan urutan konfigurasi ada di [Lingkungan](07-environments.md#env).
 - **Kelemahan test judul tab:** `tests/Browser/PageTitleTest.php` memakai konstanta `PAGE_TITLE_SUFFIX = 'Klinik Gigi Dr. Edrizal'`, yang kebetulan sama dengan `APP_NAME` di `phpunit.xml`. Bila `APP_NAME` diubah, test gagal bukan karena judul salah. Test juga tidak membuktikan bahwa judul mengikuti konfigurasi (bukan teks tetap). Test baru memakai nilai dari konfigurasi.
 - Test merek memeriksa nama dari konfigurasi, bukan teks yang disalin; aturan teks: [design/05-ux-writing.md](design/05-ux-writing.md). Pembagiannya:
   - merek kerangka publik: `tests/Browser/PublicBrandTest.php` (teks dari `config('app.name')` di baris 56, target sentuh 44/40 px di baris 46, jumlah baris nama paling banyak satu di 390/768/1440 dan dua di 360; header berkas baris 5–8);
@@ -156,12 +158,12 @@ Test yang mengubah variabel lingkungan (contoh `tests/Unit/AppNameConfigTest.php
 ### Vitest
 
 - **Asersi kelas Tailwind** (`toHaveClass`, `className`, `classList`) sah sebagai pengecualian hanya untuk: (a) kelas yang tertulis sebagai harapan di dokumen komponen atau tata letak, dan (b) penjaga token dan kit. Asersi kelas lain tidak otomatis sah dan menunggu [OQ-110](09-open-items.md#oq-110).
-- **Jenis kit (varian atau tone)** `Button`, `Alert`, `Badge`, dan `PaginationLink` diuji lewat atribut `data-variant` dan `data-tone` (Vitest `getAttribute`, Browser `dataset`), bukan kelas warna. Tanda itu adalah varian kit, bukan warna akhir; warna yang ditimpa `className` pemakai tidak terbaca darinya. Pemetaan jenis → token diuji hanya oleh test kit (`resources/js/components/ui/*.test.tsx`, contoh `button.test.tsx`). Daftar atribut: [design/04-components/README.md](design/04-components/README.md).
+- **Jenis kit (varian atau tone)** `Button`, `Alert` dan `Badge` diuji lewat atribut `data-variant` dan `data-tone` (Vitest `getAttribute`, Browser `dataset`), bukan kelas warna. Tanda itu adalah varian kit, bukan warna akhir; warna yang ditimpa `className` pemakai tidak terbaca darinya. Pemetaan jenis → token diuji hanya oleh test kit (`resources/js/components/ui/*.test.tsx`, contoh `button.test.tsx`). Daftar atribut: [design/04-components/README.md](design/04-components/README.md).
 - **Tooltip Radix dan `ExpandableText` di jsdom:** stub `ResizeObserver` (`vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })`) dan palsukan `scrollHeight` dan `clientHeight` (tombol "Tampilkan selengkapnya" hanya muncul bila teks terpotong); contoh `resources/js/components/expandable-text.test.tsx` dan `resources/js/components/branches/branch-sheet.test.tsx`.
-- **`window.matchMedia`:** test jsdom yang merender komponen berhook `useIsPhone` (mis. toolbar Data Table) memasang stub di `beforeAll`: `stubMatchMedia()` dari `resources/js/hooks/stub-match-media.ts` (tidak menimpa `matchMedia` yang ada; `matches` bawaan false = layar ≥ 768 px). Test yang butuh ponsel memasang `vi.stubGlobal('matchMedia', …)` sendiri per test.
+- **`window.matchMedia`:** test jsdom yang merender komponen berhook `useIsPhone` (mis. toolbar Data Table) memasang stub di `beforeAll`: `stubMatchMedia()` dari `resources/js/test-support/hooks/stub-match-media.ts` (tidak menimpa `matchMedia` yang ada; `matches` bawaan false = layar ≥ 768 px). Test yang butuh ponsel memasang `vi.stubGlobal('matchMedia', …)` sendiri per test.
 - **Pola `*.test.tsx`:** test fungsi murni baru pun bernama `.test.tsx` karena `include` di `vite.config.ts`.
 - **Karakterisasi dan penjaga bertemu `vite.config.ts`:** penjaga lintas berkas ada di `resources/js/lib/` (lihat Penjaga otomatis).
-- **Test komponen kosong tabel:** `resources/js/components/ui/empty-table-expectation.ts` memeriksa bentuk tabel kosong (tabel tetap ada, judul semua kolom, satu baris isi dengan `colSpan` = jumlah kolom) dan dipakai test tabel admin dan laporan; perilaku: [design/04-components/README.md](design/04-components/README.md). Cakupan per tabel ada di `tests.md` domain pemilik tabel (user, cabang, dokter: [02](domains/02-access-organization/tests.md); jadwal: [03](domains/03-schedule-sessions/tests.md); laporan: [10](domains/10-reports-audit/tests.md); teks persetujuan: [11](domains/11-admin-settings/tests.md); kondisi gigi: [07](domains/07-odontogram/tests.md); pengiriman WhatsApp: [12](domains/12-whatsapp-service/tests.md)).
+- **Test komponen kosong tabel:** `resources/js/test-support/ui/empty-table-expectation.ts` memeriksa bentuk tabel kosong (tabel tetap ada, judul semua kolom, satu baris isi dengan `colSpan` = jumlah kolom) dan dipakai test tabel admin dan laporan; perilaku: [design/04-components/README.md](design/04-components/README.md). Cakupan per tabel ada di `tests.md` domain pemilik tabel (user, cabang, dokter: [02](domains/02-access-organization/tests.md); jadwal: [03](domains/03-schedule-sessions/tests.md); laporan: [10](domains/10-reports-audit/tests.md); teks persetujuan: [11](domains/11-admin-settings/tests.md); kondisi gigi: [07](domains/07-odontogram/tests.md); pengiriman WhatsApp: [12](domains/12-whatsapp-service/tests.md)).
 - **Test per halaman:** `*.test.tsx` di samping halaman memeriksa judul, kolom, kalimat kosong, badge, dan atribut dengan props sebagai masukan.
 
 #### Vitest Data Table
@@ -178,17 +180,17 @@ Penjaga yang memindai sumber dan menggagalkan CI saat aturan dilanggar:
 
 | Penjaga | Menjaga |
 |---|---|
+| `resources/js/lib/test-support-imports.test.tsx` | kode aplikasi tidak mengimpor `test-support/` dan berkas pendukung berada di folder tersebut |
 | `resources/js/lib/design-tokens.test.tsx` | nilai token tema `app.css`, `app.css` mengimpor `odontogram.css`, satu nama per nilai, tanpa warna mentah di luar definisi token, tiap `var(--x)` terdefinisi |
 | `resources/js/lib/kit-adoption-jalur-a.test.tsx`, `kit-adoption-jalur-f2a.test.tsx` | berkas sumber dipindai: tanpa `<label>`, `<button>`, `<table>` native di luar pengecualian, tanpa kartu manual, tanpa `text-white`, `rounded-xl`, atau hex |
 | `resources/js/lib/kit-adoption-isian-tanggal-jam.test.tsx` | seluruh sumber `resources/js` dipindai: tanpa `type="date"`, `"datetime-local"`, atau `"time"` di mana pun, termasuk `date-field.tsx` dan `time-input.tsx`; `ui/calendar` hanya diimpor `single-date-calendar.tsx`, `date-range-filter.tsx`, dan `assistant-calendar/calendar-date-title.tsx` |
 | `resources/js/lib/data-table-adoption.test.tsx` | tiap daftar di konstanta `AREAS` memakai `<DataTable`; tanpa elemen tabel native dan tanpa `ui/table` di luar `UI_TABLE_USERS`; tanpa `SearchField` langsung; `ui/pagination` hanya diimpor `data-table-pagination.tsx` (`PAGINATION_PRIMITIVE_USERS`); halaman dengan satu paginator untuk dua tabel di `SHARED_PAGINATOR_FILES` |
 | `resources/js/components/data-table/data-table-source.test.tsx` | berkas bar atas bersama (`search-field`, `date-range-filter`, `date-picker-filter`, `date-filter-popover`, `ui/calendar`, `ui/popover`) dan berkas `data-table`: tanpa hex/`rgb(`/`hsl(`/`oklch(`, tanpa kelas varian gelap, tanpa nilai arbitrer `[…px]`, `[…rem]`, `[calc(…)]`, `[…vw]` |
 | `resources/js/components/odontogram/arch-layout.test.tsx`, `odontogram-panel-tokens.test.tsx` | nilai berpasangan TypeScript ↔ CSS (`resources/css/odontogram.css`) dan token tata letak odontogram; tanpa ukuran arbitrer pada kelas |
-| `resources/js/components/assistant-calendar/calendar-source.test.tsx` | token kalender; memindai berkas langsung di folder kalender dan `pages/staff/assistant-dashboard.tsx` |
+| `resources/js/components/assistant-calendar/calendar-source.test.tsx` | token kalender; memindai folder kalender beserta subfoldernya (termasuk `panels/`) dan `pages/staff/assistant-dashboard.tsx` |
 
 - Penjaga ada di `resources/js/lib/` atau di samping komponen karena `vite.config.ts` hanya memuat `resources/js/**/*.test.tsx`. Nama `kit-adoption-jalur-*` mengandung kata proses ("jalur"); aturan penjaganya yang dibawa.
-- **Belum diterapkan di kode; pekerjaan terpisah, lihat [09-open-items.md](09-open-items.md):** penjaga token kalender belum memindai folder `panels/` (rekursif); grid arbitrer di `walk-in-panel.tsx:141` diperbaiki bersama perluasan itu; cek 390/768/1440. Pemilik: [08-assistant-calendar/tests.md](domains/08-assistant-calendar/tests.md).
-- Primitif paginasi kit yang tidak punya pemakai dan test khususnya akan dicopot setelah cakupan diverifikasi (pekerjaan terpisah); varian kit yang terbukti tak terpakai juga (daftar di [design/04-components/README.md](design/04-components/README.md)).
+- Primitif `Pagination` diuji untuk nama navigasi dan penerusan atribut. Ukuran dan fokus tombol paginasi Data Table dijaga `data-table-pagination.test.tsx` dan `tests/Browser/DataTableBottomBarTest.php`.
 - Pemeriksaan font dan token: `design-tokens.test.tsx` menjaga kontrak import font dan digit tabular; pemetaan token CSS tema dan token kalender dijaga test di atas; nilai: [design/02-design-tokens.md](design/02-design-tokens.md) (tema) dan [design/02-design-tokens-ukuran.md](design/02-design-tokens-ukuran.md) §7.4 Token dan skala kalender sesi asisten. Pemuatan font (hosting sendiri, `swap`, preload subset latin): test preload `tests/Feature/Ui/FontPreloadTest.php`; pengukuran tata letak menunggu huruf siap (lihat [06-testing-pola-browser.md](06-testing-pola-browser.md) §Penantian: tanpa jeda tetap, butir Font).
 
 #### Pemeriksaan aksesibilitas

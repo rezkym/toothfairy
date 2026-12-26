@@ -64,7 +64,7 @@ it('FILE-02, D-185: visits/show mengirim files kunjungan itu terbaru dulu dengan
     ($this->makeFile)(($this->makeVisit)(), 'Kunjungan Lain', '2036-01-03 01:00:00');
 
     $props = $this->actingAs($this->owner)->get('/staff/visits/'.$this->visit->id)->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('staff/visits/show', false)
+        ->assertInertia(fn (Assert $page) => $page->component('staff/visits/show')
             ->where('files', [($this->item)($new, 'Asisten Pengunggah', true), ($this->item)($old, 'Dokter Pengunggah')])
             ->where('can_manage_files', true))->inertiaProps();
     expect(array_keys($props['files'][0]))->toBe(['id', 'name', 'size', 'mime_type', 'created_at', 'uploaded_by_name', 'visible_to_patient', 'download_url']);
