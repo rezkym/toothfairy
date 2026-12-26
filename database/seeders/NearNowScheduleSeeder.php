@@ -211,7 +211,7 @@ class NearNowScheduleSeeder extends Seeder
         foreach ($practices as $index => [$doctor, $branch]) {
             $active = Appointment::query()->with('patient')->where('status', AppointmentStatus::InService)
                 ->whereHas('session', fn ($query) => $query->where('doctor_id', $doctor->id))->first();
-            $busy[$index] = $active !== null;
+            $busy[$index] = $active;
             if ($active !== null) {
                 $this->command?->warn("{$doctor->display_name}: {$active->patient->name} masih Sedang Diperiksa. Tandai Selesai dahulu.");
             }

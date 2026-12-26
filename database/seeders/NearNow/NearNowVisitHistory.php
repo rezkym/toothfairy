@@ -66,7 +66,7 @@ class NearNowVisitHistory
             if ($session === null) {
                 continue;
             }
-            $patient = $this->available->pick($patients, $patientOffset + $existingVisits + $visits, $session, true);
+            $patient = $this->available->pick($patients, $patientOffset + $existingVisits + $visits, $session, AppointmentStatus::Completed);
             if ($patient === null) {
                 $skipped++;
 
@@ -116,7 +116,7 @@ class NearNowVisitHistory
                 if ($session === null) {
                     continue;
                 }
-                $patient = $this->available->pick($patients, $offset, $session, false);
+                $patient = $this->available->pick($patients, $offset, $session, AppointmentStatus::NoShow);
                 if ($patient === null) {
                     return null;
                 }

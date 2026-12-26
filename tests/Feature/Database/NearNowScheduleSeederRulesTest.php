@@ -247,8 +247,8 @@ it('PK-57 langkah riwayat tanpa pasien bebas dilaporkan', function () {
     ruleDoctor(Branch::factory()->withOpeningHours()->create(['name' => 'Melati']));
     $picker = app(NearNowAvailablePatient::class);
     $this->mock(NearNowAvailablePatient::class)->shouldReceive('pick')
-        ->andReturnUsing(fn (array $patients, int $offset, AppointmentSession $session, bool $call): ?Patient => $session->ends_at->isPast()
-            ? null : $picker->pick($patients, $offset, $session, $call));
+        ->andReturnUsing(fn (array $patients, int $offset, AppointmentSession $session, AppointmentStatus $target): ?Patient => $session->ends_at->isPast()
+            ? null : $picker->pick($patients, $offset, $session, $target));
 
     expect(ruleRun('2026-11-16 23:40'))->toContain('langkah riwayat dilewati karena tidak ada pasien bebas');
 });

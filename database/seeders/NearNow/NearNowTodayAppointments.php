@@ -41,7 +41,7 @@ class NearNowTodayAppointments
     ) {}
 
     /** @return array{int,int,int} Hari ini, titipan, langkah tanpa pasien. */
-    public function seed(Doctor $doctor, Branch $branch, User $accountOwner, bool $busy): array
+    public function seed(Doctor $doctor, Branch $branch, User $accountOwner, ?Appointment $active): array
     {
         $today = ClinicClock::toBranchTimezone(now('UTC'), $branch->timezone)->startOfDay();
         if ($this->alreadySeeded($doctor, $today)) {
@@ -54,7 +54,7 @@ class NearNowTodayAppointments
         $offlineIndex = $doctor->id * $this->stepsPerDoctor(AppointmentSource::Offline);
         $onlineIndex = $doctor->id * $this->stepsPerDoctor(AppointmentSource::Online);
         $created = $later = $skipped = 0;
-        $beforeOpening = $this->hours->forDate($branch, $today)->startsAtUtc?->isFuture() === true;
+        $opensAt = $this->hours->forDate($branch, $today)->startsAtUtc;
         $sessions = $this->emptySessions($doctor, $branch, $today, $today->addDay());
         $future = $this->emptySessions($doctor, $branch, $today->addDay(), $today->addDays(NearNowScheduleSeeder::WEEK_DAYS_AHEAD + 1));
 
@@ -68,16 +68,16 @@ class NearNowTodayAppointments
                 continue;
             }
             foreach ($steps as [$source, $target]) {
-                $status = $this->target($target, $beforeOpening, $busy);
+                $status = $this->target($target, $opensAt, $active);
                 $patient = $source === AppointmentSource::Online
-                    ? $this->available->pick($online, $onlineIndex++, $session, false)
-                    : $this->available->pick($offline, $offlineIndex++, $session, $status === AppointmentStatus::InService);
+                    ? $this->available->pick($online, $onlineIndex++, $session, $status)
+                    : $this->available->pick($offline, $offlineIndex++, $session, $status);
                 if ($patient === null) {
                     $skipped++;
 
                     continue;
                 }
-                $this->book($patient, $session, $source, $status, $actor);
+                $this->book($patient, $session, $status, $actor);
                 $deferred ? $later++ : $created++;
             }
         }
@@ -85,18 +85,18 @@ class NearNowTodayAppointments
         return [$created, $later, $skipped];
     }
 
-    private function target(AppointmentStatus $status, bool $beforeOpening, bool $busy): AppointmentStatus
+    private function target(AppointmentStatus $status, ?CarbonImmutable $opensAt, ?Appointment $active): AppointmentStatus
     {
-        if ($beforeOpening && in_array($status, [AppointmentStatus::Waiting, AppointmentStatus::InService], true)) {
+        if ($opensAt?->isFuture() && in_array($status, [AppointmentStatus::Waiting, AppointmentStatus::InService], true)) {
             return AppointmentStatus::Registered;
         }
 
-        return $busy && $status === AppointmentStatus::InService ? AppointmentStatus::Waiting : $status;
+        return $active !== null && $status === AppointmentStatus::InService ? AppointmentStatus::Waiting : $status;
     }
 
-    private function book(Patient $patient, AppointmentSession $session, AppointmentSource $source, AppointmentStatus $status, User $actor): void
+    private function book(Patient $patient, AppointmentSession $session, AppointmentStatus $status, User $actor): void
     {
-        if ($source === AppointmentSource::Online) {
+        if ($patient->account_user_id !== null) {
             $appointment = $this->flow->submitOnline($patient, $session);
             if ($status !== AppointmentStatus::PendingApproval) {
                 $this->flow->approve($appointment, $actor);

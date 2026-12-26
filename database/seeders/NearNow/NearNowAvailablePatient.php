@@ -14,12 +14,13 @@ class NearNowAvailablePatient
     public function __construct(private readonly EnsureNoOverlappingAppointment $overlap) {}
 
     /** @param array<int, Patient> $patients */
-    public function pick(array $patients, int $offset, AppointmentSession $session, bool $call): ?Patient
+    public function pick(array $patients, int $offset, AppointmentSession $session, AppointmentStatus $target): ?Patient
     {
         // Pemilihan tanpa kunci ini mengasumsikan seeder berjalan sendiri. Action pendaftaran tetap memutuskan.
         for ($step = 0; $step < count($patients); $step++) {
             $patient = $patients[($offset + $step) % count($patients)];
-            if ($call && Appointment::query()->where('patient_id', $patient->id)->where('status', AppointmentStatus::InService)->exists()) {
+            if (in_array($target, [AppointmentStatus::InService, AppointmentStatus::Completed], true)
+                && Appointment::query()->where('patient_id', $patient->id)->where('status', AppointmentStatus::InService)->exists()) {
                 continue;
             }
             try {
