@@ -59,7 +59,7 @@ Action pembuat notifikasi (setiap Action bisnis yang memanggil `notify()`) milik
 
 ### 5.1 `NotificationResource` (item panel)
 
-Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/NotificationResource.php:29-39`). Isi `data` mentah, ID akun, nomor HP, dan atribut klinis tidak pernah dikirim.
+Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/NotificationResource.php:32-42`). Isi `data` mentah, ID akun, nomor HP, dan atribut klinis tidak pernah dikirim.
 
 | Field | Tipe | Isi |
 |---|---|---|
@@ -72,7 +72,7 @@ Tepat enam field, dibentuk dari `DatabaseNotification` (`app/Http/Resources/Noti
 
 ### 5.2 Tujuan klik (`url`)
 
-Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` dan tidak memuat objek per baris (`NotificationResource.php:42-106`).
+Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` dan tidak memuat objek per baris (`NotificationResource.php:44-84`).
 
 | Kelas | Tujuan | Syarat |
 |---|---|---|
@@ -81,10 +81,10 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 | `FollowUpScheduled` | `patient.follow-ups.index` (`/follow-ups`) | pengguna ber-role `patient` dan berizin `appointments.book-own`; selain itu `null` |
 | `DelegationRequestSubmitted`, `DelegationRequestReviewed` | `staff.delegations.index` dengan `tab=permintaan` (`/staff/delegations?tab=permintaan`) | pengguna lolos `viewAny` pada `MedicalEditDelegation`; selain itu `null` |
 | `MedicalChangeRequestSubmitted`, `MedicalChangeRequestReviewed` | `staff.change-requests.index` (`/staff/change-requests`) | pengguna lolos `viewAny` pada `MedicalChangeRequest`; selain itu `null` |
-| `WhatsappConnectionProblem`, `WhatsappConnectionRestored` | `admin.whatsapp.show` (`/admin/whatsapp`) | pengguna lolos `view-whatsapp`, selain itu `null` |
+| `WhatsappConnectionProblem`, `WhatsappConnectionRestored`, `WhatsappServiceProblem`, `WhatsappServiceRestored` | `admin.whatsapp.show` (`/admin/whatsapp`) | pengguna lolos `view-whatsapp`, selain itu `null` |
 | `ManualPasswordResetIssued` dan kelas lain | `null` | klik hanya menandai dibaca |
 
-- Hasil pemeriksaan `viewAny` (delegasi, perubahan medis) disimpan pada atribut `Request` per pengguna selama satu request, sehingga satu panel berisi banyak notifikasi tidak memicu query izin per baris (`NotificationResource.php:81-106`).
+- Hasil pemeriksaan `viewAny` (delegasi, perubahan medis) disimpan pada atribut `Request` per pengguna selama satu request, sehingga satu panel berisi banyak notifikasi tidak memicu query izin per baris (`NotificationResource.php:86-111`).
 - Tujuan `staff.delegations.index` membuka tab "Permintaan" halaman delegasi; tab dan halamannya dimiliki [06-clinical-records/ui.md](../06-clinical-records/ui.md).
 
 ### 5.3 Prop opsional `notifications`
@@ -111,7 +111,7 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 ### 6.1 Pola pengiriman notifikasi in-app (semua kelas)
 
 - Saluran `database` saja (`via()` mengembalikan `['database']` di semua kelas `app/Notifications/*.php`). Tidak ada `ShouldQueue`, tidak ada job; pengiriman sinkron.
-- Setiap Action membuat objek notifikasi di dalam transaksi (isi dibekukan di konstruktor), lalu memanggil `DB::afterCommit(fn () => $penerima->notify($notifikasi))`. Pengiriman menunggu commit transaksi terluar dan dibuang bila rollback. **Pengecualian:** lonceng gagal kirim, lonceng sambungan bermasalah, dan lonceng sambungan pulih ditulis langsung di dalam transaksi yang menyimpan tandanya (§6.4); ketiga kelasnya bukan `ShouldQueue` dan hanya berkanal `database` pada koneksi yang sama, sehingga barisnya ikut batal bila transaksi batal. Pola test: [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3 (diacu dari [tests.md](tests.md) §3).
+- Setiap Action membuat objek notifikasi di dalam transaksi (isi dibekukan di konstruktor), lalu memanggil `DB::afterCommit(fn () => $penerima->notify($notifikasi))`. Pengiriman menunggu commit transaksi terluar dan dibuang bila rollback. **Pengecualian:** lonceng gagal kirim serta lonceng gangguan dan pemulihan sambungan nomor dan layanan WhatsApp ditulis langsung di dalam transaksi yang menyimpan tandanya (§6.4); kelima kelasnya bukan `ShouldQueue` dan hanya berkanal `database` pada koneksi yang sama, sehingga barisnya ikut batal bila transaksi batal. Pola test: [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3 (diacu dari [tests.md](tests.md) §3).
 - Notifikasi pendaftaran dikirim ke `appointment.patient.accountUser` saat keputusan (pemilik akun, termasuk untuk pasien anggota keluarga dan pendaftaran buatan petugas). Satu notifikasi per pendaftaran, sehingga dua pasien satu akun menerima dua notifikasi dengan nama pasien masing-masing. Pasien tanpa akun tidak menerima notifikasi in-app dan tidak ada penerima pengganti.
 - Notifikasi tidak memuat isi klinis ([data.md](data.md) §2).
 - Notifikasi tidak memunculkan toast; hanya titik dan jumlah pada lonceng ([ui.md](ui.md) §3).
@@ -136,6 +136,8 @@ Dihitung server dari `type` dan izin pengguna; tidak pernah diambil dari `data` 
 | `AppointmentWhatsappFailed` | Pemberitahuan WhatsApp gagal final, termasuk karena galat job; tidak untuk pesan yang ditutup karena kabarnya sudah tidak berlaku (§6.4) | Petugas yang menekan "Kirim" bila masih berhak, selain itu dan untuk kiriman otomatis, dokter sesi dan asisten dengan penugasan aktif untuk pasangan dokter dan cabang itu (§6.4) | `appointments.whatsapp_failed_notification` (`lang/id/appointments.php:15`) "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien." | `App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed` (`app/Actions/Whatsapp/NotifyAppointmentWhatsappFailed.php:22-36`) |
 | `WhatsappConnectionProblem` | Gangguan lebih dari 3 menit | Pengelola nomor (§6.4) | `whatsapp-connection-alerts.main_problem` / `branch_problem` (`lang/id/whatsapp-connection-alerts.php:5-6`): "WhatsApp :utama terputus sejak :jam. Kode OTP tidak terkirim. Buka halaman WhatsApp." / "WhatsApp :cabang terputus sejak :jam. Pemberitahuan cabang tidak terkirim. Buka halaman WhatsApp." | `CheckWhatsappConnections` |
 | `WhatsappConnectionRestored` | Pulih setelah peringatan | Penerima awal yang masih ada | `whatsapp-connection-alerts.main_restored` / `branch_restored` (`lang/id/whatsapp-connection-alerts.php:7-8`): "WhatsApp :utama tersambung kembali." / "WhatsApp :cabang tersambung kembali." | `CheckWhatsappConnections` |
+| `WhatsappServiceProblem` | Layanan tidak menjawab, sesuai [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md#415-pemantauan-dan-peringatan) §4.15 | Superadmin dan Admin cabang berakun aktif yang lolos `view-whatsapp` (§6.4) | `whatsapp-connection-alerts.service_problem` (`lang/id/whatsapp-connection-alerts.php:9`): "Layanan WhatsApp tidak menjawab sejak :jam. Kode OTP dan pemberitahuan tidak terkirim." | `RecordWhatsappServiceOutage` |
+| `WhatsappServiceRestored` | Layanan kembali menjawab, sesuai [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md#415-pemantauan-dan-peringatan) §4.15 | Penerima awal yang akunnya masih ada, aktif, dan lolos `view-whatsapp` (§6.4) | `whatsapp-connection-alerts.service_restored` (`lang/id/whatsapp-connection-alerts.php:10`): "Layanan WhatsApp sudah berjalan kembali." | `CloseWhatsappServiceOutage` |
 
 Keterangan tambahan per kelas:
 
@@ -179,7 +181,7 @@ Keterangan tambahan per kelas:
 - Pemeriksaan sambungan WhatsApp berjalan tiap menit (`routes/console.php:16`, §6.5).
 - Tidak ada pemberitahuan keterlambatan: `app/Actions/Queue/MarkLateAppointments.php` tidak memanggil `notify()`; penandaan Terlambat berjalan tiap menit (`routes/console.php:10`) dan tidak mengirim pesan.
 
-### 6.4 Notifikasi lonceng untuk kegagalan kirim dan sambungan WhatsApp
+### 6.4 Notifikasi lonceng untuk kegagalan kirim, sambungan, dan layanan WhatsApp
 
 **Lonceng gagal kirim.** Kelas `App\Notifications\AppointmentWhatsappFailed` (kanal `database`; `data` dibekukan di konstruktor: `appointment_id`, `patient_name`, `message` dari `appointments.whatsapp_failed_notification`). Tautan: `staff.appointments.show` lewat `NotificationResource` (kelas ini masuk daftar kelas pendaftaran yang sama dengan lainnya, §5.2).
 
@@ -192,8 +194,11 @@ Jalur tunggal `App\Actions\Whatsapp\NotifyAppointmentWhatsappFailed`: transaksi 
 | Gagal kirim pemberitahuan | Pemberitahuan WhatsApp gagal final, termasuk karena galat job | Petugas yang menekan "Kirim" di pop-up bila masih berhak; selain itu dan untuk kiriman otomatis sistem: dokter dan asisten praktik itu di cabang itu | "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien." |
 | Sambungan bermasalah | Sambungan satu sesi WhatsApp bermasalah lebih dari 3 menit berturut-turut; satu notifikasi per kejadian | Nomor utama: semua Superadmin. Nomor cabang: Admin cabang itu dan semua Superadmin | "WhatsApp <nomor utama / Cabang X> terputus sejak <jam>. <Kode OTP / Pemberitahuan cabang> tidak terkirim. Buka halaman WhatsApp." |
 | Sambungan pulih | Sambungan yang sempat bermasalah tersambung kembali; satu notifikasi | Penerima yang sama dengan baris di atasnya | "WhatsApp <…> tersambung kembali." |
+| Gangguan layanan | [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md#415-pemantauan-dan-peringatan) §4.15 | Superadmin dan Admin cabang berakun aktif yang lolos `view-whatsapp` | "Layanan WhatsApp tidak menjawab sejak :jam. Kode OTP dan pemberitahuan tidak terkirim." |
+| Pemulihan layanan | [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md#415-pemantauan-dan-peringatan) §4.15 | Penerima awal yang akunnya masih ada, aktif, dan lolos `view-whatsapp` | "Layanan WhatsApp sudah berjalan kembali." |
 
-- `CheckWhatsappConnections` membaca status tiap menit ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6). Kedua kelas sambungan (§6.2) membekukan `message` saat dibuat dan ditulis lewat kanal `database` langsung di dalam transaksi yang menyimpan tandanya: peringatan (`alerted_at` dan `recipient_ids`) dan pemulihan (baris peringatan dihapus) tersimpan atau batal bersama lonceng. Satu transaksi per sesi (nomor utama dan tiap cabang): bila penulisan satu sesi gagal, sesi itu batal seluruhnya (dicoba lagi pada menit berikutnya), galatnya dicatat `Log::warning('whatsapp.connection_alert_failed', ['session' => <kunci sesi>, 'error' => <kelas galat>])` tanpa nomor, nama, atau isi, sesi lain tetap diproses, dan sesudah semua sesi diproses perintah melempar ulang galat pertama supaya scheduler dan log melihatnya. ID penerima disimpan saat peringatan; saat pulih, `restore()` memuat akun penerima awal yang masih ada, menyaring yang `account_status`-nya aktif, lalu yang lolos gate yang sama dengan penentuan penerima peringatan (`manage-whatsapp-main` untuk nomor utama, `manage-whatsapp-branch` untuk cabang itu) pada saat pulih. Orang yang baru berhak sesudah peringatan tidak ikut. Tanpa penerima tersisa, tidak ada lonceng dan tidak ada galat, dan baris peringatan tetap dihapus dalam transaksi yang sama. Penentuan penerima lonceng masalah tidak diubah (ia tidak memeriksa `account_status`).
+- `CheckWhatsappConnections` membaca status tiap menit ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6). Kedua kelas sambungan (§6.2) membekukan `message` saat dibuat dan ditulis lewat kanal `database` langsung di dalam transaksi yang menyimpan tandanya: peringatan (`alerted_at` dan `recipient_ids`) dan pemulihan (baris peringatan dihapus) tersimpan atau batal bersama lonceng. Satu transaksi per sesi (nomor utama dan tiap cabang): bila penulisan satu sesi gagal, sesi itu batal seluruhnya (dicoba lagi pada menit berikutnya), galatnya dicatat `Log::warning('whatsapp.connection_alert_failed', ['session' => <kunci sesi>, 'error' => <kelas galat>])` tanpa nomor, nama, atau isi, sesi lain tetap diproses, dan sesudah semua sesi diproses perintah melempar ulang galat pertama supaya scheduler dan log melihatnya. ID penerima disimpan saat peringatan; saat pulih, `restore()` memuat akun penerima awal yang masih ada, menyaring yang `account_status`-nya aktif, lalu yang lolos gate yang sama dengan penentuan penerima peringatan (`manage-whatsapp-main` untuk nomor utama, `manage-whatsapp-branch` untuk cabang itu) pada saat pulih. Orang yang baru berhak sesudah peringatan tidak ikut. Tanpa penerima tersisa, tidak ada lonceng dan tidak ada galat, dan baris peringatan tetap dihapus dalam transaksi yang sama. Penentuan penerima lonceng masalah sambungan nomor tidak memeriksa `account_status`.
+- `RecordWhatsappServiceOutage` dan `CloseWhatsappServiceOutage` masing-masing memakai satu transaksi yang mengunci baris `service`. Lonceng hanya menyimpan `message` yang dibekukan di konstruktor. Saat peringatan, Action menyimpan penerima di `recipient_ids` dan hanya mengirim ke akun aktif yang lolos `view-whatsapp`; saat pulih Action memakai ID penerima awal dan memeriksa ulang keberadaan akun, status aktif, dan hak tersebut. Lonceng ditulis di transaksi yang sama dengan tandanya. Galat membatalkan transaksi, dicatat, lalu dilempar ([12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §6).
 - Payload tidak memuat nomor lengkap, isi pesan, atau kode OTP.
 
 ### 6.5 Scheduler dan command terkait
@@ -286,6 +291,7 @@ Teks pendukung (disetujui):
 | "Alasan ini ikut dikirim ke WhatsApp pasien. Jangan tulis keluhan atau hal medis." | Petunjuk di bawah kolom Alasan, hanya bila pesan akan dikirim ([ui.md](ui.md) §4) |
 | "Pesan WhatsApp ke :nama gagal terkirim. Silakan hubungi pasien." | Notifikasi lonceng gagal kirim (§6.4) |
 | "WhatsApp <nomor utama / Cabang X> terputus sejak <jam>. <Kode OTP / Pemberitahuan cabang> tidak terkirim. Buka halaman WhatsApp." dan "WhatsApp <…> tersambung kembali." | Notifikasi lonceng sambungan (§6.4) |
+| "Layanan WhatsApp tidak menjawab sejak :jam. Kode OTP dan pemberitahuan tidak terkirim." dan "Layanan WhatsApp sudah berjalan kembali." | Notifikasi lonceng layanan (§6.4) |
 
 Teks persetujuan data (consent) tidak diubah oleh fitur ini; dampak privasinya dicatat di [04-security-privacy.md](../../04-security-privacy.md) §Privasi.
 
@@ -297,11 +303,11 @@ Teks persetujuan data (consent) tidak diubah oleh fitur ini; dampak privasinya d
 | Controller polling jumlah | `app/Http/Controllers/Polling/NotificationCountController.php` |
 | Action | `app/Actions/Notifications/MarkNotificationAsRead.php`, `app/Actions/Notifications/MarkAllNotificationsAsRead.php` |
 | Resource | `app/Http/Resources/NotificationResource.php`, `app/Http/Resources/NotificationUnreadCountResource.php` |
-| Kelas Notification | `app/Notifications/` (16 kelas, §6.2) |
+| Kelas Notification | `app/Notifications/` (18 kelas, §6.2) |
 | Prop opsional | `app/Http/Middleware/HandleInertiaRequests.php:56-58` |
 | Middleware polling | `app/Http/Middleware/KeepFlashDataOnPolling.php`; limiter `app/Providers/AppServiceProvider.php:43-47` |
 | Route | `routes/web.php:57-58`, `routes/polling.php:18-19` |
 | Konfigurasi | `config/clinic.php:74` (`notification_panel_limit` = 20), `config/clinic.php:76` (`polling_requests_per_minute` = 120) |
 | Teks notifikasi | `lang/id/appointments.php`, `lang/id/sessions.php`, `lang/id/follow-ups.php`, `lang/id/delegations.php`, `lang/id/medical-records.php`, `lang/id/manual-reset.php`, `lang/id/whatsapp-connection-alerts.php`, `lang/id/whatsapp-notifications.php` (teks pesan WhatsApp pemberitahuan, bukan notifikasi in-app) |
-| Pemicu (pemanggil `notify()` atau `Notification::send()`) | `app/Actions/Appointments/{ApproveAppointment,RejectAppointment,CancelAppointment,CancelSessionAppointments,CancelUndecidedAppointments,RescheduleAppointment}.php`, `app/Actions/Schedules/SaveSession.php`, `app/Actions/MedicalRecords/{SaveFollowUp,RequestMedicalRecordChange,ApproveMedicalChangeRequest,RejectMedicalChangeRequest}.php`, `app/Actions/Assistants/{RequestMedicalEditDelegation,ApproveMedicalEditDelegationRequest,RejectMedicalEditDelegationRequest}.php`, `app/Actions/Auth/IssueManualPasswordReset.php`, `app/Actions/Whatsapp/CheckWhatsappConnections.php` |
+| Pemicu (pemanggil `notify()` atau `Notification::send()`) | `app/Actions/Appointments/{ApproveAppointment,RejectAppointment,CancelAppointment,CancelSessionAppointments,CancelUndecidedAppointments,RescheduleAppointment}.php`, `app/Actions/Schedules/SaveSession.php`, `app/Actions/MedicalRecords/{SaveFollowUp,RequestMedicalRecordChange,ApproveMedicalChangeRequest,RejectMedicalChangeRequest}.php`, `app/Actions/Assistants/{RequestMedicalEditDelegation,ApproveMedicalEditDelegationRequest,RejectMedicalEditDelegationRequest}.php`, `app/Actions/Auth/IssueManualPasswordReset.php`, `app/Actions/Whatsapp/{CheckWhatsappConnections,RecordWhatsappServiceOutage,CloseWhatsappServiceOutage}.php` |
 | WhatsApp (OTP dan pemberitahuan) | `app/Integrations/WhatsappServiceClient.php`, `app/Actions/Otp/RequestPasswordResetOtp.php`, `app/Jobs/SendAppointmentWhatsapp.php`, `app/Actions/Whatsapp/NotifyAppointmentWhatsappFailed.php` (lonceng gagal final, §6.4), `whatsapp-service/src/server.ts` |

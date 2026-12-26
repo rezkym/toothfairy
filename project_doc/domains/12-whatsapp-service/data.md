@@ -38,13 +38,13 @@ Pembaca data: `app/Actions/Admin/ListWhatsappDeliveries.php` (daftar admin hanya
 
 ### A. Keadaan sekarang: `whatsapp_connection_alerts`
 
-Tabel Laravel ini menyimpan keadaan teknis sementara, tanpa data medis atau riwayat. Migrasi `2026_12_19_600000_create_whatsapp_connection_alerts_table.php`, model `WhatsappConnectionAlert`. Action `CheckWhatsappConnections` membuat, memperbarui dan menghapus baris.
+Tabel Laravel ini menyimpan keadaan teknis sementara, tanpa data medis atau riwayat. Migrasi `2026_12_19_600000_create_whatsapp_connection_alerts_table.php`, model `WhatsappConnectionAlert`. Action `CheckWhatsappConnections` membuat, memperbarui, dan menghapus kejadian nomor. `RecordWhatsappServiceOutage` membuat dan memperbarui kejadian layanan. `CloseWhatsappServiceOutage` menghapusnya saat layanan pulih.
 
 | Kolom | Tipe | Makna |
 |---|---|---|
 | `id` | bigint unsigned, PK | ID kejadian |
-| `session_key` | varchar(32), unik | `main` atau `branch:<id>` |
-| `problem_since` | timestamp wajib | Pemeriksaan pertama yang melihat gangguan, UTC |
+| `session_key` | varchar(32), unik | `main` untuk nomor utama, `branch:<id>` untuk nomor cabang, atau `service` untuk layanan |
+| `problem_since` | timestamp wajib | Untuk nomor, waktu pemeriksaan pertama yang melihat gangguan. Untuk layanan, waktu pemeriksaan pertama yang mengalami galat pembacaan sesuai [spec.md](spec.md) §4.15. Keduanya UTC. |
 | `alerted_at` | timestamp nullable | Waktu peringatan, UTC |
 | `recipient_ids` | JSON nullable | Daftar ID penerima peringatan untuk pemulihan |
 | `created_at`, `updated_at` | timestamp nullable | Waktu pencatatan dan perubahan |
@@ -127,6 +127,7 @@ Tidak ada FK; isi database ini hanya pesan aktif, jejak idempotensi, status lapo
 
 **A. Keadaan sekarang**
 - Setelah pembacaan berhasil, `CheckWhatsappConnections` memproses tiap sesi dalam satu transaksi sendiri dan mengunci baris gangguan sesi itu dengan `lockForUpdate`. Lonceng ditulis langsung di dalam transaksi yang sama dengan pencatatan peringatan atau penghapusan kejadian yang pulih (pengecualian atas [09-notifications/data.md](../09-notifications/data.md) §3): bila penulisan lonceng gagal, transaksi sesi itu batal dan tanda ikut batal, sehingga peringatan dicoba lagi pada pemeriksaan berikutnya.
+- `RecordWhatsappServiceOutage` dan `CloseWhatsappServiceOutage` sama-sama memakai `lockForUpdate` pada kunci `service` dalam transaksi masing-masing. Penulisan lonceng ikut dalam transaksi yang sama dengan pengisian tanda peringatan (`alerted_at` dan `recipient_ids`) atau penghapusan baris layanan. Bila aturan pemulihan mengharuskan hitungan nomor diulang ([spec.md](spec.md) §4.15), transaksi penutupan juga menghapus baris nomor yang `alerted_at`-nya kosong.
 - Penerima laporan menulis satu baris dengan satu upsert (`INSERT … ON DUPLICATE KEY UPDATE` yang tidak mengubah apa pun) pada indeks unik (`request_id`, nomor percobaan), tanpa transaksi khusus; pola yang sama dengan [03-data-model.md](../../03-data-model.md) §5. Sisipan biasa yang ditangkap galat duplikatnya tidak dipakai: dua laporan serentak yang tertahan di kunci yang sama dapat saling mengunci (deadlock). Tes balapan: `tests/Concurrency/ParallelWhatsappEventTest.php`.
 - `lockForUpdate` pada tantangan OTP (permintaan dan verifikasi) dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §3. Tes balapan verifikasi OTP ada di `tests/Concurrency/ParallelOtpVerificationTest.php` (pemilik [01-auth-account/tests.md](../01-auth-account/tests.md)).
 
@@ -195,6 +196,6 @@ erDiagram
 - `WhatsappDeliveryAttemptFactory` (`database/factories/WhatsappDeliveryAttemptFactory.php`): `otp_challenge_id` dari `OtpChallenge::factory()`, `kind` `otp`, `sender` `main`, `destination_masked` kosong (bentuk baris lama), `request_id` UUID acak, `attempt_number` 1, `delivery_state` `queued`, `error_code` null. Baris dari laporan layanan dibuat test dengan `otp_challenge_id` null dan `destination_masked` terisi. `OtpChallengeFactory` dimiliki [01-auth-account/data.md](../01-auth-account/data.md) §5.
 - Tidak ada seeder untuk tabel ini. Nomor fixture seeder demo dan uji bukan tujuan WhatsApp (`database/seeders/DemoDataSeeder.php:21`, `database/seeders/NearNow/NearNowTestPatients.php:22`).
 - Migrasi: `2026_11_13_090000_create_otp_challenges_table.php` (01), `2026_11_13_090001_create_whatsapp_delivery_attempts_table.php`, lalu `2026_12_18_200000_extend_whatsapp_delivery_attempts_table.php` (kolom `kind`, `sender`, `destination_masked`, dan `otp_challenge_id` boleh kosong). `down()` migrasi terakhir menolak dengan galat jelas bila masih ada baris tanpa `otp_challenge_id`, karena kolom itu tidak dapat dikembalikan menjadi wajib.
-- Migrasi `2026_12_19_600000_create_whatsapp_connection_alerts_table.php` membuat tabel kejadian sambungan tanpa factory dan seeder.
+- Migrasi `2026_12_19_600000_create_whatsapp_connection_alerts_table.php` membuat tabel kejadian sambungan dan layanan tanpa factory dan seeder.
 
 - Database service tidak punya seeder atau factory; test membuat baris lewat `enqueue` dengan nomor pengirim berawalan acak per berkas dan menghapus barisnya sendiri (`whatsapp-service/test/support/test-database.ts`).
