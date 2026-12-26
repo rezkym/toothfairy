@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { readFileSync } from 'node:fs';
-import { spacingPx } from '@/components/assistant-calendar/spacing-px';
+import {
+    spacingPx,
+    rootFontScale,
+} from '@/components/assistant-calendar/spacing-px';
 
 // Harapan: design/02-design-tokens-ukuran.md §7.4 (ukuran unsur sesi dan skala tetap; D-1092). Perapian tanpa ubah
 // perilaku (06-testing.md §Refaktor tanpa perubahan perilaku): angka di tabel adalah ukuran sebelum perapian, ditulis
@@ -82,4 +85,16 @@ describe('konstanta px kalender dihitung dari langkah, nilainya tetap', () => {
     ])('%s: %s = %o', (file, name, px) => {
         expect(derivedPx(file, name), name).toEqual(px);
     });
+});
+
+it.each([
+    ['16px', 1],
+    ['20px', 1.25],
+    ['', 1],
+    ['0px', 1],
+    ['-2px', 1],
+    ['abc', 1],
+    ['Infinity', 1],
+])('D-1161: huruf dasar "%s" menghasilkan skala %s', (fontSize, scale) => {
+    expect(rootFontScale(fontSize)).toBe(scale);
 });

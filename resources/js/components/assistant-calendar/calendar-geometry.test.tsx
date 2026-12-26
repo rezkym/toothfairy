@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import {
+    CALENDAR_TEXT,
+    chipText,
+    delayMarkText,
+    pastHoursMarkText,
+    sessionShortLabel,
+} from '@/components/assistant-calendar/calendar-text';
 import { readFileSync } from 'node:fs';
 import {
     appointmentNeeds,
@@ -812,9 +819,94 @@ describe('fitSessionBoxes — urutan lipat lebar (D-375, D-377)', () => {
         };
     }
 
+    it.each([
+        ['09.00–12.00 · 3/5', 101],
+        ['09.00–12.00 · 12/20', 115],
+        ['Mundur 40 menit', 95],
+        ['+4 lainnya', 57],
+        ['Daftarkan', 57],
+        ['2 pasien · Belum disetujui', 143],
+        ['QQ', 24],
+    ])('D-1160: taksiran %s dibulatkan sesudah penjumlahan', (text, px) => {
+        expect(estimateTextPx(text)).toBe(px);
+    });
+
+    it('D-1160: tabel mencakup seluruh huruf label, tombol dan penanda', () => {
+        const table: Record<string, number> = JSON.parse(
+            readFileSync(
+                'resources/js/components/assistant-calendar/text-xs-glyph-px.json',
+                'utf8',
+            ),
+        );
+        const texts = [
+            ...['WIB', 'WITA', 'WIT'].map((zone) =>
+                sessionShortLabel('01.23–04.56 ' + zone, 78, 90),
+            ),
+            chipText({ kind: 'more', hidden: 4 }),
+            chipText({ kind: 'more', hidden: 4 }, true),
+            chipText({ kind: 'all', total: 2 }, false, true),
+            CALENDAR_TEXT.registerShort,
+            delayMarkText(40, 'full'),
+            delayMarkText(40, 'minutes'),
+            pastHoursMarkText(3, 'full'),
+            pastHoursMarkText(3, 'short'),
+            pastHoursMarkText(3, 'count'),
+        ];
+        expect(
+            [...new Set(texts.join(''))].filter(
+                (letter) => !Object.hasOwn(table, letter),
+            ),
+        ).toEqual([]);
+    });
+
+    it.each([171.8, 172])(
+        'D-1160: sesi beririsan dengan lajur %s px mempertahankan kuota dan 40 menit',
+        (lanePx) => {
+            const width = layout(
+                lanePx,
+                [
+                    REGISTERED,
+                    appointmentNeeds(2, 'registered'),
+                    appointmentNeeds(3, 'registered'),
+                ],
+                { sideLabel: '09.00 · 3/5', compact: true, showStatus: false },
+            );
+            const fit = fitSessionBoxes(
+                sessionHeightPx(180),
+                3,
+                true,
+                false,
+                true,
+                width,
+                { minutes: 40, headLabel: '09.00–12.00 · 3/5' },
+            );
+            expect(fit.showLabel).toBe(true);
+            expect(fit.delayMark).toEqual({ startOnly: true, text: 'minutes' });
+        },
+    );
+
+    it('D-1160: Sri Ayu tetap menampilkan Terdaftar di lajur 251 px selama 30 menit', () => {
+        const sri = makeAppointment({
+            patient_name: 'Sri Ayu',
+            queue_number: 1,
+        });
+        const width = layout(251, [REGISTERED], { sideLabel: '09.00 · 1/5' });
+        const fit = fitSessionBoxes(
+            sessionHeightPx(30),
+            1,
+            true,
+            false,
+            false,
+            width,
+        );
+        expect(fit.sideLabel).toBe(true);
+        expect(fit.cardPx).toHaveLength(1);
+        expect(sessionShowsStatus([sri], fit.cardPx, 'full')).toBe(true);
+    });
+
     it('konstanta bernama dari pengukuran', () => {
         expect(NAME_MIN_PX).toBe(48);
-        expect(estimateTextPx('16.00 · 5/5')).toBeCloseTo(11 * 5.6 + 4);
+        expect(estimateTextPx('16.00 · 5/5')).toBe(61);
         expect(REGISTERED).toEqual({ basePx: 71, statusPx: 59 });
         expect(IN_SERVICE).toEqual({ basePx: 71, statusPx: 107 });
         expect(appointmentNeeds(12, 'completed')).toEqual({

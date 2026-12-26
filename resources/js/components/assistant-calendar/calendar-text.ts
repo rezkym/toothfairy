@@ -189,8 +189,10 @@ export function appointmentLabel(
     patientName: string,
     statusLabel: string,
     sourceLabel: string,
+    isNew: boolean,
 ): string {
-    return `No. ${queueNumber}, ${patientName}, ${statusLabel}, ${sourceLabel}`;
+    const label = `No. ${queueNumber}, ${patientName}, ${statusLabel}, ${sourceLabel}`;
+    return isNew ? `${label}, ${CALENDAR_TEXT.newBadge}` : label;
 }
 
 /** `aria-label` kotak menunggu persetujuan (D-315, D-323). */

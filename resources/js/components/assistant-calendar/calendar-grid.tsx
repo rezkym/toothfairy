@@ -166,7 +166,7 @@ export function CalendarGrid({
                 }}
                 onFocus={roving.onFocus}
                 // `isolate`: z-index sumbu/bubble tidak keluar dari bingkai dan tidak menimpa top bar (z-20) saat halaman digulir (N3).
-                className="isolate gap-0 overflow-x-auto p-0 md:p-0"
+                className="isolate gap-0 overflow-x-auto p-0 exact-glyphs md:p-0"
             >
                 <div
                     className={cn(
