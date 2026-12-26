@@ -40,7 +40,7 @@ function nearNowPair(Doctor $doctor, Branch $branch, bool $active = true): Docto
 function nearNowDoctorWithPair(?Branch $branch = null): Doctor
 {
     $doctor = Doctor::factory()->create();
-    nearNowPair($doctor, $branch ?? Branch::factory()->create());
+    nearNowPair($doctor, $branch ?? Branch::factory()->withOpeningHours()->create());
 
     return $doctor;
 }
@@ -125,7 +125,7 @@ function nearNowFirstWeekStartUtc(Doctor $doctor, string $timezone, CarbonImmuta
 }
 
 it('D-233, D-393: setiap dokter aktif mendapat jadwal dan lima sesi 60 menit kapasitas 1 hari ini dengan jam lokal benar, sesi pertama sedang berjalan', function () {
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
 
     nearNowRun();
@@ -173,7 +173,7 @@ it('D-232, D-233: sesi hasil seeder dapat didaftari, baik yang berjalan maupun y
 
 it('D-233, D-235, D-393: jam dan hari memakai zona waktu cabang, termasuk pola minggu', function (string $timezone, string $utcNow, string $start, string $end, string $firstUtc, string $abbreviation, string $tomorrow) {
     $this->travelTo(CarbonImmutable::parse($utcNow, 'UTC'));
-    $doctor = nearNowDoctorWithPair(Branch::factory()->create(['timezone' => $timezone, 'name' => 'Cabang Uji Satu']));
+    $doctor = nearNowDoctorWithPair(Branch::factory()->withOpeningHours()->create(['timezone' => $timezone, 'name' => 'Cabang Uji Satu']));
 
     $command = $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
         ->expectsOutputToContain(nearNowWeekLine($doctor, 'Cabang Uji Satu', abbreviation: $abbreviation));
@@ -195,8 +195,8 @@ it('D-233, D-235, D-393: jam dan hari memakai zona waktu cabang, termasuk pola m
 
 it('D-233: dokter tanpa pasangan dihubungkan ke cabang pilot aktif lalu dibuatkan jadwal dan sesi', function () {
     config(['clinic.pilot_branch_name' => 'Cabang Pilot Uji']);
-    $pilot = Branch::factory()->create(['name' => 'Cabang Pilot Uji']);
-    Branch::factory()->create(['name' => 'Cabang Lain']);
+    $pilot = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Pilot Uji']);
+    Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Lain']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
 
     $this->artisan('db:seed', ['--class' => NearNowScheduleSeeder::class])
@@ -214,12 +214,12 @@ it('D-233: dokter tanpa pasangan dihubungkan ke cabang pilot aktif lalu dibuatka
 
 it('D-233: dokter dilewati dan dilaporkan, tanpa data baru, bila praktiknya tidak bisa dipakai', function (string $scenario, string $message) {
     config(['clinic.pilot_branch_name' => 'Cabang Pilot Uji']);
-    $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Uji Satu']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu', 'is_active' => $scenario !== 'dokter nonaktif']);
     match ($scenario) {
         'pasangan nonaktif' => nearNowPair($doctor, $branch, false),
-        'cabang nonaktif' => nearNowPair($doctor, Branch::factory()->create(['name' => 'Cabang Uji Satu', 'is_active' => false])),
-        'pilot nonaktif' => Branch::factory()->create(['name' => 'Cabang Pilot Uji', 'is_active' => false]),
+        'cabang nonaktif' => nearNowPair($doctor, Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Uji Satu', 'is_active' => false])),
+        'pilot nonaktif' => Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Pilot Uji', 'is_active' => false]),
         'pilot tidak ada' => null,
         default => nearNowPair($doctor, $branch),
     };
@@ -243,7 +243,7 @@ it('D-233: dokter dilewati dan dilaporkan, tanpa data baru, bila praktiknya tida
 
 it('D-233, D-235: dokter tanpa pasangan dihubungkan ke cabang pilot hanya bila ada sesi baru (hari ini atau minggu)', function (string $scenario, bool $expectPair) {
     config(['clinic.pilot_branch_name' => 'Cabang Pilot Uji']);
-    $pilot = Branch::factory()->create(['name' => 'Cabang Pilot Uji']);
+    $pilot = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Pilot Uji']);
     $doctor = Doctor::factory()->create();
     match ($scenario) {
         'hanya hari ini' => array_map(fn (string $date) => ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $pilot->id, 'date' => $date]),
@@ -267,10 +267,10 @@ it('D-233, D-235: dokter tanpa pasangan dihubungkan ke cabang pilot hanya bila a
 ]);
 
 it('D-233, D-235: pengecualian tanggal, cabang, atau dokter lain hanya memengaruhi tanggalnya sendiri', function () {
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctor = nearNowDoctorWithPair($branch);
     $other = nearNowDoctorWithPair($branch);
-    $otherBranch = Branch::factory()->create();
+    $otherBranch = Branch::factory()->withOpeningHours()->create();
     ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2026-11-19']);
     ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $otherBranch->id, 'date' => '2026-11-16']);
     ScheduleException::factory()->create(['doctor_id' => $other->id, 'branch_id' => $branch->id, 'date' => '2026-11-16']);
@@ -283,8 +283,8 @@ it('D-233, D-235: pengecualian tanggal, cabang, atau dokter lain hanya memengaru
 });
 
 it('D-233, D-229: memakai pasangan aktif pertama yang cabangnya aktif dan hanya satu cabang per dokter', function () {
-    [$a, $b, $c, $d] = Branch::factory()->count(4)->create();
-    $inactiveBranch = Branch::factory()->create(['is_active' => false]);
+    [$a, $b, $c, $d] = Branch::factory()->withOpeningHours()->count(4)->create();
+    $inactiveBranch = Branch::factory()->withOpeningHours()->create(['is_active' => false]);
     $first = Doctor::factory()->create();
     nearNowPair($first, $a, false);
     nearNowPair($first, $b);
@@ -305,7 +305,7 @@ it('D-233, D-229: memakai pasangan aktif pertama yang cabangnya aktif dan hanya 
 });
 
 it('D-233, D-235, D-393: dijalankan dua kali di jam yang sama tidak menambah jadwal atau sesi', function () {
-    $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Uji Satu']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
     nearNowPair($doctor, $branch);
     ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2026-11-19']);
@@ -334,7 +334,7 @@ it('D-233, D-235, D-393: dijalankan dua kali di jam yang sama tidak menambah jad
 });
 
 it('D-100, D-233, D-393: slot hari ini yang bentrok dilewati dan sesi baru dibatasi sampai 5 per tanggal', function (array $existing, array $expectedNewStarts, bool $hasSchedule, string $message) {
-    $other = Branch::factory()->create();
+    $other = Branch::factory()->withOpeningHours()->create();
     $doctor = nearNowDoctorWithPair();
     foreach ($existing as [$start, $end, $state]) {
         AppointmentSession::factory()->create([
@@ -378,7 +378,7 @@ it('D-100, D-233, D-393: slot hari ini yang bentrok dilewati dan sesi baru dibat
 ]);
 
 it('D-233, D-393: jadwal identik yang sudah ada dipakai ulang tanpa diubah dan jadwal lain tidak disentuh', function () {
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctor = nearNowDoctorWithPair($branch);
     $identical = PracticeSchedule::factory()->create([
         'doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => 1, 'start_time' => '14:00:00',
@@ -448,8 +448,9 @@ it('D-394: di staging seeder membuat jadwal dan sesi seperti di local/testing', 
 
 it('D-233: tanpa audit, notifikasi, pasien, atau pendaftaran, dan data lama tidak berubah', function () {
     Notification::fake();
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctor = nearNowDoctorWithPair($branch);
+    $doctor->update(['late_after_minutes' => 30]);
     Doctor::factory()->create(['is_active' => false]);
     $existing = AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'starts_at' => '2026-11-16 07:30:00', 'ends_at' => '2026-11-16 08:00:00']);
     ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => '2026-11-20']);
@@ -471,7 +472,7 @@ it('D-233: tanpa audit, notifikasi, pasien, atau pendaftaran, dan data lama tida
 });
 
 it('D-233, D-236, D-393: ringkasan konsol menghitung sesi dibuat (hari ini + minggu) dan dokter dilewati (tidak diproses)', function () {
-    $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Uji Satu']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
     nearNowPair($doctor, $branch);
     Doctor::factory()->create(['display_name' => 'drg. Uji Dua', 'is_active' => false]);
@@ -484,7 +485,7 @@ it('D-233, D-236, D-393: ringkasan konsol menghitung sesi dibuat (hari ini + min
 });
 
 it('D-393: enam hari berikutnya mengikuti pola mingguan dokter (blok, jam, libur), hari ke-7 tidak dibuat', function () {
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
 
     nearNowRun();
@@ -524,7 +525,7 @@ it('D-393: enam hari berikutnya mengikuti pola mingguan dokter (blok, jam, libur
 });
 
 it('D-393: tidak ada dokter dengan lebih dari 5 sesi pada satu tanggal lokal (termasuk hari ini) dan semua sesi berkuota 1', function () {
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
 
     nearNowRun();
@@ -539,7 +540,7 @@ it('D-393: tidak ada dokter dengan lebih dari 5 sesi pada satu tanggal lokal (te
 });
 
 it('D-393: variasi pola — tiap dokter punya hari libur, jumlah sesi per hari tidak seragam, dan jam praktik berbeda antar dokter', function () {
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctors = [nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch), nearNowDoctorWithPair($branch)];
 
     nearNowRun();
@@ -562,7 +563,7 @@ it('D-393: variasi pola — tiap dokter punya hari libur, jumlah sesi per hari t
 });
 
 it('D-393: sesi lama yang tidak bentrok pada satu tanggal minggu ikut dihitung dalam batas sesi tanggal itu', function () {
-    $other = Branch::factory()->create();
+    $other = Branch::factory()->withOpeningHours()->create();
     $doctor = nearNowDoctorWithPair();
     // Kamis 19/11 05:00–08:00 WIB: di luar jam pola ketiga profil.
     foreach (['2026-11-18 22:00:00', '2026-11-18 23:00:00', '2026-11-19 00:00:00'] as $start) {
@@ -590,7 +591,7 @@ it('D-235, D-393: sesi terakhir minggu dapat didaftari dan masih dalam horizon p
 });
 
 it('D-235, D-393: pengecualian jadwal hanya melewati tanggalnya, tanggal lain tetap dibuat', function (string $date, int $isoDay) {
-    $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Uji Satu']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
     nearNowPair($doctor, $branch);
     ScheduleException::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'date' => $date]);
@@ -620,7 +621,7 @@ it('D-235, D-393: pengecualian jadwal hanya melewati tanggalnya, tanggal lain te
 it('D-235, D-393: minggu dihitung dari tanggal lokal cabang, juga saat hari ini nol sesi atau UTC masih hari sebelumnya', function (string $utcNow, int $todayCount) {
     $this->travelTo(CarbonImmutable::parse($utcNow, 'UTC'));
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
-    nearNowPair($doctor, Branch::factory()->create(['name' => 'Cabang Uji Satu']));
+    nearNowPair($doctor, Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Uji Satu']));
     $practiceDays = array_keys(array_filter(array_slice(nearNowProfile($doctor)['days'], 1, null, true)));
     $lastDay = nearNowWeekDate(max($practiceDays));
     $lastDayBlocks = nearNowProfile($doctor)['days'][max($practiceDays)];
@@ -643,8 +644,8 @@ it('D-235, D-393: minggu dihitung dari tanggal lokal cabang, juga saat hari ini 
 ]);
 
 it('D-235, D-393: sesi lama yang bentrok pada satu tanggal minggu hanya melewati slot itu', function () {
-    $other = Branch::factory()->create();
-    $branch = Branch::factory()->create(['name' => 'Cabang Uji Satu']);
+    $other = Branch::factory()->withOpeningHours()->create();
+    $branch = Branch::factory()->withOpeningHours()->create(['name' => 'Cabang Uji Satu']);
     $doctor = Doctor::factory()->create(['display_name' => 'drg. Uji Satu']);
     nearNowPair($doctor, $branch);
     $thursdayStart = nearNowProfile($doctor)['days'][4][0][0];
@@ -664,7 +665,7 @@ it('D-235, D-393: sesi lama yang bentrok pada satu tanggal minggu hanya melewati
 });
 
 it('D-235, D-393: jadwal pola identik yang nonaktif dipakai ulang tanpa diaktifkan', function () {
-    $branch = Branch::factory()->create();
+    $branch = Branch::factory()->withOpeningHours()->create();
     $doctor = nearNowDoctorWithPair($branch);
     [$start, $count] = nearNowProfile($doctor)['days'][4][0];
     $identical = PracticeSchedule::factory()->create([
