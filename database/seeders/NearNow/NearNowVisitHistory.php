@@ -16,6 +16,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
+ * @phpstan-import-type Block from NearNowScheduleBlocks
+ *
  * Riwayat per dokter [D-274]: kunjungan Selesai di tanggal lampau lewat Action yang sama dengan aplikasi. D-393: hanya di hari praktik
  * pola (slot pertama pola tanggal itu), rekam medis lengkap + odontogram, ditambah satu pendaftaran Tidak Hadir tanpa kunjungan
  * (keputusan orchestrator turunan D-393). Action menolak sesi yang sudah berakhir, jadi tiap langkah dijalankan dengan jam dibekukan
@@ -46,11 +48,11 @@ class NearNowVisitHistory
         private readonly NearNowTestPatients $patients,
     ) {}
 
-    /** @return array{visits: int, noShows: int, skipped: int} Jumlah kunjungan Selesai dan Tidak Hadir riwayat baru; 0 bila sudah cukup. */
+    /** @return array{visits: int, noShows: int, skipped: int, conflicts: int} Jumlah kunjungan Selesai dan Tidak Hadir riwayat baru; 0 bila sudah cukup. */
     public function seed(Doctor $doctor, Branch $branch): array
     {
         $today = ClinicClock::toBranchTimezone(now('UTC'), $branch->timezone)->startOfDay();
-        $practiceDates = $this->practiceDates($doctor, $branch, $today);
+        [$practiceDates, $conflicts] = $this->practiceDates($doctor, $branch, $today);
         $patients = $this->patients->all()->values()->all();
         $patientOffset = $doctor->id * (self::VISITS_PER_DOCTOR + self::NO_SHOWS_PER_DOCTOR);
         $existingVisits = $this->existingVisitCount($doctor, $today);
@@ -62,7 +64,7 @@ class NearNowVisitHistory
                 break;
             }
 
-            $session = $this->sessions->emptySessionAt($doctor, $branch, $blocks[0]['available'][0], $blocks[0]['weekly']);
+            $session = $this->sessions->emptySessionAt($doctor, $branch, $blocks[0]['available'][0], $blocks[0]);
             if ($session === null) {
                 continue;
             }
@@ -79,40 +81,45 @@ class NearNowVisitHistory
         $noShows = $this->existingNoShowCount($doctor, $today) >= self::NO_SHOWS_PER_DOCTOR ? 0
             : $this->seedNoShow($doctor, $branch, $practiceDates, $patients, $patientOffset + self::VISITS_PER_DOCTOR);
 
-        return ['visits' => $visits, 'noShows' => $noShows ?? 0, 'skipped' => $skipped + (int) ($noShows === null)];
+        return ['visits' => $visits, 'noShows' => $noShows ?? 0, 'conflicts' => $conflicts, 'skipped' => $skipped + (int) ($noShows === null)];
     }
 
     /**
      * Blok pola per tanggal lampau (terbaru dulu), tanpa hari libur dan tanggal pengecualian.
      *
-     * @return list<list<array{weekly: list<array{CarbonImmutable, CarbonImmutable}>, available: non-empty-list<array{CarbonImmutable, CarbonImmutable}>}>>
+     * @return array{list<list<Block>>, int}
      */
     private function practiceDates(Doctor $doctor, Branch $branch, CarbonImmutable $today): array
     {
         $exceptionDates = ScheduleException::query()->where('doctor_id', $doctor->id)->where('branch_id', $branch->id)->get()
             ->map(fn (ScheduleException $exception): string => $exception->date->toDateString())->all();
         $dates = [];
+        $conflicts = 0;
 
         for ($daysAgo = 1; $daysAgo <= self::LOOKBACK_DAYS; $daysAgo++) {
             $date = $today->subDays($daysAgo);
-            $blocks = $this->pattern->historyBlocks($doctor, $branch, $date);
-            if ($blocks !== [] && ! in_array($date->toDateString(), $exceptionDates, true)) {
+            if (in_array($date->toDateString(), $exceptionDates, true)) {
+                continue;
+            }
+            [$blocks, $skipped] = $this->pattern->historyBlocks($doctor, $branch, $date);
+            $conflicts += $skipped;
+            if ($blocks !== []) {
                 $dates[] = $blocks;
             }
         }
 
-        return $dates;
+        return [$dates, $conflicts];
     }
 
     /**
-     * @param  list<list<array{weekly: list<array{CarbonImmutable, CarbonImmutable}>, available: non-empty-list<array{CarbonImmutable, CarbonImmutable}>}>>  $practiceDates
+     * @param  list<list<Block>>  $practiceDates
      * @param  array<int,Patient>  $patients
      */
     private function seedNoShow(Doctor $doctor, Branch $branch, array $practiceDates, array $patients, int $offset): ?int
     {
         foreach (array_merge([], ...$practiceDates) as $block) {
             foreach ($block['available'] as $slot) {
-                $session = $this->sessions->emptySessionAt($doctor, $branch, $slot, $block['weekly']);
+                $session = $this->sessions->emptySessionAt($doctor, $branch, $slot, $block);
                 if ($session === null) {
                     continue;
                 }

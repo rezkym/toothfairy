@@ -349,3 +349,124 @@ it('PK-57 WIB dan WIT berbagi pasien uji tanpa bentrok', function () {
     expect(Appointment::where('status', AppointmentStatus::InService)->count())->toBe(2)
         ->and(nearNowViolations())->toBe([]);
 });
+
+function ruleSchedule(Doctor $doctor, Branch $branch, int $day, string $from, string $until, int $minutes = 60): PracticeSchedule
+{
+    return PracticeSchedule::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'day_of_week' => $day,
+        'start_time' => $from, 'end_time' => $until, 'session_duration_minutes' => $minutes]);
+}
+
+it('PK-57 pola pemeriksa menangkap irisan di batas pekan lintas zona', function () {
+    $west = Branch::factory()->withOpeningHours()->create(['name' => 'Barat', 'timezone' => 'Asia/Jakarta']);
+    $east = Branch::factory()->withOpeningHours()->create(['name' => 'Timur', 'timezone' => 'Asia/Jayapura']);
+    $doctor = ruleDoctor($west);
+    ruleSchedule($doctor, $west, 7, '22:00', '23:00');
+    ruleSchedule($doctor, $east, 1, '00:00', '01:00');
+    expect(nearNowViolations())->toBe(["bentrok jadwal dokter {$doctor->id}"]);
+});
+
+it('PK-57 pola Selasa memakai jadwal lama dan hanya menambah rentang bebas sesuai jatah', function (bool $full) {
+    ruleAccounts();
+    $branch = ruleMorningBranch();
+    $doctor = Doctor::sole();
+    $old = ruleSchedule($doctor, $branch, 2, '08:00', '13:00');
+    if ($full) {
+        foreach (range(8, 12) as $hour) {
+            $start = CarbonImmutable::parse("2026-11-17 {$hour}:00", 'Asia/Jakarta')->utc();
+            AppointmentSession::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'practice_schedule_id' => $old->id,
+                'starts_at' => $start, 'ends_at' => $start->addHour(), 'capacity' => 1]);
+        }
+    }
+    ruleRun('2026-11-17 10:10');
+    $sessions = AppointmentSession::whereDate('starts_at', '2026-11-17')->orderBy('starts_at')->get();
+    expect($sessions)->toHaveCount(5)
+        ->and($sessions->where('practice_schedule_id', $old->id))->toHaveCount($full ? 5 : 3)
+        ->and(Appointment::where('status', AppointmentStatus::InService)->sole()->session->practice_schedule_id)->toBe($old->id)
+        ->and(PracticeSchedule::where('day_of_week', 2)->orderBy('start_time')->pluck('start_time')->all())
+        ->toBe($full ? ['08:00:00'] : ['08:00:00', '13:00:00'])
+        ->and(nearNowViolations())->toBe([]);
+})->with([true, false]);
+
+it('PK-57 pola terbelah oleh jadwal cabang WIT dan melaporkan bentrok', function () {
+    $branch = ruleMorningBranch();
+    $east = Branch::factory()->withOpeningHours()->create(['name' => 'Timur', 'timezone' => 'Asia/Jayapura']);
+    $doctor = Doctor::sole();
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $east->id, 'is_active' => true]);
+    ruleSchedule($doctor, $east, 1, '18:00', '19:00');
+    $output = ruleRun();
+    expect(PracticeSchedule::where('branch_id', $branch->id)->where('day_of_week', 1)->orderBy('start_time')->get()->map(fn ($s) => [$s->start_time, $s->end_time])->all())
+        ->toBe([['14:00:00', '16:00:00'], ['17:00:00', '19:00:00']])
+        ->and($output)->toContain('1 slot dilewati karena beririsan dengan jadwal lain.')
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 pola Senin berikutnya menggunakan empat slot lama dan satu slot baru', function () {
+    ruleAccounts();
+    ruleMorningBranch();
+    ruleRun();
+    $old = PracticeSchedule::where('day_of_week', 1)->sole();
+    ruleRun('2026-11-23 15:10');
+    $new = PracticeSchedule::where('day_of_week', 1)->where('start_time', '19:00:00')->sole();
+    expect($new->end_time)->toBe('20:00:00')
+        ->and(AppointmentSession::whereDate('starts_at', '2026-11-23')->orderBy('starts_at')->pluck('practice_schedule_id')->all())
+        ->toBe([$old->id, $old->id, $old->id, $old->id, $new->id])->and(nearNowViolations())->toBe([]);
+    $counts = fn () => [PracticeSchedule::count(), AppointmentSession::count(), Appointment::count()];
+    $before = $counts();
+    ruleRun('2026-11-23 15:10');
+    expect($counts())->toBe($before);
+});
+
+it('PK-57 pola tujuh hari berturut-turut tidak menimbulkan irisan', function () {
+    ruleAccounts();
+    $first = ruleMorningBranch();
+    $second = Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Mawar']);
+    foreach ([1 => $first, 2 => $second] as $id => $branch) {
+        $doctor = Doctor::factory()->create(['id' => $id, 'display_name' => "drg. Ayu {$id}"]);
+        DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'is_active' => true]);
+    }
+    foreach (['07:10', '10:10', '14:10', '17:10', '21:30', '12:10', '09:10'] as $offset => $time) {
+        $date = '2026-11-'.(16 + $offset);
+        ruleRun("{$date} {$time}");
+        expect(nearNowViolations())->toBe([]);
+        if ($time !== '21:30') {
+            expect(AppointmentSession::whereDate('starts_at', $date)->distinct()->count('doctor_id'))->toBe(3);
+        }
+    }
+});
+
+it('PK-57 pola sesi manual hanya menahan slot pada tanggalnya', function () {
+    $branch = ruleMorningBranch();
+    $manual = ruleSession(Doctor::sole(), $branch, '10:00');
+    ruleRun();
+    $schedule = PracticeSchedule::where('day_of_week', 2)->sole();
+    expect([$schedule->start_time, $schedule->end_time])->toBe(['08:00:00', '13:00:00'])
+        ->and($manual->refresh()->practice_schedule_id)->toBeNull()
+        ->and(AppointmentSession::where('practice_schedule_id', $schedule->id)->count())->toBe(4);
+    ruleRun('2026-11-23 14:10');
+    expect(AppointmentSession::where('practice_schedule_id', $schedule->id)->whereDate('starts_at', '2026-11-24')->count())->toBe(5)
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 pola menjaga jadwal petugas dan melewati slot yang tidak cocok', function () {
+    $branch = ruleMorningBranch();
+    $doctor = Doctor::sole();
+    $old = ruleSchedule($doctor, $branch, 1, '14:00', '15:00');
+    $short = ruleSchedule($doctor, $branch, 1, '16:00', '17:00', 30);
+    $attributes = fn () => [$old->refresh()->getAttributes(), $short->refresh()->getAttributes()];
+    $before = $attributes();
+    $output = ruleRun();
+    expect($attributes())->toBe($before)
+        ->and($output)->toContain('1 slot dilewati karena beririsan dengan jadwal lain.')
+        ->and(AppointmentSession::whereDate('starts_at', '2026-11-16')->orderBy('starts_at')->get()
+            ->map(fn ($s) => $s->starts_at->setTimezone('Asia/Jakarta')->format('H:i'))->all())->toBe(['14:00', '15:00', '17:00', '18:00'])
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 pola sore Senin lalu Selasa tidak beririsan', function () {
+    $branch = Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Melati']);
+    $doctor = Doctor::factory()->create(['id' => 1, 'display_name' => 'drg. Rani']);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'is_active' => true]);
+    ruleRun();
+    ruleRun('2026-11-17 10:10');
+    expect(nearNowViolations())->toBe([]);
+});

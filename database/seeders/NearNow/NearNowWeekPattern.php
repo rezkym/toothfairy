@@ -9,6 +9,8 @@ use App\Support\BranchOpeningHours;
 use Carbon\CarbonImmutable;
 
 /**
+ * @phpstan-import-type Block from NearNowScheduleBlocks
+ *
  * Pola jadwal mingguan data demo [D-393 butir 4]: 1 sesi = 1 pasien (60 menit, kapasitas 1), dokter 1–5 sesi per hari, hari libur,
  * dan jam praktik berbeda (pagi, sore, atau keduanya). Hanya data demo; aturan aplikasi tentang jumlah sesi dan kuota tidak berubah.
  */
@@ -35,7 +37,7 @@ class NearNowWeekPattern
         ['label' => 'pagi dan sore', 'days' => [1 => [['09:00', 2], ['16:00', 2]], 2 => [['09:00', 1], ['16:00', 2]], 3 => [], 4 => [['09:00', 3], ['16:00', 1]], 5 => [['09:00', 2]], 6 => [['09:00', 1], ['16:00', 1]], 7 => []]],
     ];
 
-    public function __construct(private readonly BranchOpeningHours $hours) {}
+    public function __construct(private readonly BranchOpeningHours $hours, private readonly NearNowScheduleBlocks $schedules) {}
 
     /**
      * @param  list<list<array{CarbonImmutable, CarbonImmutable}>>  $blocks
@@ -54,21 +56,12 @@ class NearNowWeekPattern
         return $filtered;
     }
 
-    /** @return list<array{weekly: list<array{CarbonImmutable, CarbonImmutable}>, available: non-empty-list<array{CarbonImmutable, CarbonImmutable}>}> */
+    /** @return array{list<Block>, int} */
     public function historyBlocks(Doctor $doctor, Branch $branch, CarbonImmutable $date): array
     {
         $weekly = $this->within($this->blocks($doctor, $date), $this->hours->weeklyForDay($branch, $date->dayOfWeekIso));
 
-        $opening = $this->hours->forDate($branch, $date);
-        $blocks = [];
-        foreach ($weekly as $block) {
-            $available = $this->within([$block], $opening)[0] ?? [];
-            if ($available !== []) {
-                $blocks[] = ['weekly' => $block, 'available' => $available];
-            }
-        }
-
-        return $blocks;
+        return $this->schedules->split($doctor, $branch, $weekly, $this->hours->forDate($branch, $date));
     }
 
     public function label(Doctor $doctor): string
@@ -77,7 +70,7 @@ class NearNowWeekPattern
     }
 
     /**
-     * Blok slot pola pada tanggal lokal `$date` (satu blok = satu jadwal praktik); daftar kosong = hari libur.
+     * Blok slot pola pada tanggal lokal `$date`; daftar kosong = hari libur.
      *
      * @return list<list<array{CarbonImmutable, CarbonImmutable}>>
      */

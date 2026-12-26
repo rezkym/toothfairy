@@ -6,13 +6,27 @@ use App\Models\Appointment;
 use App\Models\AppointmentSession;
 use App\Models\PracticeSchedule;
 use App\Support\BranchOpeningHours;
+use Carbon\CarbonImmutable;
 
 /** @return list<string> */
 function nearNowViolations(): array
 {
     $errors = [];
     $hours = app(BranchOpeningHours::class);
+    $weekly = [];
     foreach (PracticeSchedule::query()->with('branch')->where('is_active', true)->get() as $schedule) {
+        // Pekan acuan tetap. Salinan pekan tetangga menangkap pergeseran hari di batas zona.
+        $day = CarbonImmutable::parse('2026-11-16', $schedule->branch->timezone)->addDays($schedule->day_of_week - 1);
+        $start = $day->setTimeFromTimeString($schedule->start_time);
+        $end = $day->setTimeFromTimeString($schedule->end_time);
+        foreach ($weekly[$schedule->doctor_id] ?? [] as [$from, $until]) {
+            if ($start < $until && $from < $end) {
+                $errors[] = "bentrok jadwal dokter {$schedule->doctor_id}";
+            }
+        }
+        foreach ([-1, 0, 1] as $week) {
+            $weekly[$schedule->doctor_id][] = [$start->addWeeks($week), $end->addWeeks($week)];
+        }
         if (! $hours->weeklyForDay($schedule->branch, $schedule->day_of_week)->contains($schedule->start_time, $schedule->end_time)) {
             $errors[] = "jadwal {$schedule->id}";
         }

@@ -135,7 +135,7 @@ Tugas terjadwal di `routes/console.php`: generator sesi harian `01:00` (zona apl
 |---|---|---|---|---|
 | Inti (`DatabaseSeeder`: `RoleAndPermissionSeeder`, `ClinicSeeder`, `ToothConditionSeeder`, `TreatmentSeeder`, `ConsentTextSeeder`, `BranchSessionQuotaSeeder`; `DatabaseSeeder.php:14–21`) | berjalan | berjalan | berjalan | berjalan |
 | `DemoDataSeeder` (akun dan pasien fiktif; dipanggil `DatabaseSeeder.php:23–25`) | berjalan | berjalan | berjalan | tidak berjalan; langsung kembali tanpa query dan tanpa keluaran (`DemoDataSeeder.php:37–38`) |
-| `NearNowScheduleSeeder` (jadwal dan sesi uji dekat jam sekarang; manual, tidak dipanggil `DatabaseSeeder`) | berjalan | berjalan | berjalan | tanpa query; satu peringatan lalu kembali (`NearNowScheduleSeeder.php:45–48`) |
+| `NearNowScheduleSeeder` (jadwal dan sesi uji dekat jam sekarang; manual, tidak dipanggil `DatabaseSeeder`) | berjalan | berjalan | berjalan | tanpa query; satu peringatan lalu kembali (`NearNowScheduleSeeder.php:49–52`) |
 
 - `NearNowScheduleSeeder` dijalankan manual: `php artisan db:seed --class=NearNowScheduleSeeder`. Isi seeder dan tabel yang dibuatnya: [domains/03-schedule-sessions/data.md](domains/03-schedule-sessions/data.md) §5 Seeder/factory terkait; akun demo: [domains/02-access-organization/data.md](domains/02-access-organization/data.md) §5 dan [domains/01-auth-account/data.md](domains/01-auth-account/data.md) §5.
 - `DemoDataSeeder` membuat akun demo semua peran (`DemoDataSeeder.php:23–29`) dan mensyaratkan `RoleAndPermissionSeeder` sudah berjalan. Sandi awal akun demo dan akun buatan petugas dipakai bersama (risiko diterima; lihat [04-security-privacy.md](04-security-privacy.md)).

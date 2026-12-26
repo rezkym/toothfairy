@@ -88,7 +88,7 @@ erDiagram
 
 ## 5. Seeder/factory
 
-Kalender tidak punya seeder produksi. Untuk uji visual manual ada alat uji `database/seeders/NearNowScheduleSeeder.php` dengan pembantu di `database/seeders/NearNow/` (`NearNowSessions`, `NearNowWeekPattern`, `NearNowTodayAppointments`, `NearNowVisitHistory`, `NearNowTestPatients`, `NearNowAppointmentFlow`, `NearNowMedicalCases`, `NearNowSettings` untuk jam buka dan toleransi contoh, serta `NearNowAvailablePatient` untuk memilih pasien bebas):
+Kalender tidak punya seeder produksi. Untuk uji visual manual ada alat uji `database/seeders/NearNowScheduleSeeder.php` dengan pembantu di `database/seeders/NearNow/` (`NearNowSessions`, `NearNowScheduleBlocks`, `NearNowWeekPattern`, `NearNowTodayAppointments`, `NearNowVisitHistory`, `NearNowTestPatients`, `NearNowAppointmentFlow`, `NearNowMedicalCases`, `NearNowSettings` untuk jam buka dan toleransi contoh, serta `NearNowAvailablePatient` untuk memilih pasien bebas):
 
 - Membuat sesi dekat jam sekarang menurut zona cabang untuk dokter aktif yang memiliki cabang praktik yang bisa dipakai dan sudah memiliki jam buka saat sesi direncanakan. Seeder juga mencoba enam hari berikutnya (`NearNowWeekPattern::WEEK_DAYS_AHEAD`). Sesi berlangsung 60 menit dengan kapasitas 1 dan batas lima sesi per dokter per hari. Enam hari berikutnya mengikuti pola mingguan dokter dan jam buka cabang.
 - Bila ada akun pasien demo aktif, seeder juga mencoba membuat pendaftaran uji untuk dokter yang diproses. Pendaftaran daring yang tidak kebagian sesi hari ini dapat dititipkan ke sesi kosong dalam enam hari berikutnya. Seeder juga mencoba membuat riwayat kunjungan uji. Rinciannya ada di [Data jadwal dan sesi](../03-schedule-sessions/data.md#5-seederfactory-terkait).
