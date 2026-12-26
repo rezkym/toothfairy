@@ -35,7 +35,7 @@ Layar domain lain yang ikut berubah, hanya ditautkan:
 | Lupa sandi dan Verifikasi Kode OTP | Keadaan sebelum hasil kirim ada ("Sedang mengirim kode…"), teks gagal dengan nomor bantuan, jeda kirim ulang bertahap | [01-auth-account/ui.md](../01-auth-account/ui.md) |
 | Pengaturan sistem | "Nomor bantuan klinik", "Jam layanan" opsional, masa simpan "Pengiriman WhatsApp" | [11-admin-settings/ui.md](../11-admin-settings/ui.md) |
 | Form cabang | Kolom opsional "Nomor kontak cabang" | [02-access-organization/ui.md](../02-access-organization/ui.md) |
-| Pop-up konfirmasi perubahan pendaftaran, petunjuk kolom Alasan, lonceng gagal kirim dan lonceng sambungan | Saluran WhatsApp untuk pemberitahuan | [09-notifications/ui.md](../09-notifications/ui.md) |
+| Pop-up konfirmasi perubahan pendaftaran, petunjuk kolom Alasan, lonceng gagal kirim, sambungan, dan layanan | Saluran WhatsApp untuk pemberitahuan | [09-notifications/ui.md](../09-notifications/ui.md) |
 
 ## 2. Susunan
 
@@ -179,7 +179,7 @@ Menit ditulis tanpa nol di depan dan detik dua digit. Waktu pemeriksaan dan wakt
 
 Teks yang dimiliki domain lain dan hanya ditautkan:
 - Teks gagal OTP untuk pasien, "Sedang mengirim kode…", dan teks tanpa nomor bantuan: [01-auth-account/ui.md](../01-auth-account/ui.md) §4; kutipan rancangan di [backend.md](backend.md) §7.
-- Pola teks pesan WhatsApp per jenis perubahan, petunjuk kolom Alasan, teks lonceng gagal kirim, lonceng sambungan terputus dan tersambung kembali: [09-notifications/ui.md](../09-notifications/ui.md) §4. Ambang dan penerima lonceng sambungan: [spec.md](spec.md) §4.15.
+- Pola teks pesan WhatsApp per jenis perubahan, petunjuk kolom Alasan, teks lonceng gagal kirim, gangguan dan pemulihan sambungan nomor, serta gangguan dan pemulihan layanan: [09-notifications/ui.md](../09-notifications/ui.md) §4. Perilaku pemeriksaan: [spec.md](spec.md) §4.15. Penerima: [09-notifications/spec.md](../09-notifications/spec.md) §4.9.
 - Label dan petunjuk "Nomor bantuan klinik", "Jam layanan", masa simpan "Pengiriman WhatsApp": [11-admin-settings/ui.md](../11-admin-settings/ui.md).
 - Label "Nomor kontak cabang": [02-access-organization/ui.md](../02-access-organization/ui.md).
 

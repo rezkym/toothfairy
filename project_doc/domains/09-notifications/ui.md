@@ -167,7 +167,7 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 | Galat | `Gagal memuat notifikasi.` dan tombol `Coba lagi` | `notification-bell.tsx:279,289` |
 | Teks tersembunyi saat memuat | `Memuat notifikasi` | `notification-bell.tsx:270` |
 
-**Kalimat isi notifikasi** (kolom `message`): 16 kelas, teks lengkap dan berkas bahasanya di [backend.md](backend.md) §6.2. Judul baris selalu nama pasien bila ada, agar anggota keluarga tidak tertukar.
+**Kalimat isi notifikasi** (kolom `message`): 18 kelas, teks lengkap dan berkas bahasanya di [backend.md](backend.md) §6.2. Judul baris selalu nama pasien bila ada, agar anggota keluarga tidak tertukar.
 
 **Pop-up Kirim WhatsApp di layar petugas (D-847; kata ditetapkan mandor)**
 
@@ -188,7 +188,7 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 
 **Teks pemberitahuan WhatsApp dan petunjuk**
 
-`:jam` adalah awal gangguan dalam format `HH.mm` dan singkatan zona, misalnya `10.02 WIB`. Gunakan zona klinik untuk nomor utama dan zona cabang untuk `:cabang` (nama cabang apa adanya).
+`:jam` adalah awal gangguan dalam format `HH.mm` dan singkatan zona, misalnya `10.02 WIB`. Gunakan zona klinik untuk nomor utama dan layanan WhatsApp. Untuk nomor cabang, gunakan zona cabang dan tampilkan nama cabang apa adanya.
 
 | Tempat | Teks |
 |---|---|
@@ -198,6 +198,8 @@ Teks baku umum (tombol, tanggal, dan sebagainya): [design/05-ux-writing.md](../.
 | Gangguan nomor cabang | "WhatsApp :cabang terputus sejak :jam. Pemberitahuan cabang tidak terkirim. Buka halaman WhatsApp." |
 | Nomor utama pulih | "WhatsApp nomor utama tersambung kembali." |
 | Nomor cabang pulih | "WhatsApp :cabang tersambung kembali." |
+| Gangguan layanan | "Layanan WhatsApp tidak menjawab sejak :jam. Kode OTP dan pemberitahuan tidak terkirim." |
+| Layanan pulih | "Layanan WhatsApp sudah berjalan kembali." |
 | Pop-up jadwal mundur, judul (`session-delay-whatsapp-dialog.tsx:24`) | "Kirim pemberitahuan ke N pasien yang belum dilayani?" |
 | Pop-up jadwal mundur, kalimat akibat (`session-delay-whatsapp-dialog.tsx:26`) | "Pasien menerima perkiraan menit mundur lewat WhatsApp, tanpa alasan." |
 | Pop-up jadwal mundur, tombol (`session-delay-whatsapp-dialog.tsx:27–28`) | "Jangan kirim" dan "Kirim" |

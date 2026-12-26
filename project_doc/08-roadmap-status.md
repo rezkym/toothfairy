@@ -189,7 +189,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 | PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
 | PK-68 | Celah `ws` di layanan WhatsApp (lewat Baileys) diperbaiki | Keamanan dan konfigurasi | G5 | G5-otp | — | di staging |
 | PK-69 | Pemeriksaan "masih berlaku" tepat sebelum kirim pemberitahuan WhatsApp | WhatsApp dan notifikasi | G5 | G5-periksa-kirim | PK-45, PK-44.8 | di staging |
-| PK-70 | Lonceng saat layanan WhatsApp mati total | WhatsApp dan notifikasi | — | — | — | belum |
+| PK-70 | Lonceng saat layanan WhatsApp mati total | WhatsApp dan notifikasi | — | lonceng-layanan-wa | — | di pre-staging |
 | PK-71 | Superadmin membaca semua data medis | Akses dan organisasi | G6 | G6-akses-superadmin | PK-40 | di staging |
 | PK-72 | Bank tindakan dan halaman pengelolaannya | Klinis dan odontogram | G6 | G6-bank-tindakan | — | di staging |
 | PK-73 | Bank tindakan dipakai di rekam medis dan laporan (digabung dengan PK-43) | Klinis dan odontogram | G6 | G6-pakai-tindakan | PK-40, PK-71, PK-72 | di staging |
@@ -200,7 +200,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 - **Satu pekerjaan, dua nomor:** PK-17a = PK-44.1, PK-17b = PK-44.6, PK-14 = PK-44.7, PK-08 = PK-44.10; masing-masing dikerjakan sekali.
 - **PK-28:** dipecah tiga di 09: PK-28a (pembatalan otomatis pendaftaran), PK-28b (notifikasi website dan daftar terdampak), dan PK-28W (pesan WhatsApp, dikerjakan di gelombang WhatsApp).
 - **PK-37:** baris ini hanya untuk rumus Terlambat, tanda lewat jam praktik, dan tampilan per peran; bagian sesi lintas tengah malam dikerjakan di PK-33 dan bagian kartunya di PK-38.
-- **PK-69 dan PK-70:** PK-69 ditambahkan ke gelombang 5 atas persetujuan user 22 Des 2026. PK-70 belum punya gelombang karena aturan dan teks lonceng layanan mati total belum diputuskan.
+- **PK-69:** ditambahkan ke gelombang 5 atas persetujuan user 22 Des 2026.
 - **PK-44.12:** deteksi sambungan membaca status sesi tiap menit tanpa laporan status dari layanan ([12-whatsapp-service/spec.md](domains/12-whatsapp-service/spec.md) §4.15), sehingga PK-44.4 tidak menjadi prasyarat.
 - **Keputusan kecil tampilan** (token baru bila kelas standar tidak setara; [design/README.md](design/README.md#aturan-desain)): PK-48 (kotak centang 4 px), PK-49 dan PK-52, PK-50a sampai PK-50c. Tahap 2 PK-53 menunggu persetujuan user.
 - **PK-57:** mengisi ulang basis data staging hanya atas izin user ([AGENTS.md](../AGENTS.md) §4).
@@ -211,7 +211,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 Yang tertulis di bahan sebagai langkah lanjutan:
 
 - Keputusan user atas pertanyaan di [09-open-items.md](09-open-items.md#oq); sebagian wajib diputuskan sebelum data nyata dipakai.
-- Pekerjaan kode di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah), per gelombang menurut [tabel pelacakan](#pelacakan-pekerjaan-kode-terpisah) atas perintah user. Sesudah gelombang 7 yang tersisa: PK-57 sebagai butir terakhir, dan PK-70 serta PK-74 yang belum punya gelombang. PK-70 menunggu aturan dan teksnya diputuskan user.
+- Pekerjaan kode di [09-open-items.md](09-open-items.md#pekerjaan-kode-terpisah), per gelombang menurut [tabel pelacakan](#pelacakan-pekerjaan-kode-terpisah) atas perintah user. Sesudah gelombang 7 yang tersisa: PK-57 sebagai butir terakhir, dan PK-74 yang belum punya gelombang.
 - Penggabungan `experimental/google-analytics-cabang` oleh user.
 - Butir di [Yang ditunda](#yang-ditunda).
 
