@@ -172,11 +172,11 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 | PK-50c | Grid panel walk-in dan penjaga token panels | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
 | PK-51 | Hapus cadangan nama Laravel ganda | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
 | PK-52 | Bayangan dan jarak gigi memakai token (digabung dengan PK-49) | Desain dan engineering | G7 | G7-gigi-kalender | — | di staging |
-| PK-53 | Konstanta piksel kalender | Desain dan engineering | G7 | `G7-gigi-kalender`, lalu `ukuran-kalender` | — | di pre-staging |
+| PK-53 | Konstanta piksel kalender | Desain dan engineering | G7 | `G7-gigi-kalender`, lalu `ukuran-kalender` | — | di staging |
 | PK-54 | Format bulan pendek ke format-date | Desain dan engineering | G7 | G7-komponen-dasar | — | di staging |
 | PK-55 | Bersih-bersih T-C | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
 | PK-56 | Pecah test kebocoran, lepas component | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
-| PK-57 | Seeder patuh aturan. Pengisian ulang database development, testing, dan staging belum dilakukan dan menunggu izin user. | Desain dan engineering | Terakhir | data-contoh | PK-15, PK-58, PK-22, PK-24, PK-31 | di pre-staging |
+| PK-57 | Seeder patuh aturan. Pengisian ulang database development, testing, dan staging belum dilakukan dan menunggu izin user. | Desain dan engineering | Terakhir | data-contoh | PK-15, PK-58, PK-22, PK-24, PK-31 | di staging |
 | PK-58 | Sesi wajib di dalam jam buka cabang | Jadwal, sesi, dan pendaftaran | G3 | G3-jadwal | PK-15 | di staging |
 | PK-59 | Urutan aria-describedby galat lalu bantuan di form delegasi dan isian kuota | Desain dan engineering | G2 | G2-cabang | — | di staging |
 | PK-60 | Policy persetujuan perubahan rekam medis memakai titik keputusan peran VisitPolicy | Desain dan engineering | G7 | G7-simpan-bersamaan | — | di staging |
@@ -189,7 +189,7 @@ Urutan jalan gelombang 7 (paling banyak dua mandor bersamaan): paket `G7-simpan-
 | PK-67 | Fungsi bantu `quotaOf()` kembar di dua berkas test digabung atau diberi nama berbeda | Desain dan engineering | G7 | G7-bersih-bersih | — | di staging |
 | PK-68 | Celah `ws` di layanan WhatsApp (lewat Baileys) diperbaiki | Keamanan dan konfigurasi | G5 | G5-otp | — | di staging |
 | PK-69 | Pemeriksaan "masih berlaku" tepat sebelum kirim pemberitahuan WhatsApp | WhatsApp dan notifikasi | G5 | G5-periksa-kirim | PK-45, PK-44.8 | di staging |
-| PK-70 | Lonceng saat layanan WhatsApp mati total | WhatsApp dan notifikasi | — | lonceng-layanan-wa | — | di pre-staging |
+| PK-70 | Lonceng saat layanan WhatsApp tidak menjawab | WhatsApp dan notifikasi | — | lonceng-layanan-wa | — | di staging |
 | PK-71 | Superadmin membaca semua data medis | Akses dan organisasi | G6 | G6-akses-superadmin | PK-40 | di staging |
 | PK-72 | Bank tindakan dan halaman pengelolaannya | Klinis dan odontogram | G6 | G6-bank-tindakan | — | di staging |
 | PK-73 | Bank tindakan dipakai di rekam medis dan laporan (digabung dengan PK-43) | Klinis dan odontogram | G6 | G6-pakai-tindakan | PK-40, PK-71, PK-72 | di staging |
@@ -233,5 +233,6 @@ Milestone baru dibuat hanya atas perintah langsung user. Urutan pengerjaan butir
 - D-950 — gelombang 5 ditutup dengan seluruh barisnya `di staging`, termasuk PK-69 yang ditambahkan atas persetujuan user 22 Des 2026 dan selesai sebelum gelombang naik ke `staging`; PK-70 dicatat belum bergelombang; alasan: persetujuan user 22 Des 2026 untuk PK-69 dan aturan status di bagian Pelacakan (baris gelombang menjadi `di staging` di PR penutup).
 - D-1055 — gelombang 6 ditutup dengan seluruh barisnya `di staging`; alasan: aturan status di bagian Pelacakan (baris gelombang menjadi `di staging` di PR penutup).
 - D-1056 — temuan di luar rancangan paket dicatat dan dikerjakan setelah semua gelombang selesai, kecuali yang mendesak, yang ditanyakan dulu ke user; alasan: keputusan user 24 Des 2026, supaya pekerjaan yang sedang berjalan selesai lebih dulu.
-- D-1130 — gelombang 7 ditutup dengan seluruh barisnya `di staging`; PK-53 selesai untuk tahap 1, sedangkan tahap 2 menunggu persetujuan user; alasan: aturan status di bagian Pelacakan (baris gelombang menjadi `di staging` di PR penutup).
+- D-1130 — gelombang 7 ditutup dengan seluruh barisnya `di staging`; PK-53 selesai untuk tahap 1, dan tahap 2 selesai kemudian lewat paket `ukuran-kalender` (D-1160 sampai D-1164); alasan: aturan status di bagian Pelacakan (baris gelombang menjadi `di staging` di PR penutup).
+- D-1170 — PK-53 tahap 2, PK-57 bagian kode, dan PK-70 ditutup `di staging` sesudah gelombang 7, dikerjakan sebagai tiga paket terpisah; pengisian ulang database tetap menunggu izin user; alasan: persetujuan user 26 Des 2026 dan aturan status di bagian Pelacakan.
 - DL-01 — fitur starter kit yang tidak tercakup PRD dihapus.
