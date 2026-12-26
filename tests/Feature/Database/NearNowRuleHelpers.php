@@ -4,6 +4,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\SessionState;
 use App\Models\Appointment;
 use App\Models\AppointmentSession;
+use App\Models\DoctorBranch;
 use App\Models\PracticeSchedule;
 use App\Support\BranchOpeningHours;
 use Carbon\CarbonImmutable;
@@ -14,7 +15,13 @@ function nearNowViolations(): array
     $errors = [];
     $hours = app(BranchOpeningHours::class);
     $weekly = [];
-    foreach (PracticeSchedule::query()->with('branch')->where('is_active', true)->get() as $schedule) {
+    $activePairs = DoctorBranch::where('is_active', true)->get()->groupBy('doctor_id');
+    foreach (PracticeSchedule::query()->with(['branch', 'doctor'])->where('is_active', true)->get() as $schedule) {
+        if (! $schedule->doctor->is_active || ! $schedule->branch->is_active
+            || ! $activePairs->get($schedule->doctor_id)?->contains('branch_id', $schedule->branch_id)) {
+            continue;
+        }
+
         // Pekan acuan tetap. Salinan pekan tetangga menangkap pergeseran hari di batas zona.
         $day = CarbonImmutable::parse('2026-11-16', $schedule->branch->timezone)->addDays($schedule->day_of_week - 1);
         $start = $day->setTimeFromTimeString($schedule->start_time);

@@ -353,7 +353,8 @@ Enum `SystemSettingKey` dan pengelolaan `system_settings` dimiliki [Pengaturan s
 - D-1153 — Lewati set pendaftaran bila dokter sudah punya pendaftaran pasien uji yang dibuat hari ini menurut tanggal lokal cabang, agar titipan malam tidak menghilangkan antrean keesokan paginya.
 - D-1154 — Pilih pasien uji yang bebas, laporkan langkah yang dilewati bila tidak ada yang bebas, dan pertahankan status pemeriksaan yang masih aktif, agar satu pasien tidak menggagalkan seluruh seeder.
 - D-1155 — Periksa irisan saat memilih pasien tanpa mengambil kunci pasien, serahkan keputusan ke Action pendaftaran, dan asumsikan seeder berjalan sendiri karena alat uji manual ini tidak memerlukan penguncian semua pasien di awal.
-- D-1156 — Gunakan kembali slot yang cocok dan pisahkan rentang bebas saat membuat jadwal contoh agar pengulangan pada hari berbeda tidak menghasilkan jadwal aktif yang saling beririsan. Pemeriksaan blok mingguan juga berlaku untuk riwayat dan sesi yang sudah mulai karena pemeriksa penerbitan aplikasi hanya melihat slot mendatang. Sesi manual membatasi tanggalnya saja agar satu sesi tidak menggagalkan data contoh sepekan.
+- D-1156 — Gunakan kembali slot yang cocok dan pisahkan rentang bebas saat membuat jadwal contoh agar pengulangan pada hari berbeda tidak menghasilkan jadwal yang bisa terbit dan saling beririsan. Pemeriksaan blok mingguan juga berlaku untuk riwayat dan sesi yang sudah mulai karena pemeriksa penerbitan aplikasi hanya melihat slot mendatang. Sesi manual membatasi tanggalnya saja agar satu sesi tidak menggagalkan data contoh sepekan.
+- D-1157 — Mulai sesi contoh hari ini pada jam penuh agar jadwal mingguan yang sudah ada dapat dipakai ulang ketika cabang buka pada pecahan jam.
 
 ## 8. Hal terbuka
 

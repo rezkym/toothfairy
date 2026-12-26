@@ -360,6 +360,7 @@ it('PK-57 pola pemeriksa menangkap irisan di batas pekan lintas zona', function 
     $west = Branch::factory()->withOpeningHours()->create(['name' => 'Barat', 'timezone' => 'Asia/Jakarta']);
     $east = Branch::factory()->withOpeningHours()->create(['name' => 'Timur', 'timezone' => 'Asia/Jayapura']);
     $doctor = ruleDoctor($west);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $east->id, 'is_active' => true]);
     ruleSchedule($doctor, $west, 7, '22:00', '23:00');
     ruleSchedule($doctor, $east, 1, '00:00', '01:00');
     expect(nearNowViolations())->toBe(["bentrok jadwal dokter {$doctor->id}"]);
@@ -469,4 +470,108 @@ it('PK-57 pola sore Senin lalu Selasa tidak beririsan', function () {
     ruleRun();
     ruleRun('2026-11-17 10:10');
     expect(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 T5 jadwal cabang nonaktif tidak menghalangi sesi di cabang aktif', function () {
+    $melati = Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Melati']);
+    $mawar = Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Mawar']);
+    $doctor = ruleDoctor($melati);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $mawar->id, 'is_active' => true]);
+    // Jadwal lama belum terbit saat Melati dinonaktifkan.
+    $old = ruleSchedule($doctor, $melati, 1, '14:00', '19:00');
+    $before = $old->refresh()->getAttributes();
+    $melati->update(['is_active' => false]);
+
+    ruleRun('2026-11-23 14:10');
+
+    expect(AppointmentSession::whereDate('starts_at', '2026-11-23')->where('branch_id', $mawar->id)->count())->toBe(5)
+        ->and(AppointmentSession::where('branch_id', $melati->id)->count())->toBe(0)
+        ->and($old->refresh()->getAttributes())->toBe($before)
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 T5 pilot memakai jadwal lama yang akan bisa terbit setelah pasangan dibuat', function () {
+    config(['clinic.pilot_branch_name' => 'Pilot']);
+    $pilot = Branch::factory()->withOpeningHours('08:00', '20:00')->create(['name' => 'Pilot']);
+    $doctor = Doctor::factory()->create(['display_name' => 'drg. Ana']);
+    $old = ruleSchedule($doctor, $pilot, 1, '15:00', '17:00');
+    $before = $old->refresh()->getAttributes();
+
+    ruleRun();
+
+    expect(DoctorBranch::where('doctor_id', $doctor->id)->where('is_active', true)->sole()->branch_id)->toBe($pilot->id)
+        ->and(AppointmentSession::whereDate('starts_at', '2026-11-16')->where('practice_schedule_id', $old->id)->count())->toBe(2)
+        ->and($old->refresh()->getAttributes())->toBe($before)
+        ->and(nearNowViolations())->toBe([]);
+});
+
+// Karakterisasi keluaran sebelum dan sesudah pemusatan tipe rencana.
+it('PK-57 T5 melaporkan saat seluruh slot hari ini beririsan', function () {
+    $branch = ruleMorningBranch();
+    ruleSchedule(Doctor::sole(), $branch, 1, '14:00', '19:00', 30);
+
+    expect(ruleRun())->toContain('drg. Rani — Melati: hari ini dilewati: ada irisan dengan jadwal lain. 5 slot dilewati karena beririsan dengan jadwal lain.')
+        ->and(AppointmentSession::whereDate('starts_at', '2026-11-16')->count())->toBe(0)
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 T5 melaporkan jumlah slot riwayat yang beririsan', function () {
+    ruleAccounts();
+    $branch = ruleMorningBranch();
+    ruleSchedule(Doctor::sole(), $branch, 2, '09:00', '10:00', 30);
+
+    expect(ruleRun())->toContain('drg. Rani — riwayat: 1 slot dilewati karena beririsan dengan jadwal lain.')
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 T5 sesi hari ini pada jam penuh memakai jadwal lama setelah cabang buka 08.30', function () {
+    $branch = Branch::factory()->withOpeningHours('08:30', '16:30')->create(['name' => 'Melati']);
+    $doctor = Doctor::factory()->create(['id' => 3, 'display_name' => 'drg. Rani']);
+    DoctorBranch::factory()->create(['doctor_id' => $doctor->id, 'branch_id' => $branch->id, 'is_active' => true]);
+    ruleRun();
+    $old = PracticeSchedule::where('day_of_week', 2)->sole();
+    expect([$old->start_time, $old->end_time])->toBe(['09:00:00', '13:00:00']);
+
+    ruleRun('2026-11-24 07:10');
+
+    $sessions = AppointmentSession::whereDate('starts_at', '2026-11-24')->orderBy('starts_at')->get();
+    expect($sessions)->toHaveCount(5)
+        ->and($sessions->map(fn ($s) => $s->starts_at->setTimezone('Asia/Jakarta')->format('H:i'))->all())
+        ->toBe(['09:00', '10:00', '11:00', '12:00', '13:00']);
+    $new = PracticeSchedule::where('day_of_week', 2)->where('start_time', '13:00:00')->sole();
+    expect($sessions->pluck('practice_schedule_id')->all())->toBe([$old->id, $old->id, $old->id, $old->id, $new->id])
+        ->and($new->end_time)->toBe('14:00:00')
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 T5 cabang dengan jam buka kurang dari satu sesi melewati hari ini', function () {
+    $branch = Branch::factory()->withOpeningHours('08:30', '09:15')->create(['name' => 'Melati']);
+    ruleDoctor($branch);
+
+    expect(ruleRun('2026-11-16 07:10'))->toContain('drg. Rani 1 — Melati: hari ini dilewati: semua slot yang direncanakan di luar jam buka mingguan. 5 slot di luar jam buka.')
+        ->and(AppointmentSession::whereDate('starts_at', '2026-11-16')->count())->toBe(0)
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 T5 pengecualian buka 06.30 menghasilkan sesi di jam penuh', function () {
+    $branch = ruleMorningBranch();
+    BranchOpeningException::factory()->open('06:30', '20:00')->create(['branch_id' => $branch->id, 'date' => '2026-11-16']);
+
+    ruleRun('2026-11-16 06:10');
+
+    $sessions = AppointmentSession::whereDate('starts_at', '2026-11-16')->orderBy('starts_at')->get();
+    expect($sessions->map(fn ($s) => $s->starts_at->setTimezone('Asia/Jakarta')->format('H:i'))->all())
+        ->toBe(['08:00', '09:00', '10:00', '11:00'])
+        ->and(nearNowViolations())->toBe([]);
+});
+
+it('PK-57 T5 pembulatan jam buka larut tidak menggeser jendela hari ini ke besok', function () {
+    $branch = ruleMorningBranch();
+    BranchOpeningException::factory()->open('23:30', '23:59')->create(['branch_id' => $branch->id, 'date' => '2026-11-16']);
+
+    expect(ruleRun())->toContain('drg. Rani — Melati: hari ini dilewati: terlalu dekat tengah malam.');
+    $sessions = AppointmentSession::whereBetween('starts_at', ['2026-11-15 17:00:00', '2026-11-17 16:59:59'])->orderBy('starts_at')->get();
+    expect($sessions->map(fn ($s) => $s->starts_at->setTimezone('Asia/Jakarta')->format('d H:i'))->all())
+        ->toBe(['17 08:00', '17 09:00', '17 10:00', '17 11:00', '17 12:00'])
+        ->and(nearNowViolations())->toBe([]);
 });

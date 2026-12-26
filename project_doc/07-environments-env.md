@@ -20,7 +20,7 @@ Kolom **Lingkungan** menyebut di mana variabel itu perlu diisi: `semua` = lokal,
 | Nama | Dipakai di | Lingkungan | Wajib |
 |---|---|---|---|
 | `APP_NAME` | `config/app.php:16`, `config/session.php:132`, `config/cache.php:121`, `HandleInertiaRequests.php:54` | semua | Tidak (bawaan di `config/app.php:16`); isi bila nama di layar harus lain. Dampak di bawah |
-| `APP_ENV` | `config/app.php:29`, `DatabaseSeeder.php:23`, `DemoDataSeeder.php:37`, `NearNowScheduleSeeder.php:49`, `AppServiceProvider.php:103–110` | semua | Tidak (bawaan kode `production`, `config/app.php:29`), tetapi isi eksplisit di tiap lingkungan; menentukan seeder demo dan penjaga di [07-environments-docker-staging.md](07-environments-docker-staging.md) "Beda staging dan production" |
+| `APP_ENV` | `config/app.php:29`, `DatabaseSeeder.php:23`, `DemoDataSeeder.php:37`, `NearNowScheduleSeeder.php:57`, `AppServiceProvider.php:103–110` | semua | Tidak (bawaan kode `production`, `config/app.php:29`), tetapi isi eksplisit di tiap lingkungan; menentukan seeder demo dan penjaga di [07-environments-docker-staging.md](07-environments-docker-staging.md) "Beda staging dan production" |
 | `APP_KEY` | `config/app.php:100` | semua (rahasia, beda per lingkungan) | Ya (tanpa bawaan) |
 | `APP_DEBUG` | `config/app.php:42` | semua | Tidak (bawaan kode `false`, `config/app.php:42`), tetapi isi eksplisit per lingkungan; mati di staging dan produksi |
 | `APP_URL` | `config/app.php:55`, `config/filesystems.php:44` | semua | Tidak (ada bawaan di `config/app.php:55`), tetapi isi eksplisit per lingkungan |

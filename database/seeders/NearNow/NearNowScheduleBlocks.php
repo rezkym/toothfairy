@@ -8,6 +8,7 @@ use App\Models\PracticeSchedule;
 use App\Support\BranchOpening;
 use App\Support\OccupiedTimes;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Slot mengikuti jadwal lama, membentuk rentang baru yang bersambung, atau dilewati karena beririsan dengan jadwal lain.
@@ -71,7 +72,11 @@ final class NearNowScheduleBlocks
     private function intervals(Doctor $doctor, Branch $branch, CarbonImmutable $date): array
     {
         $intervals = $owners = [];
-        $schedules = PracticeSchedule::query()->with('branch')->where('doctor_id', $doctor->id)->where('is_active', true)->orderBy('id')->get();
+        // Jadwal di cabang tujuan juga akan bisa terbit apabila seeder membuat pasangan pilot.
+        $schedules = PracticeSchedule::query()->with('branch')->where('doctor_id', $doctor->id)
+            ->where(fn (Builder $schedule) => $schedule->issuable()
+                ->orWhere(fn (Builder $planned) => $planned->where('branch_id', $branch->id)->where('is_active', true)))
+            ->orderBy('id')->get();
         // Selisih zona cabang dapat menggeser hari lokal satu hari ke kedua arah, termasuk di batas pekan.
         foreach ([$date->subDay(), $date, $date->addDay()] as $day) {
             foreach ($schedules->where('day_of_week', $day->dayOfWeekIso) as $schedule) {

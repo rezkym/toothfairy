@@ -81,8 +81,8 @@ class NearNowWeekPattern
     }
 
     /**
-     * Slot hari ini mulai jam lokal sekarang dibulatkan turun atau jam buka tanggal itu bila lebih akhir; slot yang berakhir di luar tanggal hari ini
-     * (termasuk tepat 00:00 besok) dibuang beserta slot sesudahnya.
+     * Slot hari ini mulai pada jam penuh yang lebih akhir antara jam lokal sekarang dibulatkan turun dan jam buka dibulatkan naik.
+     * Slot yang berakhir di luar tanggal hari ini (termasuk tepat 00:00 besok) dibuang.
      *
      * @return list<array{CarbonImmutable, CarbonImmutable}>
      */
@@ -90,11 +90,15 @@ class NearNowWeekPattern
     {
         $first = $nowLocal->startOfHour();
         if ($opening->opensAt !== null && $opening->opensAt > $first->format('H:i')) {
-            $first = $first->setTimeFromTimeString($opening->opensAt);
+            $opensAt = $first->setTimeFromTimeString($opening->opensAt);
+            $first = $opensAt->startOfHour();
+            if ($opensAt > $first) {
+                $first = $first->addHour();
+            }
         }
 
         return array_values(array_filter($this->consecutiveSlots($first, self::TODAY_SESSION_COUNT),
-            fn (array $slot): bool => $slot[1]->toDateString() === $first->toDateString()));
+            fn (array $slot): bool => $slot[1]->isSameDay($nowLocal)));
     }
 
     /** @return list<array{CarbonImmutable, CarbonImmutable}> */

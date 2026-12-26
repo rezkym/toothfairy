@@ -30,6 +30,14 @@ use Illuminate\Support\Facades\DB;
  * hari ini dan riwayat uji [D-274]. Dijalankan manual dan tidak dipanggil DatabaseSeeder. Hanya local/testing/staging [D-206, D-394].
  *
  * @phpstan-import-type Block from NearNowScheduleBlocks
+ *
+ * @phpstan-type Plan array{
+ *     date: CarbonImmutable,
+ *     blocks: list<Block>,
+ *     free: list<list<array{CarbonImmutable, CarbonImmutable}>>,
+ *     created: int, taken: int, limited: int, conflicts: int, outside: int,
+ *     isHoliday: bool, reason: string|null
+ * }
  */
 class NearNowScheduleSeeder extends Seeder
 {
@@ -148,7 +156,7 @@ class NearNowScheduleSeeder extends Seeder
     }
 
     /**
-     * @param  array<int, array{blocks: list<Block>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>}>  $plans
+     * @param  array<int, Plan>  $plans
      */
     private function writePlans(Doctor $doctor, Branch $branch, bool $unpaired, array $plans): void
     {
@@ -172,7 +180,7 @@ class NearNowScheduleSeeder extends Seeder
      *
      * @param  list<list<array{CarbonImmutable, CarbonImmutable}>>  $blocks
      * @param  array<int, string>  $exceptionDates
-     * @return array{date: CarbonImmutable, blocks: list<Block>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, conflicts: int, outside: int, isHoliday: bool, reason: string|null}
+     * @return Plan
      */
     private function plan(Doctor $doctor, Branch $branch, CarbonImmutable $date, array $blocks, array $exceptionDates, bool $isToday): array
     {
@@ -259,7 +267,7 @@ class NearNowScheduleSeeder extends Seeder
         }
     }
 
-    /** @param array{date: CarbonImmutable, blocks: list<Block>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, conflicts: int, outside: int, isHoliday: bool, reason: string|null} $plan */
+    /** @param Plan $plan */
     private function reportToday(Doctor $doctor, Branch $branch, array $plan): void
     {
         if ($plan['created'] === 0) {
@@ -274,7 +282,7 @@ class NearNowScheduleSeeder extends Seeder
             $plan['created'], $first->format('H:i'), $free[count($free) - 1][1]->format('H:i'), $first->format('T')).$this->slotNotes($plan['taken'], $plan['limited'], $plan['outside']).$this->conflictNote($plan['conflicts']));
     }
 
-    /** @param list<array{date: CarbonImmutable, blocks: list<Block>, free: list<list<array{CarbonImmutable, CarbonImmutable}>>, created: int, taken: int, limited: int, conflicts: int, outside: int, isHoliday: bool, reason: string|null}> $week */
+    /** @param list<Plan> $week */
     private function reportWeek(Doctor $doctor, Branch $branch, CarbonImmutable $today, array $week): void
     {
         $holidays = array_map(fn (array $plan): string => $plan['date']->format('d/m'), array_filter($week, fn (array $plan): bool => $plan['isHoliday']));
