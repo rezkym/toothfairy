@@ -413,6 +413,47 @@ it('D-1145: galat penutupan menahan pemeriksaan nomor dan pemulihan dicoba lagi'
     assertWhatsappServiceAlertRecipients(WhatsappConnectionProblem::class, []);
 });
 
+it('D-1140, D-947: rollback transaksi luar membatalkan peringatan layanan bersama tandanya', function () {
+    $super = User::factory()->create(['name' => 'Superadmin Klinik'])->assignRole('superadmin');
+    checkWhatsappServiceAlertAt('02:00:00');
+
+    DB::beginTransaction();
+    try {
+        checkWhatsappServiceAlertAt('02:04:00');
+        assertWhatsappServiceAlertRecipients(SERVICE_ALERT_PROBLEM_TYPE, [$super->id]);
+        $this->assertDatabaseHas('whatsapp_connection_alerts', [
+            'session_key' => 'service',
+            'alerted_at' => '2026-12-26 02:04:00',
+        ]);
+    } finally {
+        DB::rollBack();
+    }
+
+    assertWhatsappServiceAlertRecipients(SERVICE_ALERT_PROBLEM_TYPE, []);
+    $this->assertDatabaseHas('whatsapp_connection_alerts', ['session_key' => 'service', 'alerted_at' => null]);
+});
+
+it('D-1140, D-947: rollback transaksi luar membatalkan lonceng pulih dan mengembalikan baris layanan', function () {
+    $super = User::factory()->create(['name' => 'Superadmin Klinik'])->assignRole('superadmin');
+    checkWhatsappServiceAlertAt('02:00:00');
+    checkWhatsappServiceAlertAt('02:04:00');
+
+    DB::beginTransaction();
+    try {
+        checkWhatsappServiceAlertAt('02:20:00', []);
+        assertWhatsappServiceAlertRecipients(SERVICE_ALERT_RESTORED_TYPE, [$super->id]);
+        $this->assertDatabaseMissing('whatsapp_connection_alerts', ['session_key' => 'service']);
+    } finally {
+        DB::rollBack();
+    }
+
+    assertWhatsappServiceAlertRecipients(SERVICE_ALERT_RESTORED_TYPE, []);
+    $this->assertDatabaseHas('whatsapp_connection_alerts', [
+        'session_key' => 'service',
+        'alerted_at' => '2026-12-26 02:04:00',
+    ]);
+});
+
 it('D-1140: gangguan dan pemulihan layanan tidak menambah audit', function () {
     User::factory()->create(['name' => 'Superadmin Klinik'])->assignRole('superadmin');
     $audit = DB::table('activity_log')->count();
