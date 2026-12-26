@@ -55,7 +55,8 @@ it('D-1160 B1: tabel huruf dan kalimat sesuai Plus Jakarta Sans di kalender', fu
     foreach (array_keys($table) as $index => $glyph) {
         $actual = $result['letters'][$index];
         // Tabel membulatkan ke atas per 0,01 px. Satu langkah ditambah galat aritmetika pecahan.
-        if ($actual > $table[$glyph] || $table[$glyph] - $actual > 0.010001) {
+        // Lebar browser beresolusi 1/64 px. Setelah dibagi 50, toleransi 0,001 px mencakup dua pembacaan untuk spasi.
+        if ($actual > $table[$glyph] + 0.001 || $table[$glyph] - $actual > 0.010001) {
             $errors[] = "Huruf [{$glyph}] terukur {$actual}, tabel {$table[$glyph]}";
         }
     }
@@ -176,10 +177,10 @@ it('D-1162 D-1163 B4: urut ulang di Minggu 1440 menyorot Budi Santoso tanpa mend
         ->assertScript(CAL_DIALOG_SETTLED, true)->type('#reason', 'Pasien belum siap')
         ->click(CAL_MOVE_DIALOG.' button[type="submit"]')->assertMissing(CAL_MOVE_DIALOG)
         ->assertScript(calBoxOrder($session->id), [$dewi->id, $budi->id, $sri->id]);
-    if ($page->script('() => !!document.querySelector(\'[data-test="calendar-panel-detail"]\')')) {
-        $page->keys('html > body', ['Escape'])->assertMissing(CAL_DETAIL);
-    }
-    $page->assertScript(CAL_ACTIVE, "calendar-card-{$budi->id}");
+    // Urut ulang memuat ulang isi panel tanpa menutupnya (ui-calendar-grid.md §3.7).
+    $page->assertPresent(CAL_DETAIL)->assertScript(calPanelReady(CAL_DETAIL), true)
+        ->keys('html > body', ['Escape'])->assertMissing(CAL_DETAIL)
+        ->assertScript(CAL_ACTIVE, "calendar-card-{$budi->id}");
     expect($page->script($slots))->toBe($before);
     $result = $page->script(<<<'JS'
         () => {
