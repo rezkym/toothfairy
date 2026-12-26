@@ -8,3 +8,10 @@ const SPACING_STEP_PX = 4;
 export function spacingPx(steps: number): number {
     return steps * SPACING_STEP_PX;
 }
+
+/** Bila ukuran tidak terbaca, gunakan dasar 16 px yang sama dengan spacingPx (satu langkah = 0,25 rem). */
+export function rootFontScale(fontSize: string): number {
+    const basePx = SPACING_STEP_PX / 0.25;
+    const scale = Number(fontSize.replace(/px$/, '')) / basePx;
+    return Number.isFinite(scale) && scale > 0 ? scale : 1;
+}

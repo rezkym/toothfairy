@@ -1,3 +1,4 @@
+import glyphWidths from '@/components/assistant-calendar/text-xs-glyph-px.json';
 import type { CSSProperties } from 'react';
 import {
     CALENDAR_TEXT,
@@ -83,13 +84,12 @@ const SLOT_PX = { desktop: spacingPx(6), phone: spacingPx(11) } as const;
 const SUMMARY_PX = spacingPx(10);
 
 // Lebar (D-375, D-377, design/02-design-tokens-ukuran.md §7.4, domains/08-assistant-calendar/ui-calendar-grid.md §3.1): nama kotak tidak pernah di bawah NAME_MIN_PX di lebar mana pun.
-// Perkiraan deterministik dari lebar lajur terukur dan angka TERUKUR di browser (K4r4, font Lexend 12px/500), tanpa
+// Perkiraan deterministik dari lebar lajur terukur dan lebar huruf Plus Jakarta Sans 12px/500, tanpa
 // mengukur teks saat jalan.
 /** Lebar minimum nama pasien di kotak (semua lebar layar, D-375). */
 export const NAME_MIN_PX = spacingPx(12);
-/** Huruf `text-xs` 500 (terukur 5,45–5,87px per huruf) dan margin kecil per teks (D-377). */
-const TEXT_XS_CHAR_PX = 5.6;
-const TEXT_MARGIN_PX = 4;
+/** Badge Baru terukur 44,4 px, dibulatkan ke atas, ditambah jarak gap-2. */
+const NEW_BADGE_PX = 45 + spacingPx(2);
 /** Padding kiri-kanan pita (`px-0.5`). */
 const BAND_PADDING_PX = spacingPx(1);
 /** Tombol teks sebaris: padding `px-1` 8, lebar minimal 24. */
@@ -129,9 +129,19 @@ export const RESCHEDULE_TEXT_PX = 83;
  */
 const DELAY_ICON_PX = spacingPx(3);
 
-/** Perkiraan lebar teks `text-xs` (px, D-377): huruf × 5,6 + margin 4. */
+// Bila font berganti, ukur ulang setiap huruf dengan text-xs font-medium tabular-nums pada huruf dasar 16 px.
+// Ulangi 50 kali lalu bagi lebarnya dengan 50. Ukur spasi di antara dua huruf dan kurangi lebar pengapit.
+// Bulatkan ke atas ke 0,01 px. B1 di AssistantCalendarWidthTest.php menjaga tabel dan lebar kalimat utuh.
+const GLYPH_PX: Record<string, number> = glyphWidths;
+const WIDEST_GLYPH_PX = Math.max(...Object.values(GLYPH_PX));
+
+/** Bulatkan sekali setelah menjumlahkan seluruh lebar huruf. */
 export function estimateTextPx(text: string): number {
-    return text.length * TEXT_XS_CHAR_PX + TEXT_MARGIN_PX;
+    let width = 0;
+    for (const glyph of text) {
+        width += GLYPH_PX[glyph] ?? WIDEST_GLYPH_PX;
+    }
+    return Math.ceil(width);
 }
 
 /** Kebutuhan lebar satu kotak selain nama (D-377): dasar (selalu tampak) dan teks status/badge (boleh disembunyikan). */
@@ -176,6 +186,16 @@ export function statusFits(
         cardPx === null ||
         cardPx - needs.basePx - needs.statusPx - extraPx >= NAME_MIN_PX
     );
+}
+
+/** Sorot mengikuti keputusan status tanpa mengubah susunan sesi (ui-calendar-grid.md §3.4). */
+export function newBadgeFits(
+    cardPx: number | null,
+    needs: BoxNeeds,
+    showStatus: boolean,
+): boolean {
+    const visible = showStatus ? needs : { ...needs, statusPx: 0 };
+    return statusFits(cardPx, visible, NEW_BADGE_PX);
 }
 
 /**

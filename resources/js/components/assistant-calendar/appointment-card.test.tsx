@@ -441,12 +441,16 @@ describe('D-1162, D-1163: sorot Baru sesudah keputusan status', () => {
             const { rerender } = render(card());
             const button = screen.getByRole('button');
             button.focus();
-            act(() => vi.advanceTimersByTime(29999));
+            act(() => {
+                vi.advanceTimersByTime(29999);
+            });
             rerender(card());
             expect(
                 button.querySelector('[data-test="card-new-icon"]'),
             ).not.toBeNull();
-            act(() => vi.advanceTimersByTime(1));
+            act(() => {
+                vi.advanceTimersByTime(1);
+            });
             rerender(card());
             expect(screen.getByRole('button')).toBe(button);
             expect(document.activeElement).toBe(button);
