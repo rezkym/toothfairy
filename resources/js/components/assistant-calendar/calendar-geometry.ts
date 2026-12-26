@@ -130,8 +130,8 @@ export const RESCHEDULE_TEXT_PX = 83;
 const DELAY_ICON_PX = spacingPx(3);
 
 // Bila font berganti, ukur ulang setiap huruf dengan text-xs font-medium tabular-nums pada huruf dasar 16 px.
-// Ulangi 50 kali lalu bagi lebarnya dengan 50. Ukur spasi di antara dua huruf dan kurangi lebar pengapit.
-// Bulatkan ke atas ke 0,01 px. B1 di AssistantCalendarWidthTest.php menjaga tabel dan lebar kalimat utuh.
+// Ulangi 50 kali lalu bagi 50 (spasi: apit dua huruf, kurangi pengapit). Deretan `f` terkena kerning antar-f.
+// Ukur di Mac dan Linux (CI), ambil terbesar, bulatkan ke atas ke 0,01 px. Dijaga B1 di AssistantCalendarWidthTest.php.
 const GLYPH_PX: Record<string, number> = glyphWidths;
 const WIDEST_GLYPH_PX = Math.max(...Object.values(GLYPH_PX));
 

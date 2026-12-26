@@ -99,9 +99,9 @@ it('D-1160 B1: tabel huruf dan kalimat sesuai Plus Jakarta Sans di kalender', fu
     $errors = [];
     foreach (array_keys($table) as $index => $glyph) {
         $actual = $result['letters'][$index];
-        // Tabel membulatkan ke atas per 0,01 px. Satu langkah ditambah galat aritmetika pecahan.
+        // Batas bawah: pembulatan ke atas 0,01 px, ditambah setengah satuan font (0,006 px) karena tabel memuat lebar terbesar dari Mac dan Linux.
         // Lebar browser beresolusi 1/64 px. Setelah dibagi 50, toleransi 0,001 px mencakup dua pembacaan untuk spasi.
-        if ($actual > $table[$glyph] + 0.001 || $table[$glyph] - $actual > 0.010001) {
+        if ($actual > $table[$glyph] + 0.001 || $table[$glyph] - $actual > 0.016001) {
             $errors[] = "Huruf [{$glyph}] terukur {$actual}, tabel {$table[$glyph]}";
         }
     }
