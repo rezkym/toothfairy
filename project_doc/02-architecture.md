@@ -394,12 +394,12 @@ Tiga pemeriksaan ditambahkan ke grup `web` di `bootstrap/app.php`, sehingga dija
 
 ### Data lama dan seeder
 
-Aturan yang diputuskan, berlaku selama tahap pengembangan (belum ada data produksi): tidak ada bab, skrip, atau laporan migrasi data lama. Setelah aturan jadwal dan pendaftaran baru diterapkan, database development, testing, dan staging diisi ulang dari migrasi dan seeder. Semua seeder, termasuk `NearNowScheduleSeeder`, wajib mematuhi aturan jadwal dan pendaftaran yang diputuskan (aturan bentrok jadwal dokter, pendaftaran beririsan pasien, dan jam buka cabang; seeder mengisi jam buka tiap cabang, sedangkan bentrok asisten di dua cabang hanya peringatan sehingga tidak membatasi seeder), dan kepatuhan itu dibuktikan test.
+Aturan yang diputuskan, berlaku selama tahap pengembangan (belum ada data produksi): tidak ada bab, skrip, atau laporan migrasi data lama. Setelah aturan jadwal dan pendaftaran baru diterapkan, database development, testing, dan staging diisi ulang dari migrasi dan seeder. Semua seeder, termasuk `NearNowScheduleSeeder`, wajib mematuhi aturan jadwal dan pendaftaran yang diputuskan (aturan bentrok jadwal dokter, pendaftaran beririsan pasien, dan jam buka cabang; seeder mengisi jam buka cabang yang dipakai data contoh dan belum punya jam buka, sedangkan bentrok asisten di dua cabang hanya peringatan sehingga tidak membatasi seeder), dan kepatuhan itu dibuktikan test.
 
 - Aturan seeder dan keadaan sekarang: [03-schedule-sessions/data §5](domains/03-schedule-sessions/data.md#5-seederfactory-terkait).
 - Aturan umum database: [03-data-model §Migrasi](03-data-model.md#migrasi).
 - Cara menjalankan seeder per lingkungan dan pola test: [07-environments](07-environments.md#lokal) dan [06-testing](06-testing.md).
-- Aplikasi belum mengikuti aturan ini: seeder belum diperiksa terhadap aturan baru. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
+- `NearNowScheduleSeeder` menerapkan aturan tersebut untuk data contoh dan kepatuhannya diuji. Status pengisian ulang ada di [Lingkungan](07-environments.md#seeder-per-lingkungan).
 
 ### Penanganan galat umum
 
@@ -415,5 +415,5 @@ Keputusan dan alasannya ada di berkas terpisah: [02-architecture-keputusan.md](0
 
 - [OQ-15](09-open-items.md#oq-15) — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru (PK-57).
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): pengisian ulang database development, testing, dan staging (PK-57) belum dilakukan dan menunggu izin user.
 - Kebutuhan memori banyak sesi WhatsApp: batas bawah terukur dan yang masih terbuka di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.10.

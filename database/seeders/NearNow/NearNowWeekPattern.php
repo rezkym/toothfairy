@@ -2,15 +2,23 @@
 
 namespace Database\Seeders\NearNow;
 
+use App\Models\Branch;
 use App\Models\Doctor;
+use App\Support\BranchOpening;
+use App\Support\BranchOpeningHours;
 use Carbon\CarbonImmutable;
 
 /**
  * Pola jadwal mingguan data demo [D-393 butir 4]: 1 sesi = 1 pasien (60 menit, kapasitas 1), dokter 1–5 sesi per hari, hari libur,
  * dan jam praktik berbeda (pagi, sore, atau keduanya). Hanya data demo; aturan aplikasi tentang jumlah sesi dan kuota tidak berubah.
+ *
+ * @phpstan-import-type Block from NearNowScheduleBlocks
  */
 class NearNowWeekPattern
 {
+    /** D-235: hari ini ditambah enam hari berikutnya; hari ke-7 memakai hari ISO yang sama dengan hari ini. */
+    public const WEEK_DAYS_AHEAD = 6;
+
     public const SESSION_MINUTES = 60;
 
     public const CAPACITY = 1;
@@ -29,13 +37,40 @@ class NearNowWeekPattern
         ['label' => 'pagi dan sore', 'days' => [1 => [['09:00', 2], ['16:00', 2]], 2 => [['09:00', 1], ['16:00', 2]], 3 => [], 4 => [['09:00', 3], ['16:00', 1]], 5 => [['09:00', 2]], 6 => [['09:00', 1], ['16:00', 1]], 7 => []]],
     ];
 
+    public function __construct(private readonly BranchOpeningHours $hours, private readonly NearNowScheduleBlocks $schedules) {}
+
+    /**
+     * @param  list<list<array{CarbonImmutable, CarbonImmutable}>>  $blocks
+     * @return list<list<array{CarbonImmutable, CarbonImmutable}>>
+     */
+    public function within(array $blocks, BranchOpening $opening): array
+    {
+        $filtered = [];
+        foreach ($blocks as $block) {
+            $slots = array_filter($block, fn (array $slot): bool => $opening->contains($slot[0]->format('H:i'), $slot[1]->format('H:i')));
+            if ($slots !== []) {
+                $filtered[] = array_values($slots);
+            }
+        }
+
+        return $filtered;
+    }
+
+    /** @return array{list<Block>, int} */
+    public function historyBlocks(Doctor $doctor, Branch $branch, CarbonImmutable $date): array
+    {
+        $weekly = $this->within($this->blocks($doctor, $date), $this->hours->weeklyForDay($branch, $date->dayOfWeekIso));
+
+        return $this->schedules->split($doctor, $branch, $weekly, $this->hours->forDate($branch, $date));
+    }
+
     public function label(Doctor $doctor): string
     {
         return $this->profile($doctor)['label'];
     }
 
     /**
-     * Blok slot pola pada tanggal lokal `$date` (satu blok = satu jadwal praktik); daftar kosong = hari libur.
+     * Blok slot pola pada tanggal lokal `$date`; daftar kosong = hari libur.
      *
      * @return list<list<array{CarbonImmutable, CarbonImmutable}>>
      */
@@ -46,17 +81,24 @@ class NearNowWeekPattern
     }
 
     /**
-     * Slot hari ini mulai jam lokal sekarang dibulatkan ke jam penuh; slot yang berakhir di luar tanggal hari ini
-     * (termasuk tepat 00:00 besok) dibuang beserta slot sesudahnya.
+     * Slot hari ini mulai pada jam penuh yang lebih akhir antara jam lokal sekarang dibulatkan turun dan jam buka dibulatkan naik.
+     * Slot yang berakhir di luar tanggal hari ini (termasuk tepat 00:00 besok) dibuang.
      *
      * @return list<array{CarbonImmutable, CarbonImmutable}>
      */
-    public function nearNowSlots(CarbonImmutable $nowLocal): array
+    public function nearNowSlots(CarbonImmutable $nowLocal, BranchOpening $opening): array
     {
-        $first = $nowLocal->setTime($nowLocal->hour, 0);
+        $first = $nowLocal->startOfHour();
+        if ($opening->opensAt !== null && $opening->opensAt > $first->format('H:i')) {
+            $opensAt = $first->setTimeFromTimeString($opening->opensAt);
+            $first = $opensAt->startOfHour();
+            if ($opensAt > $first) {
+                $first = $first->addHour();
+            }
+        }
 
         return array_values(array_filter($this->consecutiveSlots($first, self::TODAY_SESSION_COUNT),
-            fn (array $slot): bool => $slot[1]->toDateString() === $first->toDateString()));
+            fn (array $slot): bool => $slot[1]->isSameDay($nowLocal)));
     }
 
     /** @return list<array{CarbonImmutable, CarbonImmutable}> */
