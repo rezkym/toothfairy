@@ -1988,6 +1988,69 @@ describe('CalendarGrid — lebar minimum nama (D-375)', () => {
         });
     }
 
+    it.each(['awal', 'ResizeObserver'])(
+        'D-1161: ukur %s pada 341,25 px dan huruf 20 px setara 273 px pada 16 px',
+        (path) => {
+            const root = document.documentElement;
+            const original = root.style.fontSize;
+            const rect = vi.spyOn(
+                HTMLElement.prototype,
+                'getBoundingClientRect',
+            );
+            try {
+                for (const [font, width] of [
+                    [16, 273],
+                    [20, 341.25],
+                ]) {
+                    root.style.fontSize = font + 'px';
+                    rect.mockReturnValue(
+                        DOMRect.fromRect({
+                            width: path === 'awal' ? width : 0,
+                            height: 800,
+                        }),
+                    );
+                    stubColumnWidth(path === 'awal' ? 0 : width);
+                    renderGrid(fiveInThirtyMinutes());
+                    expect(cards()).toHaveLength(1);
+                    expect(byTest('calendar-session-chip-10').textContent).toBe(
+                        '+4',
+                    );
+                    expect(
+                        byTest('card-status-text').classList.contains(
+                            'sr-only',
+                        ),
+                    ).toBe(true);
+                    cleanup();
+                }
+            } finally {
+                root.style.fontSize = original;
+                rect.mockRestore();
+            }
+        },
+    );
+
+    // Penjaga D-1162: sorot tidak ikut menentukan lipatan sesi.
+    it('D-1162: dua sorot di kolom sempit tidak menggeser kotak, tombol atau status lain', () => {
+        stubColumnWidth(150);
+        const calendar = fiveInThirtyMinutes();
+        const session = calendar.columns[0].sessions[0];
+        session.end_minute = 660;
+        for (const ids of [[], [1], [1, 2]]) {
+            renderGrid(calendar, {
+                view: 'week',
+                newAppointmentIds: new Set(ids),
+            });
+            expect(cards()).toHaveLength(3);
+            expect(byTest('calendar-session-chip-10').textContent).toBe('+2');
+            const status = byTest('calendar-card-3').querySelector(
+                '[data-test="card-status-text"]',
+            );
+            expect(status?.textContent).toBe('Terdaftar');
+            expect(status?.classList.contains('sr-only')).toBe(true);
+            cleanup();
+        }
+    });
+
     it('kolom 273px: sesi 30 menit 5 pasien berkotak — label kiri + 1 kotak + "+4" ringkas, status kotak sr-only', () => {
         stubColumnWidth(273);
         renderGrid(fiveInThirtyMinutes());

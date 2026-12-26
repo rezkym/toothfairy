@@ -5,11 +5,14 @@ namespace App\Actions\Whatsapp;
 use App\Enums\AccountStatus;
 use App\Enums\WhatsappConnectionState;
 use App\Integrations\WhatsappServiceClient;
+use App\Integrations\WhatsappServiceStatus;
+use App\Integrations\WhatsappServiceUnavailable;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\WhatsappConnectionAlert;
 use App\Notifications\WhatsappConnectionProblem;
 use App\Notifications\WhatsappConnectionRestored;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,18 +20,35 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
-/** Pantau satu kejadian per sesi dari pembacaan yang berhasil (domains/12-whatsapp-service/spec.md §4.15, D-915..D-919). */
+/** Pantau gangguan layanan dan satu kejadian per nomor (domains/12-whatsapp-service/spec.md §4.15). */
 class CheckWhatsappConnections
 {
-    /** domains/12-whatsapp-service/spec.md §4.15, D-482. */
-    public const int PROBLEM_THRESHOLD_MINUTES = 3;
-
-    public function __construct(private readonly WhatsappServiceClient $client) {}
+    public function __construct(
+        private readonly WhatsappServiceClient $client,
+        private readonly RecordWhatsappServiceOutage $recordServiceOutage,
+        private readonly CloseWhatsappServiceOutage $closeServiceOutage,
+    ) {}
 
     public function handle(): void
     {
-        $sessions = $this->client->sessions();
+        try {
+            $sessions = $this->client->sessions();
+        } catch (WhatsappServiceUnavailable $error) {
+            Log::warning($error->errorCode);
+            if ($error->isServiceNotAnswering()) {
+                $this->runCheck(WhatsappConnectionAlert::SERVICE_KEY, $this->recordServiceOutage->handle(...));
+            }
 
+            throw $error;
+        }
+
+        $this->runCheck(WhatsappConnectionAlert::SERVICE_KEY, $this->closeServiceOutage->handle(...));
+        $this->checkNumbers($sessions);
+    }
+
+    /** @param array<string, WhatsappServiceStatus> $sessions */
+    private function checkNumbers(array $sessions): void
+    {
         $targets = [];
         if (isset($sessions[WhatsappServiceClient::MAIN_SESSION])) {
             $targets[WhatsappServiceClient::MAIN_SESSION] = null;
@@ -43,19 +63,29 @@ class CheckWhatsappConnections
         $firstFailure = null;
         foreach ($targets as $key => $branch) {
             try {
-                DB::transaction(fn () => $this->check($key, $branch, $sessions[$key]->state));
+                $this->runCheck($key, fn () => DB::transaction(fn () => $this->check($key, $branch, $sessions[$key]->state)));
             } catch (Throwable $error) {
                 // Satu sesi yang gagal tidak menahan sesi lain; transaksinya batal sehingga dicoba lagi pada pemeriksaan berikutnya.
-                Log::warning('whatsapp.connection_alert_failed', ['session' => $key, 'error' => $error::class]);
                 $firstFailure ??= $error;
             }
         }
 
         // Sesi hilang dari daftar atau cabangnya sudah tidak ada, tanpa kabar pulih.
-        WhatsappConnectionAlert::query()->whereNotIn('session_key', array_keys($targets))->delete();
+        WhatsappConnectionAlert::query()->whereNotIn('session_key', [WhatsappConnectionAlert::SERVICE_KEY, ...array_keys($targets)])->delete();
 
         if ($firstFailure !== null) {
             throw $firstFailure;
+        }
+    }
+
+    private function runCheck(string $key, Closure $check): void
+    {
+        try {
+            $check();
+        } catch (Throwable $error) {
+            Log::warning('whatsapp.connection_alert_failed', ['session' => $key, 'error' => $error::class]);
+
+            throw $error;
         }
     }
 
@@ -73,7 +103,7 @@ class CheckWhatsappConnections
             }
         } elseif ($alert === null) {
             WhatsappConnectionAlert::create(['session_key' => $key, 'problem_since' => now()]);
-        } elseif ($alert->alerted_at === null && now()->greaterThan($alert->problem_since->addMinutes(self::PROBLEM_THRESHOLD_MINUTES))) {
+        } elseif ($alert->alerted_at === null && $alert->hasPassedThreshold()) {
             $this->warn($alert, $branch);
         }
     }

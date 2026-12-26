@@ -117,4 +117,9 @@ final class WhatsappServiceUnavailable extends RuntimeException
     {
         return in_array($this->errorCode, self::UNCONFIRMED_OUTCOME_CODES, true) && ! $this->rejectedByService;
     }
+
+    public function isServiceNotAnswering(): bool
+    {
+        return in_array($this->errorCode, [self::CONNECTION_FAILED, self::UNEXPECTED_RESPONSE], true);
+    }
 }

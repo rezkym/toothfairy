@@ -1,3 +1,4 @@
+import { rootFontScale } from '@/components/assistant-calendar/spacing-px';
 import { ColumnGaps } from '@/components/assistant-calendar/column-gaps';
 import { ColumnHeader } from '@/components/assistant-calendar/column-header';
 import { isEmptySession } from '@/components/assistant-calendar/calendar-drag';
@@ -186,6 +187,7 @@ export function CalendarGridColumn({
 /**
  * Mengukur lebar elemen seketika saat terpasang lalu mengamatinya (ResizeObserver, dibulatkan ke px) dan mengembalikan
  * pembersih ref React 19. Tanpa ResizeObserver (jsdom) lebar tetap `null`: hanya aturan tinggi yang berlaku.
+ * Lebar yang diteruskan sudah dibagi skala huruf dasar halaman (domains/08-assistant-calendar/ui-calendar-grid.md §3.1).
  */
 function observeWidth(
     element: HTMLDivElement | null,
@@ -195,16 +197,21 @@ function observeWidth(
         return undefined;
     }
 
+    function scaledWidth(px: number): number {
+        const fontSize = getComputedStyle(document.documentElement).fontSize;
+        return Math.round(px / rootFontScale(fontSize));
+    }
+
     // Ukur seketika saat terpasang (ref dipanggil di fase commit; pembaruan state di sana diproses sebelum paint), agar bingkai
     // pertama sudah memakai aturan lebar (K4 putaran 5; callback ResizeObserver bisa datang sesudah bingkai pertama).
-    const initial = Math.round(element.getBoundingClientRect().width);
+    const initial = scaledWidth(element.getBoundingClientRect().width);
 
     if (initial > 0) {
         onWidth(initial);
     }
 
     const observer = new ResizeObserver((entries) => {
-        const width = Math.round(entries[0]?.contentRect.width ?? 0);
+        const width = scaledWidth(entries[0]?.contentRect.width ?? 0);
 
         if (width > 0) {
             onWidth(width);

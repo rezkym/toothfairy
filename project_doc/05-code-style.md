@@ -342,7 +342,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-261 (2–4), D-278 (4) — odontogram punya pengecualian terbatas untuk style, komponen khusus, dan kontrol native (kit tanpa `radio-group`, paket baru tidak diizinkan); cakupannya diperluas ke kontrol dan properti yang dipakai.
 - D-228 — warna kondisi gigi dari data klinik lewat `--condition-color`.
 - D-310 (10), D-314, D-316 — kalender asisten boleh `style` hanya untuk variabel `--slot-*` dan `transform`/`transition` dari `@dnd-kit`; skala tetap 80 px per jam; sensor keyboard dan pengecualian style dari dnd-kit diizinkan.
-- D-455 — Spasi membuka panel pada kotak tanpa `can_drag`, sesuai kode `appointment-card.tsx:92–97`.
+- D-455 — Spasi membuka panel pada kotak tanpa `can_drag`, sesuai kode `appointment-card.tsx:96–101`.
 - D-383 — enam komponen kalender besar dipecah ke subkomponen atau hook tanpa mengubah perilaku, DOM, kelas, atau teks.
 - D-389 — aturan pindah jadwal, pengganti menunggu, dan syarat setujui sesi dipusatkan satu konstanta, relasi, dan method; pengecualian `setInterval` kalender dicatat.
 - D-426 — notasi token dan kelas tata letak berbasis skala atau rumus dipakai konsisten; kelas grid standar bila setara, agar peninjau tidak menganggap semua tanda kurung siku melanggar.
@@ -352,7 +352,7 @@ Git memeriksa bentuk nama ref menurut [aturan nama ref Git](https://git-scm.com/
 - D-423 — ukuran arbitrer kit diganti skala setara, atau token bernama bila cek visual menuntut ukuran tetap; ukuran lain di `sidebar.tsx` menunggu [OQ-154](09-open-items.md#oq-154).
 - D-425 — transisi tinggi odontogram memakai durasi dan kurva odontogram bernama setelah cek visual (selesai lewat D-1093).
 - D-449 — bayangan 1 px dan rumus jarak grafik gigi dirapikan memakai token resmi (selesai lewat D-1094); D-450 — nilai cadangan, jeda animasi, dan rumus turunan dicatat sesuai kode di dokumen token.
-- D-454 — konstanta piksel kalender dirapikan bertahap: kelipatan 4 dari token tanpa ubah perilaku, lalu pengukuran teks DOM setelah user setuju. Tahap 1 selesai lewat D-1092; tahap 2 menunggu persetujuan user.
+- D-454 — Kedua tahap perapian konstanta piksel kalender selesai lewat D-1092 (ukuran dari skala spasi) dan D-1160 (perkiraan lebar teks dari tabel huruf). Lihat [token dan skala kalender](design/02-design-tokens-ukuran.md#74-token-dan-skala-kalender-sesi-asisten).
 - D-457 — penjaga token kalender diperluas ke `panels/` dan grid arbitrer panel walk-in diperbaiki dalam satu pekerjaan kode, dengan cek 390, 768, 1440.
 
 **Git dan alur kerja**

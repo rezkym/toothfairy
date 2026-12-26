@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import type { HTMLAttributes, KeyboardEvent, Ref } from 'react';
 import {
     appointmentLabel,
@@ -5,6 +6,7 @@ import {
 } from '@/components/assistant-calendar/calendar-text';
 import {
     appointmentNeeds,
+    newBadgeFits,
     statusFits,
 } from '@/components/assistant-calendar/calendar-geometry';
 import { statusStyle } from '@/components/assistant-calendar/calendar-status';
@@ -81,13 +83,15 @@ export function AppointmentCard({
     const canDrag = appointment.can_drag;
     const inService = appointment.status === 'in_service';
     // Teks status tampak (D-377, D-378 (b)): seragam per sesi, varian penuh, dan nama tetap ≥ 48px dengan status tampil.
+    const needs = appointmentNeeds(
+        appointment.queue_number,
+        appointment.status,
+    );
     const showStatus =
-        sessionStatus &&
-        variant === 'full' &&
-        statusFits(
-            cardPx,
-            appointmentNeeds(appointment.queue_number, appointment.status),
-        );
+        sessionStatus && variant === 'full' && statusFits(cardPx, needs);
+    const showBadge = isNew && newBadgeFits(cardPx, needs, showStatus);
+    const showSparkles = isNew && !showBadge;
+    const background = showSparkles ? 'bg-brand-pink-soft' : style.card;
 
     function onKeyUp(event: KeyboardEvent<HTMLButtonElement>): void {
         // Spasi pada kotak yang bisa diambil = ambil (sensor keyboard); tombol bawaan tidak boleh ikut membuka panel.
@@ -108,10 +112,11 @@ export function AppointmentCard({
                 appointment.patient_name,
                 appointment.status_label,
                 appointment.source_label,
+                isNew,
             )}
             // Teks status bisa tidak tampak (varian sempit, atau nama tidak muat dengan status, D-377), jadi `title`
             // menyebutnya (R4 no. 4): "Nama · Status".
-            title={`${appointment.patient_name} · ${appointment.status_label}`}
+            title={`${appointment.patient_name} · ${appointment.status_label}${isNew ? `, ${CALENDAR_TEXT.newBadge}` : ''}`}
             aria-haspopup="dialog"
             aria-expanded={isOpen}
             onClick={(event) => onOpen(event.currentTarget)}
@@ -125,7 +130,7 @@ export function AppointmentCard({
                 canDrag ? 'cursor-grab' : 'cursor-pointer',
                 isDragSource
                     ? 'border border-dashed border-input bg-muted'
-                    : style.card,
+                    : background,
                 isOpen && 'ring-2 ring-primary hover:ring-2 hover:ring-primary',
             )}
         >
@@ -152,17 +157,25 @@ export function AppointmentCard({
                     ? getInitials(appointment.patient_name)
                     : appointment.patient_name}
             </span>
-            {isNew && (
+            {showBadge && (
                 <Badge className="shrink-0 border-transparent bg-brand-pink-soft text-foreground">
                     {CALENDAR_TEXT.newBadge}
                 </Badge>
             )}
             <span className="flex shrink-0 items-center gap-1.5">
-                <span
-                    data-test="card-status-dot"
-                    aria-hidden="true"
-                    className={cn('size-1.5 rounded-full', style.dot)}
-                />
+                {showSparkles ? (
+                    <Sparkles
+                        data-test="card-new-icon"
+                        aria-hidden="true"
+                        className="-mx-0.75 size-3 shrink-0 text-foreground"
+                    />
+                ) : (
+                    <span
+                        data-test="card-status-dot"
+                        aria-hidden="true"
+                        className={cn('size-1.5 rounded-full', style.dot)}
+                    />
+                )}
                 <span
                     data-test="card-status-text"
                     className={cn(

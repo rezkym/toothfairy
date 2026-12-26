@@ -69,16 +69,25 @@ function atomicBellCount(string $type): int
 }
 
 it('D-947: kelas lonceng bukan ShouldQueue dan hanya berkanal database, supaya barisnya ikut batal bersama transaksi', function (string $class) {
+    expect(class_exists($class))->toBeTrue();
     $scenario = WhatsappScenario::make();
     $notification = match ($class) {
         AppointmentWhatsappFailed::class => new AppointmentWhatsappFailed($scenario->appointment),
         WhatsappConnectionProblem::class => new WhatsappConnectionProblem($scenario->branch, Carbon::parse('2026-12-21 03:00:00', 'UTC')->toImmutable()),
         WhatsappConnectionRestored::class => new WhatsappConnectionRestored($scenario->branch),
+        'App\\Notifications\\WhatsappServiceProblem' => new $class(Carbon::parse('2026-12-21 03:00:00', 'UTC')->toImmutable()),
+        'App\\Notifications\\WhatsappServiceRestored' => new $class,
     };
 
     expect($notification)->not->toBeInstanceOf(ShouldQueue::class)
         ->and($notification->via($scenario->assistant))->toBe(['database']);
-})->with([AppointmentWhatsappFailed::class, WhatsappConnectionProblem::class, WhatsappConnectionRestored::class]);
+})->with([
+    AppointmentWhatsappFailed::class,
+    WhatsappConnectionProblem::class,
+    WhatsappConnectionRestored::class,
+    'App\\Notifications\\WhatsappServiceProblem',
+    'App\\Notifications\\WhatsappServiceRestored',
+]);
 
 it('D-947: lonceng gagal kirim gagal ditulis → failure_notified_at tetap kosong; percobaan berikutnya membunyikan lonceng tepat sekali', function () {
     $scenario = WhatsappScenario::make();

@@ -413,7 +413,11 @@ Pesan memuat nama klinik dari `config('app.name')`, kode, dan masa berlaku dari 
 - Action membaca masa simpan dari kunci `whatsapp-deliveries` pada `audit_retention` lewat `AuditRetention` (bawaan 1 tahun; Selamanya = tidak menjalankan query hapus sama sekali) dan menghapus baris `whatsapp_delivery_attempts` yang `created_at`-nya lebih tua dari N × 365 hari (jenis `otp` dan `notification` sama-sama; baris tepat di batas dipertahankan). Tanpa transaksi dan tanpa potongan. Tabel lain (`activity_log`, `otp_challenges`, `notifications`, `system_settings`) tidak disentuh, dan `CleanAuditLogs`/`activitylog:clean` tidak berubah.
 - Jadwal: harian 03:00 zona klinik (`config('clinic.timezone')`), terpisah dari `activitylog:clean`, tanpa mutex tambahan (`routes/console.php:13–14`). Penghapusan hanya terjadi di sini, bukan saat Superadmin mengubah masa simpan ([11-admin-settings/spec.md](../11-admin-settings/spec.md) §4.B.3).
 
-**Pemeriksaan sambungan.** `app:check-whatsapp-connections` (`CheckWhatsappConnectionsCommand`) menjalankan `CheckWhatsappConnections` tiap menit tanpa tumpang tindih, dengan kunci yang kedaluwarsa 5 menit (`routes/console.php:16`). Action membaca `WhatsappServiceClient::sessions()` sekali lalu memproses kejadian menurut [spec.md](spec.md) §4.15 dan [data.md](data.md) §3. Jika `WhatsappServiceUnavailable`, command mencatat satu peringatan berisi kode galat saja, menampilkan satu baris keterangan, lalu keluar dengan kode 1 tanpa mengubah kejadian. Tiap sesi (nomor utama dan tiap cabang) diproses dalam satu transaksi sendiri, dan lonceng ditulis di transaksi itu. Galat penulisan satu sesi membatalkan transaksi sesi itu saja, dicatat `Log::warning('whatsapp.connection_alert_failed', ['session' => <kunci sesi>, 'error' => <kelas galat>])` tanpa nomor, nama, atau isi, dan sesi lain tetap diproses; sesudah semua sesi diproses Action melempar ulang galat pertama sehingga scheduler dan log melihatnya, dan sesi yang gagal dicoba lagi pada pemeriksaan berikutnya. Kelas dan teks lonceng mengikuti [09-notifications](../09-notifications/backend.md) §6.4.
+**Pemeriksaan sambungan dan layanan.** `app:check-whatsapp-connections` (`CheckWhatsappConnectionsCommand`) menjalankan `CheckWhatsappConnections` tiap menit tanpa tumpang tindih, dengan kunci yang kedaluwarsa 5 menit (`routes/console.php:16`). Action membaca `WhatsappServiceClient::sessions()` sekali dan memproses kejadian menurut [spec.md](spec.md) §4.15 dan [data.md](data.md) §3.
+
+- Bila pembacaan melempar `WhatsappServiceUnavailable`, Action mencatat kode galat satu kali. `connection_failed` dan `unexpected_response` menjalankan `RecordWhatsappServiceOutage`, sedangkan `not_configured` dan `invalid_signature` tidak mengubah kejadian. Action melempar ulang galat layanan selama pencatatan kejadian tidak gagal. Command menampilkan satu baris keterangan dan keluar dengan kode 1 saat menerima galat layanan tersebut.
+- Pada jawaban sah, Action menjalankan `CloseWhatsappServiceOutage` lebih dulu, lalu memeriksa nomor. Galat pencatatan atau penutupan layanan dicatat dengan `Log::warning('whatsapp.connection_alert_failed', ['session' => 'service', 'error' => <kelas galat>])` dan dilempar ulang. Bila penutupan gagal, pemeriksaan nomor menunggu giliran berikutnya.
+- Setiap sesi nomor diproses dalam satu transaksi sendiri dan lonceng ditulis di transaksi itu. Galat penulisan sesi membatalkan transaksi sesi itu saja dan dicatat dengan kunci sesi dan kelas galat, tanpa nomor, nama, atau isi. Sesi lain tetap diproses, lalu Action melempar ulang galat pertama. Pembersihan kejadian sesi yang hilang mengecualikan baris `service`. Kelas dan teks lonceng mengikuti [09-notifications](../09-notifications/backend.md) §6.4.
 
 **Pengirim antrean service** (`whatsapp-service/src/message-dispatcher.ts`; dinyalakan oleh `main()` di `server.ts` bersama pool database; diisi lewat `POST /internal/messages`; aplikasi memanggil rute itu untuk OTP lupa sandi)
 - `start()`: menyiapkan skema (`prepare` = `ensureSchema` lalu `failInterrupted`) dan menutup pesan `attempted` lama (`send_interrupted`) sampai berhasil, lalu memeriksa antrean tiap 1 dtk; `wake()` memeriksa segera. Satu nomor memproses satu pesan pada satu waktu; nomor berbeda berjalan bersamaan. Koneksi per pengirim diambil dari registry (`registry.get(sender)`). Pengirim tanpa sesi (`null`): semua pesan `queued`-nya ditutup `store.failWaiting` menjadi `failed` `session_deleted` dengan isi kosong, satu log `message_attempt` (`warn`) per pesan; kiriman yang gagal atau terlambat setelah sesinya hilang langsung `failed` `session_deleted` tanpa kembali ke `queued` (`message-dispatcher.ts:260-278,344-391,431-435,614-621`).
@@ -532,7 +536,7 @@ Kode kolom `error_code` terbaca lewat `GET /internal/messages/{request_id}`; kod
 
 Sumber: `WhatsappServiceClient.php:25-48,51-190,198-297,303-395`.
 
-**Pesan exception** (tetap, tanpa data; `app/Integrations/WhatsappServiceUnavailable.php:39-91`)
+**Pesan exception** (tetap, tanpa data; `app/Integrations/WhatsappServiceUnavailable.php:53-107`)
 
 | Kode | Pesan |
 |---|---|
@@ -586,7 +590,7 @@ Keterangan baris gagal (`resend_blocked`): `superseded` "Sudah ada pesan yang le
 ### B. Rancangan disetujui
 
 - Kode yang ada tetap berlaku; tidak ada rute `retry`.
-- Pesan lonceng sambungan dan gagal kirim dimiliki [09-notifications](../09-notifications/ui.md).
+- Pesan lonceng sambungan, layanan, dan gagal kirim dimiliki [09-notifications](../09-notifications/ui.md).
 
 ## 8. Path kode
 
@@ -642,7 +646,7 @@ Arsip sesi versi lama (`storage/auth-logged-out-<waktu>/`, di luar `storage/auth
 | `app/Actions/Otp/` | `RequestPasswordResetOtp`, `CheckPasswordResetOtpDelivery`, `VerifyPasswordResetOtp`, `ResetPasswordWithToken` (dimiliki [01-auth-account](../01-auth-account/backend.md)) |
 | `app/Actions/Admin/ResetWhatsappPairing.php`, `ConnectWhatsappBranch.php`, `DeleteWhatsappSession.php`, `AuditWhatsappSession.php`, `ListWhatsappDeliveries.php` | aksi halaman admin |
 | `app/Actions/Whatsapp/CleanWhatsappDeliveryAttempts.php`, `app/Console/Commands/CleanWhatsappDeliveryAttemptsCommand.php`, `routes/console.php:13–14` | pembersihan harian catatan pengiriman menurut masa simpan (§6.A) |
-| `app/Actions/Whatsapp/CheckWhatsappConnections.php`, `app/Console/Commands/CheckWhatsappConnectionsCommand.php`, `app/Models/WhatsappConnectionAlert.php`, `routes/console.php:16` | Pemeriksaan sambungan dan kejadian terbuka (§6.A) |
+| `app/Actions/Whatsapp/{CheckWhatsappConnections,RecordWhatsappServiceOutage,CloseWhatsappServiceOutage}.php`, `app/Console/Commands/CheckWhatsappConnectionsCommand.php`, `app/Models/WhatsappConnectionAlert.php`, `routes/console.php:16` | Pemeriksaan sambungan dan layanan serta kejadian terbuka (§6.A) |
 | `app/Http/Middleware/VerifyWhatsappServiceSignature.php`, `app/Support/WhatsappSignature.php` | pemeriksa dan penghitung tanda tangan laporan |
 | `app/Http/Controllers/Internal/WhatsappEventController.php`, `app/Http/Requests/Internal/{WhatsappEventRequest,StoreWhatsappEventRequest,StoreWhatsappCheckRequest}.php`, `app/Actions/Whatsapp/{RecordWhatsappFinalResult,CheckWhatsappMessage}.php`, `app/Support/{AppointmentWhatsappValidity,PatientUninformedRule}.php`, `app/Enums/WhatsappNotSentReason.php`, `routes/internal.php` | penerima laporan `message.final` dan penjawab `message.check` |
 | `app/Http/Controllers/Admin/WhatsappConnectionController.php`, `app/Http/Requests/Admin/{ShowWhatsappConnectionRequest,ManageWhatsappSessionRequest}.php`, `app/Policies/WhatsappConnectionPolicy.php` | halaman `admin/whatsapp` dan aksi per sesi ([11-admin-settings](../11-admin-settings/backend.md)) |

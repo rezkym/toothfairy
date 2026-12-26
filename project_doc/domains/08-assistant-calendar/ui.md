@@ -67,7 +67,7 @@ Galat sebaris memuat tautan "Muat ulang" (`resources/js/components/live/freshnes
 
 ### 2.5 Sumbu jam
 
-- Skala **80 px per jam**, satu-satunya skala (`--calendar-hour-height` = `--spacing(20)` di `resources/css/app.css:250`; padanan JS `CALENDAR_HOUR_PX` = 80 di `resources/js/components/assistant-calendar/calendar-geometry.ts:30`). Satu skala untuk pita, garis jam, dan garis waktu. Kira-kira 8 jam terlihat pada 1440×900.
+- Skala **80 px per jam**, satu-satunya skala (`--calendar-hour-height` = `--spacing(20)` di `resources/css/app.css:250`; padanan JS `CALENDAR_HOUR_PX` = 80 di `resources/js/components/assistant-calendar/calendar-geometry.ts:31`). Satu skala untuk pita, garis jam, dan garis waktu. Kira-kira 8 jam terlihat pada 1440×900.
 - Kolom sumbu jam selebar 56 px (`w-14`); label jam penuh 12 px `--muted-foreground` `tabular-nums`, rata kanan, 4–20 px di bawah garis jamnya; label penutup 4–20 px di atas garis akhir.
 - **Rentang tampil.** Minggu: `axis` dari server. Hari: dihitung di klien dari kolom yang tampil (`dayAxis`): jam bulat `floor(awal sesi pertama)` sampai `ceil(akhir sesi terakhir)` dari semua sesi kolom itu, termasuk sesi kosong yang disembunyikan, dipotong 0–24, tanpa jam tambahan. Tanpa sesi di kolom yang tampil = `axis` server. Celah panjang di antara sesi tetap tampil dengan skala yang sama (blok Tidak tersedia, §2.7).
 - **Label jam disembunyikan** (`invisible`, tetap di DOM) bila gelembung jam sekarang bertumpuk dengan kotak teks label: label biasa tersembunyi kira-kira 4 menit sebelum sampai 22 menit setelah jamnya; label penutup 0–22 menit sebelum jam akhir. Gelembung ±8 px + ruang kosong 2 px (`HOUR_LABEL_OFFSET_PX`, `HOUR_LABEL_HEIGHT_PX`, `NOW_BUBBLE_HALF_PX`, `NOW_LABEL_GAP_PX`, `nowCoversHourLabel`).
@@ -184,7 +184,7 @@ Teks tetap dalam bahasa Indonesia, tanpa istilah Inggris. Teks server (`status_l
 | Tombol teks sesi | "+{n} lainnya" · "+{n}" · "{n} pasien" · "{n} pasien · Belum disetujui" · "Daftarkan" ([ui-calendar-grid.md](ui-calendar-grid.md) §3.2) |
 | Slot | "Daftarkan"; `aria-label` "Daftarkan pasien walk-in di sesi {jam}–{jam}, sisa kuota {n}" |
 | Alasan walk-in (server) | "Kuota penuh." · "Sesi sudah ditutup." · "Sesi sudah selesai." · "Anda tidak punya izin mendaftarkan pasien langsung." |
-| Kotak | `aria-label` "No. {n}, {nama pasien}, {status_label}, {source_label}"; `title` "{nama} · {status_label}" |
+| Kotak | `aria-label` "No. {n}, {nama pasien}, {status_label}, {source_label}" dan `title` "{nama} · {status_label}", keduanya + ", Baru" selama disorot ([ui-calendar-grid.md §3.4](ui-calendar-grid.md#34-kotak-janji-temu)) |
 | Kotak menunggu | Badge "Belum disetujui"; label "Pindah jadwal"; `aria-label` "{nama}, menunggu persetujuan, sesi {jam}–{jam}" (+ ", permintaan pindah jadwal"); "Setujui {nama}" · "Tolak {nama}" |
 | Blok tidak tersedia | "Tidak tersedia" · "Tidak ada sesi" · "Cuti · {cabang}" + alasan; `aria-label` "Cuti {cabang}: {alasan}" |
 | Kosong | "Belum ada dokter yang Anda tangani." · "Tidak ada sesi pada tanggal ini." |
@@ -221,7 +221,7 @@ Istilah "Online" dan "Langsung (petugas)" untuk sumber pendaftaran (`Appointment
 | Kosong: tanpa dokter | "Belum ada dokter yang Anda tangani." |
 | Kosong: tanpa sesi | "Tidak ada sesi pada tanggal ini." (kolom tetap tampil dengan blok "Tidak ada sesi") |
 | Sesi kosong | Tidak digambar saat diam ([ui-calendar-grid.md](ui-calendar-grid.md) §3.1); tampil sebagai pita samar bila tujuan drag yang sah ([ui-calendar-grid.md](ui-calendar-grid.md) §3.6) |
-| Sorot "Baru" | Kotak hasil walk-in, pindah sesi, atau urut ulang disorot `--brand-pink-soft` + "Baru" dan menerima fokus; sorot hilang sendiri setelah 30 detik (`use-highlighted-appointments.ts:4`) |
+| Sorot "Baru" | [ui-calendar-grid.md §3.4 Kotak janji temu](ui-calendar-grid.md#34-kotak-janji-temu) |
 | Fokus kotak hasil | Digulir ke area tampak dan difokus; bila tersembunyi di "+N" yang difokus adalah tombol "+N" ([ui-calendar-grid.md](ui-calendar-grid.md) §3.2) |
 | Drag | Fase dan galat di [ui-calendar-grid.md](ui-calendar-grid.md) §3.6 |
 | Panel | Memuat, galat, kosong, dan 404/403 di §3.8 dan [ui-panels.md](ui-panels.md) §3.9–§3.13 |

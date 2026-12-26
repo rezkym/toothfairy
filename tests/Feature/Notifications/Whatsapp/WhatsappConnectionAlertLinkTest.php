@@ -8,6 +8,7 @@ use App\Notifications\WhatsappConnectionRestored;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 // Panel lonceng sambungan, domains/09-notifications/spec.md §4.9, D-921.
 beforeEach(function () {
@@ -50,3 +51,19 @@ it('D-921: membuka tujuan sebagai Admin Padang', function () {
     expect($url)->toBe('/admin/whatsapp');
     $this->get($url)->assertOk();
 });
+
+it('D-1140, D-1144: kedua lonceng layanan menautkan halaman WhatsApp selama penerima masih berhak', function (string $type) {
+    foreach ([$this->super, $this->admin] as $user) {
+        $id = (string) Str::uuid();
+        $user->notifications()->create(['id' => $id, 'type' => $type, 'data' => ['message' => 'Lonceng layanan WhatsApp']]);
+
+        $rows = $this->actingAs($user)->get(route('profile.edit'), $this->headers)->assertOk()->json('props.notifications');
+        $row = collect($rows)->sole('id', $id);
+        expect($row['url'])->toBe('/admin/whatsapp');
+
+        $user->syncRoles(['patient']);
+        $rows = $this->actingAs($user->fresh())->get(route('profile.edit'), $this->headers)->assertOk()->json('props.notifications');
+        $row = collect($rows)->sole('id', $id);
+        expect($row['url'])->toBeNull();
+    }
+})->with(['App\\Notifications\\WhatsappServiceProblem', 'App\\Notifications\\WhatsappServiceRestored']);

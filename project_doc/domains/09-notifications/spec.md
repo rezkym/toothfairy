@@ -13,10 +13,10 @@
 
 | Hal | Bagian |
 |---|---|
-| Notifikasi in-app: 16 jenis, isi, penerima, tandai dibaca, hitungan belum dibaca | §4.1, §4.2 |
+| Notifikasi in-app: 18 jenis, isi, penerima, tandai dibaca, hitungan belum dibaca | §4.1, §4.2 |
 | Lonceng dan panel notifikasi (aturan perilaku; susunan di [ui.md](ui.md)) | §4.3 |
 | Pemberitahuan WhatsApp untuk perubahan pendaftaran: pemicu, pop-up petugas, isi pesan, pengirim, coba ulang, perilaku gagal | §4.4–§4.8, §4.10 |
-| Notifikasi lonceng untuk sambungan WhatsApp bermasalah dan pulih | §4.9 |
+| Notifikasi lonceng untuk gangguan dan pemulihan sambungan nomor atau layanan WhatsApp | §4.9 |
 
 **Tidak termasuk (milik domain lain; di sini hanya ditautkan)**
 
@@ -43,8 +43,8 @@
 | Pasien tanpa akun | Tidak punya lonceng. Pemberitahuan hanya lewat WhatsApp; penerimanya mengikuti aturan di [01-auth-account/spec.md](../01-auth-account/spec.md) §4 |
 | Asisten dokter | Menerima keputusan permintaan perubahan medis dan permintaan delegasi; menekan pop-up "Kirim" pada aksi pendaftaran; menerima lonceng gagal kirim untuk kiriman otomatis di praktik dokternya |
 | Dokter | Menerima permintaan perubahan medis dan permintaan delegasi dari asisten; menerima lonceng gagal kirim untuk kiriman otomatis di cabang praktiknya |
-| Admin cabang | Menerima lonceng sambungan WhatsApp nomor cabangnya |
-| Superadmin | Menerima lonceng sambungan WhatsApp nomor utama dan semua nomor cabang |
+| Admin cabang | Menerima lonceng sambungan WhatsApp nomor cabangnya dan lonceng layanan WhatsApp (§4.9) |
+| Superadmin | Menerima lonceng sambungan WhatsApp nomor utama dan semua nomor cabang serta lonceng layanan WhatsApp (§4.9) |
 
 Semua pengguna yang login memiliki lonceng; tidak ada permission khusus notifikasi ([backend.md](backend.md) §4).
 
@@ -81,7 +81,7 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 
 ### 4.2 Isi, jenis, pemicu, dan penerima (in-app)
 
-1. Setiap notifikasi in-app berkanal `database` saja, sinkron, dibuat **setelah commit** transaksi terluar aksi bisnis ([backend.md](backend.md) §6.1; pola test: [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3). **Pengecualian:** tiga lonceng yang tandanya disimpan di transaksi yang sama, yaitu lonceng gagal kirim (`failure_notified_at`), lonceng sambungan bermasalah (`alerted_at`), dan lonceng sambungan pulih (baris peringatan yang dihapus), ditulis langsung di dalam transaksi itu, supaya tanda dan lonceng tersimpan atau batal bersama ([backend.md](backend.md) §6.4).
+1. Setiap notifikasi in-app berkanal `database` saja, sinkron, dibuat **setelah commit** transaksi terluar aksi bisnis ([backend.md](backend.md) §6.1; pola test: [03-schedule-sessions/tests.md](../03-schedule-sessions/tests.md) §3). **Pengecualian:** lonceng gagal kirim (`failure_notified_at`) serta lonceng gangguan (`alerted_at`) dan pemulihan (baris kejadian yang dihapus) untuk sambungan nomor dan layanan WhatsApp ditulis langsung di transaksi yang sama dengan tandanya agar tanda dan lonceng tersimpan atau batal bersama ([backend.md](backend.md) §6.4).
 2. Isi dibekukan saat aksi bisnis (nama pasien, nomor pendaftaran, alasan, dan sebagainya); perubahan data sesudahnya tidak mengubah notifikasi yang sudah dibuat ([data.md](data.md) §2).
 3. Notifikasi tidak memuat isi klinis, nomor HP, ID akun, kode OTP atau kode reset, dan tidak menyimpan URL. Tujuan klik dihitung server saat membaca (§4.3 butir 6).
 4. Notifikasi menyebut nama pasien yang bersangkutan agar anggota keluarga tidak tertukar (PRD §11.5). Satu notifikasi per pendaftaran: dua pasien satu akun menerima dua notifikasi.
@@ -98,7 +98,9 @@ Pemberitahuan WhatsApp belum memiliki ID kebutuhan sendiri; ID LIVE-07 dipakai s
 | Akun | `ManualPasswordResetIssued` | kode reset manual dibuat | pemilik akun target |
 | Gagal kirim WhatsApp | `AppointmentWhatsappFailed` | Pemberitahuan WhatsApp gagal final, termasuk karena galat job | Petugas yang menekan "Kirim" atau, untuk kiriman otomatis, dokter sesi dan asisten dengan penugasan aktif untuk pasangan dokter dan cabang itu |
 | Gangguan sambungan | `WhatsappConnectionProblem` | Gangguan lebih dari 3 menit | Pengelola nomor (§4.9) |
-| Pemulihan sambungan | `WhatsappConnectionRestored` | Nomor yang sudah diperingatkan kembali tersambung | Penerima awal yang akunnya masih ada |
+| Pemulihan sambungan | `WhatsappConnectionRestored` | Nomor yang sudah diperingatkan kembali tersambung | Penerima awal yang masih memenuhi syarat (§4.9) |
+| Gangguan layanan | `WhatsappServiceProblem` | Layanan WhatsApp tidak menjawab lebih dari 3 menit | Superadmin dan Admin cabang yang memenuhi syarat (§4.9) |
+| Pemulihan layanan | `WhatsappServiceRestored` | Layanan WhatsApp kembali menjawab setelah diperingatkan | Penerima awal yang masih memenuhi syarat (§4.9) |
 
 6. Tidak ada notifikasi in-app untuk: pembatalan atau penarikan oleh pasien sendiri, check-in, panggil, selesai, Terlambat, Tidak Hadir, dan persetujuan oleh pasien baru yang mengajukan ubah jadwal ([backend.md](backend.md) §6.2).
 7. Pasien tanpa akun tidak menerima notifikasi in-app dan tidak ada penerima pengganti. Pemberitahuan mereka hanya lewat WhatsApp (§4.4).
@@ -312,7 +314,7 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 5. Catatan pengiriman (waktu, jenis, nomor pengirim, nomor tujuan tersamar, status, percobaan, kode galat; tanpa isi pesan dan tanpa kode OTP) dan masa simpannya ("Pengiriman WhatsApp", bawaan 1 tahun): [12-whatsapp-service/data.md](../12-whatsapp-service/data.md) dan [11-admin-settings/spec.md](../11-admin-settings/spec.md).
 6. Jawaban layanan atas permintaan memasukkan pesan ke antrean yang hilang (waktu habis atau jawaban tidak dikenal) tidak boleh menghasilkan lonceng palsu atau kiriman ganda. Job mengulang permintaan sekali dengan `request_id` yang sama. Bila hasilnya masih tidak diketahui, pesan **belum** dicatat gagal dan **belum** dilonceng, dan tidak muncul di "Gagal terkirim" (jadi Kirim ulang tidak bisa); job lanjutan menanyakan lagi dengan `request_id`, pengirim, nomor, dan teks yang sama sesudah 1 menit, dan bila masih tidak diketahui sekali lagi 5 menit kemudian. Jawaban "diterima antrean" pada pengecekan sama dengan berhasil biasa (tanpa catatan gagal, tanpa lonceng). Penolakan pasti pada pengecekan pertama, atau pengecekan terakhir yang tidak berhasil (tidak diketahui atau ditolak), dicatat gagal dengan satu lonceng, dengan kode percobaan pertama supaya laporan akhir masih dapat mengoreksinya. Sebelum tiap pengecekan, bila catatan hasil apa pun untuk `request_id` itu sudah ada (laporan akhir layanan sudah tiba), pengecekan berhenti tanpa mengirim apa pun dan tanpa lonceng tambahan. Laporan akhir layanan adalah hasil yang sebenarnya bila ia berbeda dari catatan yang ditulis job karena jawaban tidak diketahui; baris lain tidak pernah diubah laporan apa pun ([backend.md](backend.md) §6.3 dan [12-whatsapp-service/data.md](../12-whatsapp-service/data.md) §2). **Batas:** bila gangguan layanan berlangsung lebih lama dari sekitar 6 menit padahal pesan sebenarnya sudah tersimpan, lonceng gagal kirim yang keliru masih mungkin; begitu pula bila galat tak terduga atau proses mati pada job lanjutan menutupnya lebih awal lewat `failed()`; statusnya dikoreksi laporan akhir, lonceng yang sudah berbunyi tidak ditarik.
 
-### 4.9 Lonceng sambungan WhatsApp bermasalah dan pulih
+### 4.9 Lonceng gangguan dan pemulihan sambungan nomor atau layanan WhatsApp
 
 **Aturan yang disetujui.**
 
@@ -321,8 +323,11 @@ Seluruh aturan penerima pesan WhatsApp dimiliki [01-auth-account/spec.md](../01-
 3. Penerima: nomor utama → semua Superadmin; nomor cabang → Admin cabang itu dan semua Superadmin. Pemulihan dikirim hanya ke penerima pemberitahuan masalahnya yang, saat pulih, akunnya masih ada dan aktif serta masih berhak mengelola nomor itu. Orang yang baru berhak sesudah pemberitahuan masalahnya tidak menerima pemulihan, dan penerima awal yang haknya sudah dicabut atau akunnya nonaktif atau dihapus juga tidak.
 4. Payload tidak memuat nomor lengkap, isi pesan, atau kode OTP.
 5. Laravel membaca status semua sesi setiap menit sesuai [12-whatsapp-service](../12-whatsapp-service/spec.md) §4.15. Saat peringatan dibuat, penerima ditentukan lewat `manage-whatsapp-main` atau `manage-whatsapp-branch` tanpa duplikat. Saat pulih, ID penerima awal diiris dengan akun yang masih ada dan aktif, lalu dengan hak yang sama (`manage-whatsapp-main` atau `manage-whatsapp-branch`) yang diperiksa saat itu; tidak ada aturan hak baru. Bila tidak ada penerima tersisa, tidak ada lonceng dan tidak ada galat, dan baris kejadian tetap ditutup. Tautan halaman WhatsApp mengikuti hak saat panel dibuka.
+6. Layanan WhatsApp yang tidak menjawab lebih dari 3 menit berturut-turut menghasilkan satu lonceng per kejadian: "Layanan WhatsApp tidak menjawab sejak :jam. Kode OTP dan pemberitahuan tidak terkirim." Jam awal gangguan memakai zona klinik dengan format yang sama dengan nomor utama, yaitu `HH.mm` dan singkatan zona, misalnya `09.00 WIB`.
+7. Penerima lonceng gangguan layanan adalah semua Superadmin dan Admin cabang berakun aktif yang lolos `view-whatsapp`, tanpa duplikat. Admin yang semua cabangnya nonaktif tetap menerima bila punya hak tersebut.
+8. Saat layanan kembali menjawab, kirim satu lonceng "Layanan WhatsApp sudah berjalan kembali." hanya kepada penerima peringatan awal yang akunnya masih ada, aktif, dan lolos `view-whatsapp` pada saat pulih. Bila peringatan belum dibuat atau tidak ada penerima yang memenuhi syarat, gangguan ditutup tanpa lonceng pulih. Kedua lonceng layanan hanya menyimpan `message`. Tautannya mengikuti hak membuka halaman WhatsApp saat panel dibuka.
 
-**Keadaan kode sekarang.** Lonceng sambungan sudah ada di kode dan teruji.
+**Keadaan kode sekarang.** Lonceng sambungan dan lonceng layanan sudah ada di kode dan teruji.
 
 ### 4.10 Sesi dibatalkan atau berubah: saluran pemberitahuan
 
@@ -405,7 +410,7 @@ Tidak ada transisi hapus atau arsip.
 
 Istilah "akun induk", "anggota keluarga": [01-auth-account/spec.md](../01-auth-account/spec.md). "Nomor utama", "nomor cabang", "antrean pesan": [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md). "Kontak bantuan": [11-admin-settings/spec.md](../11-admin-settings/spec.md).
 
-**Jenis notifikasi in-app.** Nilainya adalah nama kelas lengkap yang tersimpan di kolom `type` (bukan enum PHP); daftar 16 kelas di §4.2 dan label teksnya di [backend.md](backend.md) §6.2.
+**Jenis notifikasi in-app.** Nilainya adalah nama kelas lengkap yang tersimpan di kolom `type` (bukan enum PHP); daftar 18 kelas di §4.2 dan label teksnya di [backend.md](backend.md) §6.2.
 
 **Jenis pesan WhatsApp.** Enum PHP `AppointmentWhatsappType` memuat delapan jenis pesan ([data.md](data.md) §1.2). Nilai JADWAL MUNDUR adalah `session_delayed`.
 
@@ -488,11 +493,13 @@ Sumber kolom "Alasan petugas ikut": [backend.md](backend.md) §7.2.
 | D-968 | Lonceng gagal kirim (§4.8 butir 3) dipersempit untuk pesan yang ditutup karena aplikasi menjawab "tidak boleh": tanpa lonceng bila kabarnya sudah tidak berlaku, tetap satu lonceng untuk nomor kosong atau berganti dan untuk DISETUJUI atau DIPINDAHKAN yang pasiennya tidak pernah menerima kabar yang benar; aturan dan alasan di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §7. |
 | D-970 | Kalimat §4.4 butir 2 selaras dengan D-970 di [12-whatsapp-service/spec.md](../12-whatsapp-service/spec.md) §7: Terlambat tidak memicu pesan, tetapi tidak membatalkan kabar DISETUJUI atau DIPINDAHKAN yang sudah antre. |
 | D-946 | Lonceng gagal kirim (§4.8 butir 4) hanya sampai ke peminta yang saat lonceng dibuat masih ada, aktif, dan masih berhak (boleh melihat pendaftaran itu sebagai petugas, atau boleh mengelola WhatsApp cabang sesi pesan); selain itu lonceng dialihkan ke dokter dan asisten praktik itu yang akunnya aktif (penugasan aktif dan akun aktif; akun nonaktif tidak menerima), dan bila tidak ada penerima sama sekali tidak ada lonceng dan tanpa galat. Alasan: keputusan user 23 Des 2026; lonceng memuat nama pasien. |
-| D-947 | Pengecualian atas §4.2 butir 1: lonceng gagal kirim, lonceng sambungan bermasalah, dan lonceng sambungan pulih ditulis langsung di dalam transaksi yang menyimpan tandanya, bukan lewat `DB::afterCommit`; notifikasi lain tetap sesudah commit. Alasan: tujuan aturan "sesudah commit" (tidak ada lonceng untuk perubahan yang batal) tetap terpenuhi karena salurannya hanya `database` pada koneksi yang sama, sehingga baris lonceng ikut batal bila transaksi batal; sedangkan dengan `afterCommit` tanda bisa tersimpan sementara lonceng tidak pernah ada (proses mati sesudah commit) dan tidak ada yang mengulang. Diputuskan orchestrator 23 Des 2026. |
+| D-947 | Pengecualian atas §4.2 butir 1: lonceng gagal kirim serta lonceng gangguan dan pemulihan sambungan nomor dan layanan WhatsApp ditulis langsung di dalam transaksi yang menyimpan tandanya, bukan lewat `DB::afterCommit`; notifikasi lain tetap sesudah commit. Alasan: tujuan aturan "sesudah commit" (tidak ada lonceng untuk perubahan yang batal) tetap terpenuhi karena salurannya hanya `database` pada koneksi yang sama, sehingga baris lonceng ikut batal bila transaksi batal; sedangkan dengan `afterCommit` tanda bisa tersimpan sementara lonceng tidak pernah ada (proses mati sesudah commit) dan tidak ada yang mengulang. Diputuskan orchestrator 23 Des 2026. |
 | D-948 | Job `SendAppointmentWhatsapp` mengulang `enqueueMessage` satu kali dengan `request_id`, pengirim, nomor, dan teks yang sama bila jawaban pertama tidak diketahui (waktu habis, atau jawaban yang tidak dikenal); penolakan pasti dicatat gagal langsung. Laporan akhir layanan adalah sumber kebenaran hanya atas catatan yang ditulis job karena jawaban tidak diketahui (`failed` dengan `error_code` `connection_failed` atau `unexpected_response`, kode yang tidak pernah dipakai layanan): ia memperbarui kolom hasil catatan itu; baris lain tidak pernah diubah laporan apa pun. Bila pengulangan juga gagal, pesan belum dicatat gagal; pengecekan lanjutan (D-976) yang menulis catatan, dengan kode percobaan pertama (yang tidak diketahui) supaya catatan itu tetap bisa dikoreksi. Alasan: jawaban layanan yang hilang tidak boleh menghasilkan lonceng palsu atau kiriman ganda; laporan akhir layanan adalah hasil yang sebenarnya. Diputuskan orchestrator 23 Des 2026. |
 | D-975 | Lonceng sambungan pulih hanya dikirim ke penerima peringatan yang saat pulih akunnya aktif dan masih berhak mengelola nomor itu (§4.9 butir 3 dan 5); orang yang baru berhak sesudah peringatan tidak menerimanya, dan tanpa penerima tersisa tidak ada lonceng dan tidak ada galat. Mengganti D-920 pada kalimat "meski pengelola berubah". Alasan: keputusan user 23 Des 2026 atas temuan tinjauan PR #80; lonceng memuat nama cabang dan keadaan sambungannya, sehingga mantan pengelola yang aksesnya sudah dicabut tidak boleh terus menerimanya. |
 | D-976 | Jawaban antrean yang masih tidak diketahui sesudah pengulangan langsung (D-948) tidak lagi langsung menjadi gagal dan lonceng: job lanjutan `ConfirmAppointmentWhatsappQueued` (tanpa `release()`, tanpa `sleep`, `$tries = 1` seperti D-842, payload terenkripsi) menanyakan lagi dengan `request_id`, pengirim, nomor, dan teks yang sama sesudah 1 menit, lalu sekali lagi sesudah 5 menit; gagal dan satu lonceng baru dicatat bila pengecekan terakhir tidak berhasil (tidak diketahui atau ditolak) atau bila pengecekan pertama ditolak pasti (4xx selain 401). Catatan gagal dan lonceng lewat satu pembantu bersama yang menulis hanya bila belum ada catatan hasil apa pun untuk `request_id` itu. Penolakan pasti dan kegagalan `sessions()` pada percobaan pertama, serta OTP, tidak berubah. Alasan: keputusan user 23 Des 2026 atas temuan tinjauan PR #80; sebelum ini pesan yang mungkin sudah tersimpan langsung masuk "Gagal terkirim" dan Kirim ulang diterima, sehingga pasien bisa menerima dua kali (§4.8 butir 6). Rincian di [backend.md](backend.md) §6.3. |
 | D-953 | Pada ubah jam sesi dan batalkan sesi, server menghitung ulang penerima saat Simpan dan mengirim ke semua pendaftaran terdampak kecuali yang dikecualikan petugas (§4.4 butir 10); simpanan ditolak tanpa mengubah apa pun bila ada anggota keluarga ber-HP tanpa pilihan penerima, dan petugas membuka ulang pop-up. | Pasien yang disetujui di antara pratinjau dan Simpan ikut berubah jam atau batal sehingga harus dikabari, dan melewatinya membuat pasien datang di jam lama; keputusan orchestrator atas temuan tinjauan gabungan 23 Des 2026. |
+| D-1140 | Keputusan user 26 Des 2026 menetapkan ambang lebih dari 3 menit, satu lonceng gangguan dan satu lonceng pulih per kejadian layanan, penerima Superadmin dan Admin cabang berakun aktif, serta teks pada §4.9. |
+| D-1144 | Gunakan `view-whatsapp` dan status akun aktif saat menentukan penerima gangguan dan pemulihan layanan agar lonceng mengikuti hak membuka halaman WhatsApp, termasuk untuk Admin yang memegang cabang nonaktif. |
 
 ## 8. Hal terbuka
 

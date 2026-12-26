@@ -104,7 +104,7 @@ Rincian aturan, kontrak endpoint, dan keputusan ada di [12-whatsapp-service/spec
 - Aplikasi memasukkan OTP lupa sandi langsung ke antrean service (`WhatsappServiceClient::enqueueMessage`, `kind=otp`, `sender=main`) dan membaca hasilnya lewat status `request_id`. Pemberitahuan perubahan pendaftaran dan jadwal mundur diantrekan lewat job `SendAppointmentWhatsapp` (lihat [Queue](#queue)), dengan satu baris kaitan per pesan di tabel `appointment_whatsapp_messages`; lonceng website tetap kanal `database`.
 - Service melapor hasil akhir tiap pesan ke `POST /internal/whatsapp/events` (ber-HMAC, di luar grup `web`, diulang sampai diterima); penerimanya menulis catatan tanpa isi pesan dan tanpa nomor lengkap di `whatsapp_delivery_attempts`. Sebelum mengirim pemberitahuan, service bertanya `message.check` ke alamat yang sama, dan hanya mengirim bila aplikasi menjawab pesan itu masih berlaku.
 - Semua panggilan antara aplikasi dan service bertanda tangan metode dan jalur. Daftar rute yang dipakai aplikasi: [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §1.
-- Sambungan semua nomor diperiksa scheduler tiap menit (`app:check-whatsapp-connections`, [Scheduler](#scheduler)); gangguan lebih dari 3 menit dan pulih membunyikan lonceng.
+- Scheduler memeriksa apakah layanan menjawab dan membaca sambungan semua nomor tiap menit (`app:check-whatsapp-connections`, [Scheduler](#scheduler)). Aturan lonceng gangguan dan pemulihan ada di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md#415-pemantauan-dan-peringatan) §4.15.
 - Kebutuhan memori banyak sesi: batas bawah terukur dan yang masih terbuka di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.10. Alur OTP dari sisi pasien: [01-auth-account/spec](domains/01-auth-account/spec.md).
 
 ## 2. Blok bangunan
@@ -322,7 +322,7 @@ Jadwal didefinisikan di `routes/console.php`. Tugas tanpa `->timezone()` mengiku
 | `MarkLateAppointmentsCommand` | tiap menit | Mengubah `registered` menjadi `late` setelah batas terlambat; dokter tanpa toleransi (`late_after_minutes` kosong) tidak dievaluasi | [05-queue/backend](domains/05-queue/backend.md) |
 | `activitylog:clean --force` | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan aktivitas lama sesuai masa simpan per kelompok; empat kelompok terkunci dan Selamanya tidak pernah dihapus | [keamanan §Kelompok dan masa simpan](04-security-privacy.md#kelompok-dan-masa-simpan) |
 | `app:clean-whatsapp-delivery-attempts` (`CleanWhatsappDeliveryAttemptsCommand`) | harian 03.00 zona klinik (`Asia/Jakarta`) | Menghapus catatan pengiriman WhatsApp (OTP dan pemberitahuan) yang lebih tua dari masa simpan baris "Pengiriman WhatsApp"; Selamanya tidak menghapus; terpisah dari `activitylog:clean` | [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §6 |
-| `app:check-whatsapp-connections` (`CheckWhatsappConnectionsCommand`) | tiap menit tanpa tumpang tindih (kunci kedaluwarsa 5 menit) | Memeriksa semua sesi dan mengirim lonceng setelah gangguan lebih dari 3 menit serta saat pulih | [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §6 |
+| `app:check-whatsapp-connections` (`CheckWhatsappConnectionsCommand`) | tiap menit tanpa tumpang tindih (kunci kedaluwarsa 5 menit) | Memeriksa layanan dan semua sesi nomor untuk lonceng gangguan dan pemulihan | [12-whatsapp-service/backend](domains/12-whatsapp-service/backend.md) §6 |
 
 - Ada tiga hal yang berlaku bersama: command idempoten, command memanggil Action (tidak menggandakan logika), dan perubahan status oleh sistem dicatat sebagai event dengan aktor kosong.
 - Penandaan Terlambat tiap menit berjalan terpisah dari halaman berlogin (antrean petugas dan status pasien) yang juga mengevaluasinya. Rumus batas Terlambat, termasuk menit jadwal mundur yang aktif, milik [05-queue/spec](domains/05-queue/spec.md#evaluasi-terlambat-dalam-aplikasi); dokumen ini hanya menjelaskan pemicunya.
@@ -370,7 +370,7 @@ Tiga sumber zona dipakai, masing-masing untuk satu kegunaan:
 | production | `info` |
 
 - Cara memeriksa: lihat nilai `LOG_LEVEL` di konfigurasi server; picu satu galat uji dan pastikan muncul di log, serta pastikan pesan tingkat `debug` tidak muncul.
-- Aplikasi menulis log sendiri hanya untuk keadaan tak terduga yang tidak punya tempat lain, semuanya `Log::warning`. Isinya hanya kode galat, kelas galat, kunci sesi WhatsApp (`main` atau `branch:<id>`), atau `request_id`; untuk penerbitan sesi harian ditambah nomor ID jadwal, dokter, dan cabang, jumlah slot yang dilewati, tanggal pertama, dan alasan singkat. Tidak pernah memuat nomor HP, nama, isi pesan, OTP, atau sandi. Pemanggilnya (daftar per berkas; periksa dengan `git grep -n "Log::\|logger(" app`): `app/Actions/Schedules/GenerateSessions.php`, `app/Actions/Whatsapp/CheckWhatsappConnections.php`, `app/Actions/Whatsapp/CheckWhatsappMessage.php`, `app/Console/Commands/CheckWhatsappConnectionsCommand.php`, dan `app/Support/PatientUninformedRule.php`. Pemanggil baru mengikuti aturan isi yang sama. Audit disimpan di database (tabel `activity_log`) dan tidak dipengaruhi level log.
+- Aplikasi menulis log sendiri hanya untuk keadaan tak terduga yang tidak punya tempat lain, semuanya `Log::warning`. Isinya hanya kode galat, kelas galat, kunci kejadian WhatsApp (`main`, `branch:<id>`, atau `service`), atau `request_id`; untuk penerbitan sesi harian ditambah nomor ID jadwal, dokter, dan cabang, jumlah slot yang dilewati, tanggal pertama, dan alasan singkat. Tidak pernah memuat nomor HP, nama, isi pesan, OTP, atau sandi. Pemanggilnya (daftar per berkas; periksa dengan `git grep -n "Log::\|logger(" app`): `app/Actions/Schedules/GenerateSessions.php`, `app/Actions/Whatsapp/CheckWhatsappConnections.php`, `app/Actions/Whatsapp/CheckWhatsappMessage.php`, dan `app/Support/PatientUninformedRule.php`. Pemanggil baru mengikuti aturan isi yang sama. Audit disimpan di database (tabel `activity_log`) dan tidak dipengaruhi level log.
 - Nilai `LOG_LEVEL` di `config/logging.php` bawaan `debug` bila variabel tidak diisi. Contoh konfigurasi mengikuti tabel di atas. Lihat [cara memeriksa level log](07-environments.md#cek-level-log).
 - Nilai `.env` tidak pernah ditulis di dokumen; hanya nama variabel.
 - Larangan data sensitif di log (OTP, sandi, isi pesan): [keamanan §Privasi](04-security-privacy.md#privasi).
@@ -394,12 +394,12 @@ Tiga pemeriksaan ditambahkan ke grup `web` di `bootstrap/app.php`, sehingga dija
 
 ### Data lama dan seeder
 
-Aturan yang diputuskan, berlaku selama tahap pengembangan (belum ada data produksi): tidak ada bab, skrip, atau laporan migrasi data lama. Setelah aturan jadwal dan pendaftaran baru diterapkan, database development, testing, dan staging diisi ulang dari migrasi dan seeder. Semua seeder, termasuk `NearNowScheduleSeeder`, wajib mematuhi aturan jadwal dan pendaftaran yang diputuskan (aturan bentrok jadwal dokter, pendaftaran beririsan pasien, dan jam buka cabang; seeder mengisi jam buka tiap cabang, sedangkan bentrok asisten di dua cabang hanya peringatan sehingga tidak membatasi seeder), dan kepatuhan itu dibuktikan test.
+Aturan yang diputuskan, berlaku selama tahap pengembangan (belum ada data produksi): tidak ada bab, skrip, atau laporan migrasi data lama. Setelah aturan jadwal dan pendaftaran baru diterapkan, database development, testing, dan staging diisi ulang dari migrasi dan seeder. Semua seeder, termasuk `NearNowScheduleSeeder`, wajib mematuhi aturan jadwal dan pendaftaran yang diputuskan (aturan bentrok jadwal dokter, pendaftaran beririsan pasien, dan jam buka cabang; seeder mengisi jam buka cabang yang dipakai data contoh dan belum punya jam buka, sedangkan bentrok asisten di dua cabang hanya peringatan sehingga tidak membatasi seeder), dan kepatuhan itu dibuktikan test.
 
 - Aturan seeder dan keadaan sekarang: [03-schedule-sessions/data §5](domains/03-schedule-sessions/data.md#5-seederfactory-terkait).
 - Aturan umum database: [03-data-model §Migrasi](03-data-model.md#migrasi).
 - Cara menjalankan seeder per lingkungan dan pola test: [07-environments](07-environments.md#lokal) dan [06-testing](06-testing.md).
-- Aplikasi belum mengikuti aturan ini: seeder belum diperiksa terhadap aturan baru. Pekerjaan kode terpisah tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah).
+- `NearNowScheduleSeeder` menerapkan aturan tersebut untuk data contoh dan kepatuhannya diuji. Status pengisian ulang ada di [Lingkungan](07-environments.md#seeder-per-lingkungan).
 
 ### Penanganan galat umum
 
@@ -415,5 +415,5 @@ Keputusan dan alasannya ada di berkas terpisah: [02-architecture-keputusan.md](0
 
 - [OQ-15](09-open-items.md#oq-15) — Kontrak API final (versi paket sudah terkunci di manifest): [09-open-items](09-open-items.md#oq).
 - [OQ-111](09-open-items.md#oq-111) — Risiko sesi login database pada permintaan paralel (ukur frekuensinya dulu, lalu putuskan): [09-open-items](09-open-items.md#oq).
-- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): seeder patuh aturan jadwal dan pendaftaran baru (PK-57); lonceng saat layanan WhatsApp mati total (PK-70).
+- Pekerjaan kode terpisah yang menyentuh berkas ini (tercatat di [09-open-items](09-open-items.md#pekerjaan-kode-terpisah)): pengisian ulang database development, testing, dan staging (PK-57) belum dilakukan dan menunggu izin user.
 - Kebutuhan memori banyak sesi WhatsApp: batas bawah terukur dan yang masih terbuka di [12-whatsapp-service/spec](domains/12-whatsapp-service/spec.md) §4.10.

@@ -98,7 +98,7 @@ Kalender tidak punya ID kebutuhan sendiri di PRD. Kebutuhan PRD yang dipenuhi le
 
 ### 4.5 Tampilan status
 
-Warna, ikon, dan label status pada kotak: §5. Teks status pada satu pita seragam: bila teks status tidak muat pada salah satu kotak sesi itu, semua kotak sesi itu hanya menampilkan ikon dan titik, dan teks status tetap ada di `title`, `aria-label`, serta panel.
+Warna, ikon, dan label status pada kotak: §5. Teks status pada satu pita seragam: bila teks status tidak muat pada salah satu kotak sesi itu, semua kotak sesi itu menyembunyikan teks status pada pita. Ikon status dan penanda di kanan mengikuti [aturan kotak janji temu](ui-calendar-grid.md#34-kotak-janji-temu). Teks status tetap ada di `title`, `aria-label`, serta panel.
 
 ### 4.6 Kotak menunggu persetujuan
 
@@ -240,7 +240,7 @@ Indeks istilah di README menautkan ke bagian ini.
 |---|---|
 | Kalender sesi (asisten) | Dashboard khusus asisten murni: kolom per dokter (Hari) atau per hari (Minggu), sumbu jam, dan sesi di atas grid. Halaman `staff/assistant-dashboard`. |
 | Pita sesi | Rentang jam satu sesi di kolom, tanpa permukaan (tanpa latar, garis, radius, atau bayangan). Memuat satu label kecil "09.30–10.00 · 5/5" di atas kotak pertama, kotak janji temu, dan tombol teks. |
-| Kotak janji temu | Satu pendaftaran berantrean sebagai kotak satu baris di pita sesi: ikon status, nomor antrean, nama, titik dan teks status; diurut `sort_order`. |
+| Kotak janji temu | Satu pendaftaran berantrean sebagai kotak satu baris di pita sesi: ikon status, nomor antrean, nama, penanda dan teks status; diurut `sort_order`. |
 | Kotak menunggu | Pendaftaran `pending_approval` di pita sesi: kotak berlatar kartu dengan garis putus-putus, badge "Belum disetujui", tanpa nomor antrean, dengan aksi Setujui dan Tolak; tidak dapat diseret. |
 | Tombol teks "+N lainnya" | Ringkasan kotak yang tidak muat: "+3 lainnya"; kolom sempit atau ponsel "+3"; sesi terlalu pendek "5 pasien". Membuka panel daftar pasien sesi. |
 | Label kiri sesi | Label "16.00 · 5/5" (jam mulai dan kuota) di kiri kotak pertama bila kepala di atas kotak tidak muat, mis. sesi 30 menit. |
@@ -324,7 +324,7 @@ Format: `D-xx — alasan`.
 - D-434 — Alasan pindah jadwal wajib untuk semua jalur petugas, sama seperti kalender; server menolak tanpa alasan (§4.8 butir 4, §8).
 - D-437 — Kedua tombol "Cari" di form walk-in (pasien dan akun keluarga) dicatat sesuai kode; cari otomatis di tabel dan cari manual walk-in berlaku di tempatnya masing-masing.
 - D-438 — Larangan frasa "Pilih tanggal" hanya untuk tombol filter tanggal di halaman daftar; tautan "Pilih tanggal lain" di dialog Pindahkan bukan filter daftar.
-- D-454 — Konstanta piksel kalender dirapikan bertahap sebagai pekerjaan kode terpisah (kelipatan 4 dari token dahulu; pengukuran teks lewat DOM menunggu persetujuan user). Tahap 1 selesai lewat D-1092; tahap 2 menunggu persetujuan user.
+- D-454 — Kedua tahap perapian konstanta piksel kalender selesai lewat D-1092 (ukuran dari skala spasi) dan D-1160 (perkiraan lebar teks dari tabel huruf).
 - D-455 — Spasi membuka panel pada kotak tanpa `can_drag`, sesuai perilaku tombol bawaan.
 - D-456 — Dokumen menulis empat jalan walk-in dan memakai istilah "pita sesi", sesuai kode.
 - D-457 — Penjaga token mencakup `panels/` dan ringkasan sesi panel walk-in tidak memakai kelas grid arbitrer; tidak ada kelas skala Tailwind yang setara persis dengan `auto minmax(0,1fr)`, jadi kolomnya memakai token bernama.
@@ -362,6 +362,11 @@ Format: `D-xx — alasan`.
 - D-539 — Detail kalender tidak menawarkan Batalkan untuk pasien tersisa setelah sesi lewat, karena satu aturan dua aksi berlaku di semua layar.
 - D-1033 — Panel kalender kedua ke atas memasang overlay bening sehingga punya kunci gulir sendiri; alasan: kunci gulir Radix menempel pada overlay dan hanya mengecualikan panel pemiliknya, sehingga badan panel di atasnya dan daftar pilihan yang dibukanya tidak bisa digulir dengan roda maupun sentuhan.
 - D-1091 — Penjaga token kalender membaca `panels/` secara rekursif dengan satu pengecualian `style`: `transform` dan `transition` dari `@dnd-kit` di `panels/session-reorder-list.tsx`, dicocokkan persis; alasan: supaya pengecualian tidak melebar ke berkas lain.
+- D-1160 — Lebar teks kalender ditaksir dari tabel huruf sesuai [aturan muat](ui-calendar-grid.md#31-pita-sesi-rentang-waktu-sesi-di-kolom), menyelesaikan tahap 2 D-454, karena teks yang ditaksir hanya sekumpulan kecil kalimat tetap dan angka, pengukuran saat halaman berjalan perlu diulang sesudah font termuat, dan taksiran sebelumnya diukur dengan font yang sudah tidak dipakai.
+- D-1161 — Lebar kolom untuk aturan muat disesuaikan dengan ukuran huruf dasar halaman sesuai [§3.1 Pita sesi](ui-calendar-grid.md#31-pita-sesi-rentang-waktu-sesi-di-kolom), karena kotak ikut membesar bersama huruf dasar sedangkan hitungan memakai px.
+- D-1162 — Bentuk sorot "Baru" dipilih per kotak setelah aturan muat sesuai [§3.4 Kotak janji temu](ui-calendar-grid.md#34-kotak-janji-temu), karena tulisannya mendesak nama sampai satu huruf di kotak sempit dan memasukkan sorot ke aturan muat dapat menyembunyikan pasien baru di "+1" (keputusan user 26 Des 2026).
+- D-1163 — `aria-label` dan `title` kotak berakhiran ", Baru" selama sorot sesuai [§3.4 Kotak janji temu](ui-calendar-grid.md#34-kotak-janji-temu), karena `aria-label` menggantikan isi tombol sehingga pembaca layar tidak membaca tulisan "Baru" di dalamnya.
+- D-1164 — Bingkai kalender dan salinan kotak yang diseret memakai lebar huruf pecahan sesuai [§3.1 Pita sesi](ui-calendar-grid.md#31-pita-sesi-rentang-waktu-sesi-di-kolom), karena Chromium di Linux membulatkan lebar tiap huruf (termasuk di dalam tombol, yang tidak mewarisi aturan ini sehingga diminta mewarisi), dan memperbaiki sumbernya lebih sederhana daripada menaksir dua cara menggambar pada setiap ukuran huruf.
 
 ## 8. Hal terbuka
 
@@ -375,7 +380,6 @@ Tautan: [../../09-open-items.md](../../09-open-items.md).
 | [OQ-70](../../09-open-items.md#oq-70) (nama pasien hilang saat dua lajur berbagi kolom Minggu) | Terbuka; tampilan di [ui-calendar-grid.md](ui-calendar-grid.md) | `09-open-items.md` §OQ |
 | [OQ-91](../../09-open-items.md#oq-91) (flag `can_view`) | Dipertahankan walau hampir selalu `true`; props di [backend.md](backend.md) §5 | `09-open-items.md` §OQ |
 | Hak sunting klinis akun dokter+asisten lewat jalur asisten | Diterapkan per kunjungan (`VisitPolicy::actsAsAssistant`, [../06-clinical-records/spec.md](../06-clinical-records/spec.md) §4.4); wizard kalender, kalender, dan dashboard akun ganda belum ([OQ-68](../../09-open-items.md#oq-68)) | `09-open-items.md` |
-| Perapian konstanta piksel kalender tahap 2 | Lebar teks di `calendar-geometry.ts` masih angka hasil ukur; mengukurnya lewat DOM menunggu persetujuan user | `09-open-items.md` |
 | Alasan pindah jadwal wajib di semua jalur petugas | Diterapkan; server `required` (`RescheduleAppointmentRequest.php:23`) dan kedua dialog mewajibkan di klien (§4.8 butir 4); pemilik [../04-booking/spec.md](../04-booking/spec.md) | `09-open-items.md` |
 | Aksi antrean sesuai hari sesi dan penanganan pasien tersisa setelah sesi lewat | Tombol detail sudah mengikuti hari sesi dan sesi Dibatalkan (§4.7 butir 1); Pindah jadwal bagi pasien Menunggu pada sesi lewat dan penghapusan Batalkan bagi pasien tersisa juga sudah (PK-38, D-696, D-697); pemilik [Antrean](../05-queue/spec.md#sisa-pasien-setelah-sesi-lewat) | — |
 | Panggil ditolak bila dokter masih punya pasien Sedang Diperiksa di sesi mana pun, atau pasien sedang diperiksa di sesi lain | Disetujui; kode memeriksa sesi yang sama saja (§4.7 butir 2); pekerjaan terpisah, pemilik [../05-queue/spec.md](../05-queue/spec.md) | `09-open-items.md` |

@@ -209,10 +209,10 @@ Pembersihan harian 03:00 sudah membaca masa simpan per kelompok (`CleanAuditLogs
 | Aktifkan versi yang pernah diterbitkan (rollback), sukses | redirect ke daftar + toast `success` | Versi :version teks persetujuan diaktifkan. Pengguna yang belum pernah menyetujui versi ini akan diminta menyetujuinya. | `ConsentTextController.php:63-69`; `lang/id/consent-texts.php:6` |
 | Audit gagal ditulis saat simpan atau aktifkan | seluruh perubahan dibatalkan (satu transaksi) | - | `ConsentTextManagementTest.php:329` |
 | Pengguna tanpa izin | 403 | halaman 403 bawaan | §4 |
-| Layanan WhatsApp tidak dikonfigurasi (`not_configured`) | halaman tetap 200; `serviceError.code = not_configured` | Layanan WhatsApp belum dikonfigurasi. | `app/Integrations/WhatsappServiceUnavailable.php:41` |
-| Layanan tidak terjangkau (`connection_failed`) | 200; `serviceError` terisi | Layanan WhatsApp tidak dapat dihubungi. | `WhatsappServiceUnavailable.php:46` |
-| Tanda tangan ditolak (`invalid_signature`) | 200; `serviceError` terisi | Layanan WhatsApp menolak tanda tangan permintaan. | `WhatsappServiceUnavailable.php:51` |
-| Jawaban tak dikenal (`unexpected_response`) | 200; `serviceError` terisi | Layanan WhatsApp memberi jawaban yang tidak dikenal. | `WhatsappServiceUnavailable.php:76` |
+| Layanan WhatsApp tidak dikonfigurasi (`not_configured`) | halaman tetap 200; `serviceError.code = not_configured` | Layanan WhatsApp belum dikonfigurasi. | `app/Integrations/WhatsappServiceUnavailable.php:55` |
+| Layanan tidak terjangkau (`connection_failed`) | 200; `serviceError` terisi | Layanan WhatsApp tidak dapat dihubungi. | `WhatsappServiceUnavailable.php:60` |
+| Tanda tangan ditolak (`invalid_signature`) | 200; `serviceError` terisi | Layanan WhatsApp menolak tanda tangan permintaan. | `WhatsappServiceUnavailable.php:65` |
+| Jawaban tak dikenal (`unexpected_response`) | 200; `serviceError` terisi | Layanan WhatsApp memberi jawaban yang tidak dikenal. | `WhatsappServiceUnavailable.php:100` |
 | Sambung ulang, hubungkan dan hapus sesi | Redirect dengan toast sesuai hasil aksi | [Toast aksi per sesi](../12-whatsapp-service/ui.md#toast-aksi-per-sesi) | `lang/id/whatsapp.php:49-59` |
 
 Pesan `serviceError` sengaja tetap dan tanpa data: tidak memuat secret, nomor, atau URL. Audit `whatsapp` mencatat hasil sambung ulang, hubungkan, hapus sesi, dan pembukaan QR yang meminta QR ke layanan termasuk saat gagal (aksi sensitif karena dapat memutus kanal pengiriman). Teks toast aksi per sesi (`lang/id/whatsapp.php:49-59`): [12-whatsapp-service/ui.md](../12-whatsapp-service/ui.md#toast-aksi-per-sesi) §4. Kode galat service dan klien (`error_code` di tabel pengiriman): [12-whatsapp-service/backend.md](../12-whatsapp-service/backend.md) §7.
